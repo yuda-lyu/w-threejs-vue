@@ -1,15 +1,15 @@
 {
   "name": "w-threejs-vue",
-  "version": "1.0.99",
+  "version": "1.0.100",
   "main": "dist/w-threejs-vue.umd.js",
   "dependencies": {
     "@kitware/vtk.js": "^38.1.0",
     "camera-controls": "^3.1.2",
     "three": "^0.187.0",
     "url": "^0.11.4",
-    "w-component-vue": "^2.5.79",
+    "w-component-vue": "^2.5.80",
     "w-jsonview-tree": "^1.0.48",
-    "wsemi": "^1.9.84"
+    "wsemi": "^1.9.85"
   },
   "devDependencies": {
     "@vue/cli-plugin-babel": "^5.0.8",
@@ -24,7 +24,7 @@
     "eslint-plugin-vue": "^9.10.0",
     "vue": "^2.7.16",
     "w-package-tools": "^1.1.32",
-    "w-package-tools-e2e": "^1.0.61"
+    "w-package-tools-e2e": "^1.0.62"
   },
   "scripts": {
     "serve": "vue-cli-service serve",
