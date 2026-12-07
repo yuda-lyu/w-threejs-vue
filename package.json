@@ -1,15 +1,16 @@
 {
   "name": "w-threejs-vue",
-  "version": "1.0.110",
+  "version": "1.0.111",
+  "description": "以three.js顯示STL與VTP三維模型之Vue2元件",
   "main": "dist/w-threejs-vue.umd.js",
   "dependencies": {
     "@kitware/vtk.js": "^38.1.0",
     "camera-controls": "^3.1.2",
     "three": "^0.187.0",
     "url": "^0.11.4",
-    "w-component-vue": "^2.5.92",
-    "w-jsonview-tree": "^1.0.52",
-    "wsemi": "^1.9.106"
+    "w-component-vue": "^2.5.93",
+    "w-jsonview-tree": "^1.0.53",
+    "wsemi": "^1.9.107"
   },
   "devDependencies": {
     "@vue/cli-plugin-babel": "^5.0.8",
@@ -23,8 +24,8 @@
     "eslint-plugin-promise": "^6.1.1",
     "eslint-plugin-vue": "^9.10.0",
     "vue": "^2.7.16",
-    "w-package-tools": "^1.1.36",
-    "w-package-tools-e2e": "^1.0.77"
+    "w-package-tools": "^1.1.37",
+    "w-package-tools-e2e": "^1.0.78"
   },
   "scripts": {
     "serve": "vue-cli-service serve",
@@ -66,7 +67,13 @@
     "three.js",
     "model",
     "stl",
-    "3d"
+    "3d",
+    "threejs",
+    "3d-viewer",
+    "vtp",
+    "三維模型",
+    "3D檢視器",
+    "模型顯示"
   ],
   "author": "yuda-lyu(semisphere)",
   "license": "MIT"
