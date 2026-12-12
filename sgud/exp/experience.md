@@ -14,3 +14,14 @@
 - 元件銷毀不向父層發 `dispose` 事件(`beforeDestroy` 先置 `disposed=true` 使處理器早退),e2e 以 DOM 狀態(畫布移除、舊 context `isContextLost()`)為同步點.
 - 驗證測試是否抓得到問題:移除 `forceContextLoss` 之變異使 e2e 銷毀案轉紅,是檢查「context 已釋放」斷言有效之最小變異.
 - `npm test` 含 e2e 時(約 40–60 秒)用 `quiet-run --lock` 執行,同套件依序;e2e 以 `launchBrowser`(`w-package-tools-e2e`)起 Chromium,版本不在本機時會先下載.
+
+## 2026-12-12 @kitware/vtk.js 38.1.1→38.2.2 修訂版升級要點
+
+- 結論:本套件之 vtk.js 面向(`XMLPolyDataReader`、`TriangleFilter` 兩入口之相對 import 閉包共 43 檔)於 38.1.1 與 38.2.2 兩發布包逐位元組相同;兩包差異僅 11 檔(`HalfFloat`、`ImageMarchingCubes` 各含 `.d.ts`,另 `PLYWriter`、`MTLReader`、`OBJWriter`、`OrientationMarkerWidget`、`OpenGL/Texture`、`WebGPU/Texture`、`package.json`)與 `.map`,皆不在閉包內.升版後以 `src/` 0 改動重編之 UMD 與升版前逐位元組相同.
+- **範例頁不含 VTP**:`test-html/ex-*.html` 全為 STL,只截範例頁**測不到 vtk.js**,逐像素 0 差異不能單獨當作 vtk.js 無影響之證據.須另備:①合成 VTP 頁(ASCII、base64、appended 未壓縮、appended zlib 四種編碼,產生器 `test/tools/vtpGen.mjs`;含四邊形、五邊形與三角帶);②Node 端 `test/tools/vtpGeomHash.mjs` 以 `parseVtpArrayBuffer`、`buildTrianglePolyData`、`vtkPolyDataToBufferGeometry` 解析並取幾何雜湊,升版前後比對;③以 `vtkClosureDiff.mjs` 比兩發布包之 import 閉包(升版有無影響之主證據).
+- vtk.js 之 `XMLReader`(appended 編碼分支)用全域 `Node`,只有瀏覽器有;在 Node 內解析須補 `globalThis.Node = { ELEMENT_NODE: 1 }`(只放探測腳本,不入 `src/`).
+- **視覺比對不要用真滑鼠拖曳**:`camera-controls` 有阻尼,真拖曳之結果不決定性(同版兩輪即差 292 像素,最大差值 51);改以公開方法 `getInst().setCameraViewAngle(…)` 設視角,連拍兩輪 53 張逐像素相同.
+- vtk.js `TriangleFilter` 只處理 polys,strips、lines、verts 被丟棄且頂點不共用(合成網格含三角帶時,輸出三角形少了帶之 4 個,723 對 727).此為既有行為,與版本無關,見 state〈已知缺口〉.
+- 取發布包比對用 `npm pack @kitware/vtk.js@<版> --pack-destination <暫存夾>`;npm 設定若有 `min-release-age`(冷卻期),剛發布未滿期之版本會裝不到,升版目標須已過冷卻期.
+- npm 12 安裝時有 3 個依賴之安裝腳本被擋(`@parcel/watcher`、`core-js`、`yorkie`;離開碼仍為 0,只有 `npm warn install-scripts`);本輪未重裝它們(版本不變),未動 `allowScripts`.
+- 升版前後之截圖、雜湊與閉包比對之指令見規則帳本 R08;工具已入 `test/tools/`(不帶 `.test.` 中綴,`mocha "test/*.test.mjs"` 不會收進),下次不必重寫.

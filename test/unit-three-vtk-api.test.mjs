@@ -83,11 +83,11 @@ describe('unit-three-vtk-api', function() {
             check('@kitware/vtk.js')
         })
 
-        it('宣告已達本輪升級目標: three ^0.187.0、@kitware/vtk.js ^38.0.4(主控已定1)', function() {
+        it('宣告已達本輪升級目標: three ^0.187.0、@kitware/vtk.js ^38.2.2(主控已定1)', function() {
             let t = parseVer(pkg.dependencies.three)
             let v = parseVer(pkg.dependencies['@kitware/vtk.js'])
             assert.ok(t[0] === 0 && t[1] >= 187, `three宣告為${pkg.dependencies.three}, 應不低於^0.187.0`)
-            assert.ok(v[0] > 38 || (v[0] === 38 && (v[1] > 0 || v[2] >= 4)), `@kitware/vtk.js宣告為${pkg.dependencies['@kitware/vtk.js']}, 應不低於^38.0.4`)
+            assert.ok(v[0] > 38 || (v[0] === 38 && (v[1] > 2 || (v[1] === 2 && v[2] >= 2))), `@kitware/vtk.js宣告為${pkg.dependencies['@kitware/vtk.js']}, 應不低於^38.2.2`)
         })
 
     })
