@@ -1,5 +1,5 @@
 /*!
- * w-threejs-vue v1.0.119
+ * w-threejs-vue v1.0.120
  * (c) 2018-2021 yuda-lyu(semisphere)
  * Released under the MIT License.
  */
