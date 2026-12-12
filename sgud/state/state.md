@@ -28,7 +28,9 @@
 | `test/unit-three-vtk-api.test.mjs` | unit | 47 | R01–R06 |
 | `test/e2e-render-smoke.test.mjs` | e2e(語意斷言,無標準圖) | 6(dpr 1、2 各 3) | R07 |
 
-最近一次驗證:2026-12-12,three 0.187.0 / vtk.js 38.2.2,全套 54 passing、0 failing、0 pending(`npm test` 經 `quiet-run --lock`,約 1m43s);R01「宣告已達本輪升級目標」於升前(宣告 `^38.1.1`)為紅、升後為綠.e2e 以軟體 WebGL(SwiftShader)headless 執行.
+最近一次驗證:2026-12-13,three 0.187.0 / vtk.js 38.2.2 / `w-package-tools-e2e` 1.0.85,全套連跑兩次皆 54 passing、0 failing、0 pending(`npm test` 經 `quiet-run --lock`,各約 37 秒);R01「宣告已達本輪升級目標」於 2026-12-12 升前(宣告 `^38.1.1`)為紅、升後為綠.e2e 以軟體 WebGL(SwiftShader)headless 執行.
+
+視覺回歸工具(`test/tools/visualShots.mjs`、`visualCompare.mjs`)與 `e2e-render-smoke` 之像素統計、穩定判定自 2026-12-13 起改經 `w-package-tools-e2e` 之共用函數(`compareImageDirs`、`captureStable`、`createCdnLocal`、`launchBrowser`、`pollUntil`),`test/` 下不再匯入未宣告之 `pngjs`(R09);`summary.json` 之鍵與 CLI 參數不變(第 5 參數已移除、全同者不再產並排圖).驗證:新版截圖連拍兩輪 53 張逐像素相同(未穩定 0、違規 0),新舊版同輸入比對 0 差異;比對工具新舊差異測試 17 案 `summary.json` 逐位元相同、並排圖逐位元相同(預期差異只有全同者之並排圖與錯誤訊息文字).
 
 視覺回歸(R08)2026-12-12(vtk.js 38.1.1→38.2.2):16 個範例頁加 1 個合成 VTP 頁(ASCII、base64、appended 未壓縮、appended zlib 四種編碼),共 53 張(dpr=1),升版前後逐像素相同(差異像素 0),同版連拍兩輪亦相同;Node 端 VTP 解析幾何雜湊(四種編碼)升版前後相同;兩發布包之入口 import 閉包 43 檔逐位元組相同;重編之 UMD 與升版前位元組相同.範例頁本身全為 STL、不經 vtk.js,故 VTP 頁、幾何雜湊與閉包比對才是 vtk.js 面向之證據.
 視覺回歸(R08)2026-11-09(three/vtk.js 大版升級):16 個範例頁(共 52 張,dpr=1)與 4 頁(13 張,dpr=2)於升版前後逐像素相同(差異像素 0);升版前同版連拍兩輪亦逐像素相同(基準為決定性).
@@ -39,3 +41,4 @@
 - 元件未呼叫 `renderer.setPixelRatio`,高 DPI 螢幕上畫布為 1:1 位元尺寸再由瀏覽器放大(較模糊).此為既有行為;three r187 起 pixelRatio 僅於 `setViewport()`／`setScissor()` 套用,本套件不呼叫此二者,故無影響.
 - VTP 之 `TriangleFilter` 只處理 polys:帶(strips)、線(lines)與頂點(verts)在三角化時被丟棄,頂點亦不共用(合成網格含一條三角帶時,輸出少該帶之 4 個三角形:723 對 727).此為既有行為、與 vtk.js 版本無關(38.1.1 與 38.2.2 相同);若使用端之 VTP 含 strips 而期望顯示,須另行裁示是否於 `buildTrianglePolyData` 前先轉換.
 - 無像素標準圖(`test/pics` 不存在);視覺回歸為升版時之一次性並排比對,程序與工具(`test/tools/visual*.mjs`、`vtp*.mjs`、`vtkClosureDiff.mjs`)見規則帳本 R08.
+- `visualShots.mjs` 之 STL 載入同步點仍為自訂(以請求完成數計,無共用函數可取代,R09 刻意不套);`test/` 之 `e2e-render-smoke` 之穩定判定較改前嚴(改前為任一通道差 ≤16 視為相同,現為位元組相同),三次全套、單檔連跑 5 次(共 8 次)與四個變異驗證下無偶發,若日後於負載機器偶發未穩定,先查是否為 SwiftShader 之非決定性再議.

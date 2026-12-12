@@ -3,7 +3,7 @@ import fs from 'fs'
 import http from 'http'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { PNG } from 'pngjs'
+import captureStable from 'w-package-tools-e2e/src/captureStable.mjs'
 import launchBrowser from 'w-package-tools-e2e/src/launchBrowser.mjs'
 import rollupFiles from 'w-package-tools/src/rollupFiles.mjs'
 
@@ -94,33 +94,47 @@ window.vm = new Vue({
 `
 
 
-//統計截圖中顏色接近目標色(rgb距離<tol)之像素數
-let countColor = (png, rgb, tol) => {
-    let n = 0
-    let d = png.data
-    for (let i = 0; i < d.length; i += 4) {
-        let dr = d[i] - rgb[0]
-        let dg = d[i + 1] - rgb[1]
-        let db = d[i + 2] - rgb[2]
-        if (Math.sqrt(dr * dr + dg * dg + db * db) < tol) {
-            n++
-        }
+//於頁內以canvas解碼PNG截圖並統計像素(本檔不直接匯入未宣告之PNG解碼套件; 解碼不做色彩轉換、不預乘alpha, 讀回值即PNG之像素值)
+//colors: [{ rgb, tol }], 回傳各項之「顏色接近目標色(rgb距離<tol)之像素數」; b有給時另回傳「任一通道(R,G,B)差>16之像素數」及兩張之寬高
+let analyzePng = (page, a, colors, b) => page.evaluate(async({ a, colors, b }) => {
+    let dec = async(b64) => {
+        let bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+        let cx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true })
+        cx.drawImage(bmp, 0, 0)
+        return cx.getImageData(0, 0, bmp.width, bmp.height)
     }
-    return n
-}
-
-//統計兩張截圖中任一通道差>16之像素數
-let countDiff = (a, b) => {
-    assert.strictEqual(a.width, b.width)
-    assert.strictEqual(a.height, b.height)
-    let n = 0
-    for (let i = 0; i < a.data.length; i += 4) {
-        if (Math.abs(a.data[i] - b.data[i]) > 16 || Math.abs(a.data[i + 1] - b.data[i + 1]) > 16 || Math.abs(a.data[i + 2] - b.data[i + 2]) > 16) {
-            n++
+    let ia = await dec(a)
+    let d = ia.data
+    let r = { w: ia.width, h: ia.height, nColors: [] }
+    for (let { rgb, tol } of colors) {
+        let n = 0
+        for (let i = 0; i < d.length; i += 4) {
+            let dr = d[i] - rgb[0]
+            let dg = d[i + 1] - rgb[1]
+            let db = d[i + 2] - rgb[2]
+            if (Math.sqrt(dr * dr + dg * dg + db * db) < tol) {
+                n++
+            }
         }
+        r.nColors.push(n)
     }
-    return n
-}
+    if (b) {
+        let ib = await dec(b)
+        r.wB = ib.width
+        r.hB = ib.height
+        let e = ib.data
+        let n = 0
+        if (ib.width === ia.width && ib.height === ia.height) {
+            for (let i = 0; i < d.length; i += 4) {
+                if (Math.abs(d[i] - e[i]) > 16 || Math.abs(d[i + 1] - e[i + 1]) > 16 || Math.abs(d[i + 2] - e[i + 2]) > 16) {
+                    n++
+                }
+            }
+        }
+        r.nDiff = n
+    }
+    return r
+}, { a: a.toString('base64'), colors, b: b ? b.toString('base64') : null })
 
 
 describe('e2e-render-smoke', function() {
@@ -134,24 +148,25 @@ describe('e2e-render-smoke', function() {
     let page = null
     let errs = []
 
-    let shot = async() => {
+    //連續兩張相同視為畫面穩定(camera-controls有平滑過渡): 共用函數captureStable(連拍至相鄰兩張位元組相同, 30次仍未穩定即拋錯), 回傳PNG之Buffer
+    let settle = async() => {
         let box = await page.locator('canvas').first().boundingBox()
-        let buf = await page.screenshot({ clip: { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.ceil(box.width), height: Math.ceil(box.height) } })
-        return PNG.sync.read(buf)
+        let clip = { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.ceil(box.width), height: Math.ceil(box.height) }
+        return captureStable(page, { initialWaitMs: 0, intervalMs: 300, maxRetries: 30, strict: true, shotOpts: { fullPage: false, clip } })
     }
 
-    //連續兩張相同視為畫面穩定(camera-controls有平滑過渡)
-    let settle = async() => {
-        let prev = null
-        for (let i = 0; i < 30; i++) {
-            let cur = await shot()
-            if (prev && countDiff(prev, cur) === 0) {
-                return cur
-            }
-            prev = cur
-            await page.waitForTimeout(300)
-        }
-        throw new Error('畫面未穩定')
+    //統計截圖中顏色接近目標色(rgb距離<tol)之像素數
+    let countColor = async(buf, rgb, tol) => {
+        let r = await analyzePng(page, buf, [{ rgb, tol }])
+        return r.nColors[0]
+    }
+
+    //統計兩張截圖中任一通道差>16之像素數(尺寸須相同)
+    let countDiff = async(a, b) => {
+        let r = await analyzePng(page, a, [], b)
+        assert.strictEqual(r.w, r.wB)
+        assert.strictEqual(r.h, r.hB)
+        return r.nDiff
     }
 
     let open = async(dpr) => {
@@ -263,9 +278,10 @@ describe('e2e-render-smoke', function() {
                 assert.strictEqual(info.h, 480)
 
                 let png = await settle()
-                let nTotal = png.width * png.height
-                let nRed = countColor(png, [214, 92, 92], 90) //受光面呈現mesh顏色附近(含明暗)
-                let nBg = countColor(png, [34, 34, 34], 24) //預設背景(深色)
+                let st = await analyzePng(page, png, [{ rgb: [214, 92, 92], tol: 90 }, { rgb: [34, 34, 34], tol: 24 }])
+                let nTotal = st.w * st.h
+                let nRed = st.nColors[0] //受光面呈現mesh顏色附近(含明暗)
+                let nBg = st.nColors[1] //預設背景(深色)
                 assert.ok(nRed > 3000, `立方體色彩像素過少: ${nRed}`)
                 assert.ok(nBg > nTotal * 0.3, `背景像素過少: ${nBg}`)
                 assert.deepStrictEqual(errs, [])
@@ -288,12 +304,12 @@ describe('e2e-render-smoke', function() {
                 await page.mouse.move(cx + 120, cy + 40, { steps: 12 })
                 await page.mouse.up()
                 let afterRotate = await settle()
-                assert.ok(countDiff(before, afterRotate) > 2000, '拖曳後畫面應改變')
+                assert.ok(await countDiff(before, afterRotate) > 2000, '拖曳後畫面應改變')
 
                 await page.mouse.move(cx, cy)
                 await page.mouse.wheel(0, -400)
                 let afterZoom = await settle()
-                assert.ok(countDiff(afterRotate, afterZoom) > 2000, '滾輪後畫面應改變')
+                assert.ok(await countDiff(afterRotate, afterZoom) > 2000, '滾輪後畫面應改變')
 
                 assert.deepStrictEqual(errs, [])
 
@@ -333,7 +349,7 @@ describe('e2e-render-smoke', function() {
                 })
                 await page.waitForFunction(() => window.__events.includes('init'), null, { timeout: 60000 })
                 let png = await settle()
-                assert.ok(countColor(png, [214, 92, 92], 90) > 3000, '再掛載後立方體應顯示')
+                assert.ok(await countColor(png, [214, 92, 92], 90) > 3000, '再掛載後立方體應顯示')
                 assert.deepStrictEqual(errs, [])
 
             })
