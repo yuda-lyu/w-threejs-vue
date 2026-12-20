@@ -1,6 +1,6 @@
 {
   "name": "w-threejs-vue",
-  "version": "1.0.137",
+  "version": "1.0.138",
   "description": "以three.js顯示STL與VTP三維模型之Vue2元件",
   "main": "dist/w-threejs-vue.umd.js",
   "dependencies": {
@@ -8,7 +8,7 @@
     "camera-controls": "^3.1.2",
     "three": "^0.187.0",
     "url": "^0.11.4",
-    "w-component-vue": "^2.5.117",
+    "w-component-vue": "^2.5.118",
     "w-jsonview-tree": "^1.0.56",
     "wsemi": "^1.9.120"
   },
