@@ -1,6 +1,6 @@
 {
   "name": "w-threejs-vue",
-  "version": "1.0.139",
+  "version": "1.0.140",
   "description": "以three.js顯示STL與VTP三維模型之Vue2元件",
   "main": "dist/w-threejs-vue.umd.js",
   "dependencies": {
@@ -25,7 +25,7 @@
     "eslint-plugin-vue": "^9.10.0",
     "vue": "^2.7.16",
     "w-package-tools": "^1.1.41",
-    "w-package-tools-e2e": "^1.0.95"
+    "w-package-tools-e2e": "^1.0.96"
   },
   "scripts": {
     "serve": "vue-cli-service serve",
