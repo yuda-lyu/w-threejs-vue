@@ -29,7 +29,7 @@
 <nav >
     
     
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li></ul>
     
 </nav>
 
@@ -77,19 +77,19 @@
         <td>Object</td>
         <td><code>{}</code></td>
         <td>No</td>
-        <td>輸入設定物件，預設{}</td>
+        <td>輸入設定物件，預設{}；下列各設定鍵之初始化與其後更新(改值、設null、刪鍵)套用同一套規則，未給或無效值一律回到預設值(cameraPos、labelTextColor、labelTextFontFamily、labelTextFontSize僅於初始化讀取，其後之更新不生效)</td>
     </tr><tr>
         <td><code>opt.width</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入元件寬度數字，單位px</td>
+        <td>輸入元件寬度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.height</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入元件高度數字，單位px</td>
+        <td>輸入元件高度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.items</code></td>
         <td>Array</td>
@@ -99,507 +99,531 @@
     </tr><tr>
         <td><code>opt.backgroundColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#222'</code></td>
         <td>No</td>
-        <td>輸入場景背景色字串</td>
+        <td>輸入場景背景色字串，須為非空字串，未給或無效取預設'#222'</td>
     </tr><tr>
         <td><code>opt.useAutoRotate</code></td>
         <td>Boolean</td>
         <td><code>false</code></td>
         <td>No</td>
-        <td>輸入是否啟用自動旋轉布林值，預設false</td>
+        <td>輸入是否啟用自動旋轉布林值，只收true或false，未給或無效取預設false</td>
     </tr><tr>
         <td><code>opt.autoRotateDeg</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>20</code></td>
         <td>No</td>
-        <td>輸入自動旋轉角度數字，單位度</td>
+        <td>輸入自動旋轉角度數字，單位度，須為有限數或數字字串，未給或無效取預設20</td>
     </tr><tr>
         <td><code>opt.useHelperAxes</code></td>
         <td>Boolean</td>
         <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否顯示輔助軸線布林值，預設true</td>
+        <td>輸入是否顯示輔助軸線布林值，只收true或false，未給或無效取預設true</td>
     </tr><tr>
         <td><code>opt.helperAxesLengthRatio</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入輔助軸線長度比例數字</td>
+        <td>輸入輔助軸線長度比例數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.useHelperGrid</code></td>
         <td>Boolean</td>
         <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否顯示輔助網格布林值，預設true</td>
+        <td>輸入是否顯示輔助網格布林值，只收true或false，未給或無效取預設true</td>
     </tr><tr>
         <td><code>opt.helperGridLengthRatio</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>5</code></td>
         <td>No</td>
-        <td>輸入輔助網格長度比例數字</td>
+        <td>輸入輔助網格長度比例數字，須為大於等於0之有限數或數字字串，未給或無效取預設5</td>
     </tr><tr>
         <td><code>opt.helperGridDensity</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>50</code></td>
         <td>No</td>
-        <td>輸入輔助網格密度數字</td>
+        <td>輸入輔助網格密度數字，須為大於等於0且小於等於100000之有限數或數字字串，未給或無效取預設50</td>
     </tr><tr>
         <td><code>opt.helperGridPositionRatioZ</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>-1</code></td>
         <td>No</td>
-        <td>輸入輔助網格Z軸位置比例數字</td>
+        <td>輸入輔助網格Z軸位置比例數字，須為有限數或數字字串，未給或無效取預設-1</td>
     </tr><tr>
         <td><code>opt.useLightAmbient</code></td>
         <td>Boolean</td>
-        <td>-</td>
+        <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否啟用環境光布林值</td>
+        <td>輸入是否啟用環境光布林值，只收true或false，未給或無效取預設true</td>
     </tr><tr>
         <td><code>opt.lightAmbientColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#999'</code></td>
         <td>No</td>
-        <td>輸入環境光顏色字串</td>
+        <td>輸入環境光顏色字串，須為非空字串，未給或無效取預設'#999'</td>
     </tr><tr>
         <td><code>opt.useLightPoint</code></td>
         <td>Boolean</td>
-        <td>-</td>
+        <td><code>false</code></td>
         <td>No</td>
-        <td>輸入是否啟用點光源布林值</td>
+        <td>輸入是否啟用點光源布林值，只收true或false，未給或無效取預設false</td>
     </tr><tr>
         <td><code>opt.lightPointPoss</code></td>
         <td>Array</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入點光源位置陣列</td>
+        <td>輸入點光源位置陣列，須為非空之座標陣列清單[[x,y,z],...]，未給或無效取預設[[5,5,5],[-5,5,5],[5,-5,5]]</td>
     </tr><tr>
         <td><code>opt.lightPointColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入點光源顏色字串</td>
+        <td>輸入點光源顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.lightPointIntensity</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>100</code></td>
         <td>No</td>
-        <td>輸入點光源強度數字</td>
+        <td>輸入點光源強度數字，須為大於等於0之有限數或數字字串，未給或無效取預設100</td>
     </tr><tr>
         <td><code>opt.lightPointDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入點光源照射距離數字</td>
+        <td>輸入點光源照射距離數字，須為大於等於0之有限數或數字字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.lightPointDecay</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>2</code></td>
         <td>No</td>
-        <td>輸入點光源衰減率數字</td>
+        <td>輸入點光源衰減率數字，須為大於等於0之有限數或數字字串，未給或無效取預設2</td>
     </tr><tr>
         <td><code>opt.useLightDirection</code></td>
         <td>Boolean</td>
-        <td>-</td>
+        <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否啟用平行光布林值</td>
+        <td>輸入是否啟用平行光布林值，只收true或false，未給或無效取預設true</td>
     </tr><tr>
         <td><code>opt.lightDirectionColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入平行光顏色字串</td>
+        <td>輸入平行光顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.lightDirectionIntensity</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>3</code></td>
         <td>No</td>
-        <td>輸入平行光強度數字</td>
+        <td>輸入平行光強度數字，須為大於等於0之有限數或數字字串，未給或無效取預設3</td>
     </tr><tr>
         <td><code>opt.lightDirectionPos</code></td>
-        <td>Object</td>
+        <td>Array</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入平行光位置物件</td>
+        <td>輸入平行光位置物件，須為座標陣列[x,y,z]，元素為有限數或數字字串(未給之元素視為0)，未給或無效取預設[10,10,10]</td>
     </tr><tr>
         <td><code>opt.useAxis</code></td>
         <td>Boolean</td>
         <td><code>false</code></td>
         <td>No</td>
-        <td>輸入是否顯示座標軸布林值，預設false</td>
+        <td>輸入是否顯示座標軸布林值，只收true或false，未給或無效取預設false</td>
     </tr><tr>
         <td><code>opt.axisXTitle</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'X'</code></td>
         <td>No</td>
-        <td>輸入X軸標題文字字串</td>
+        <td>輸入X軸標題文字字串，須為非空字串，未給或無效取預設'X'</td>
     </tr><tr>
         <td><code>opt.axisXTitleColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸標題顏色字串</td>
+        <td>輸入X軸標題顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXTitleFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'1.0rem'</code></td>
         <td>No</td>
-        <td>輸入X軸標題字型大小字串</td>
+        <td>輸入X軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'</td>
     </tr><tr>
         <td><code>opt.axisXTitleFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入X軸標題字型字串</td>
+        <td>輸入X軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisXTitleDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.22</code></td>
         <td>No</td>
-        <td>輸入X軸標題與軸線距離數字</td>
+        <td>輸入X軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22</td>
     </tr><tr>
         <td><code>opt.axisXLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸線顏色字串</td>
+        <td>輸入X軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入X軸線寬度數字</td>
+        <td>輸入X軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisXTickLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸刻度線顏色字串</td>
+        <td>輸入X軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXTickLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入X軸刻度線寬度數字</td>
+        <td>輸入X軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisXTickLineLength</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.03</code></td>
         <td>No</td>
-        <td>輸入X軸刻度線長度數字</td>
+        <td>輸入X軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03</td>
     </tr><tr>
         <td><code>opt.axisXTickNum</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>11</code></td>
         <td>No</td>
-        <td>輸入X軸刻度數量數字</td>
+        <td>輸入X軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11</td>
     </tr><tr>
         <td><code>opt.axisXTickLabelDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.11</code></td>
         <td>No</td>
-        <td>輸入X軸刻度標籤與軸線距離數字</td>
+        <td>輸入X軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11</td>
     </tr><tr>
         <td><code>opt.axisXTickLabelDig</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入X軸刻度標籤小數位數數字</td>
+        <td>輸入X軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.axisXTickLabelColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸刻度標籤顏色字串</td>
+        <td>輸入X軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXTickLabelFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'0.7rem'</code></td>
         <td>No</td>
-        <td>輸入X軸刻度標籤字型大小字串</td>
+        <td>輸入X軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'</td>
     </tr><tr>
         <td><code>opt.axisXTickLabelFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入X軸刻度標籤字型字串</td>
+        <td>輸入X軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisXGridLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入X軸網格線顏色字串</td>
+        <td>輸入X軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisXGridLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入X軸網格線寬度數字</td>
+        <td>輸入X軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisYTitle</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Y'</code></td>
         <td>No</td>
-        <td>輸入Y軸標題文字字串</td>
+        <td>輸入Y軸標題文字字串，須為非空字串，未給或無效取預設'Y'</td>
     </tr><tr>
         <td><code>opt.axisYTitleColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸標題顏色字串</td>
+        <td>輸入Y軸標題顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYTitleFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'1.0rem'</code></td>
         <td>No</td>
-        <td>輸入Y軸標題字型大小字串</td>
+        <td>輸入Y軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'</td>
     </tr><tr>
         <td><code>opt.axisYTitleFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入Y軸標題字型字串</td>
+        <td>輸入Y軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisYTitleDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.22</code></td>
         <td>No</td>
-        <td>輸入Y軸標題與軸線距離數字</td>
+        <td>輸入Y軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22</td>
     </tr><tr>
         <td><code>opt.axisYLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸線顏色字串</td>
+        <td>輸入Y軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Y軸線寬度數字</td>
+        <td>輸入Y軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisYTickLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度線顏色字串</td>
+        <td>輸入Y軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYTickLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度線寬度數字</td>
+        <td>輸入Y軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisYTickLineLength</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.03</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度線長度數字</td>
+        <td>輸入Y軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03</td>
     </tr><tr>
         <td><code>opt.axisYTickNum</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>11</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度數量數字</td>
+        <td>輸入Y軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11</td>
     </tr><tr>
         <td><code>opt.axisYTickLabelDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.11</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度標籤與軸線距離數字</td>
+        <td>輸入Y軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11</td>
     </tr><tr>
         <td><code>opt.axisYTickLabelDig</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度標籤小數位數數字</td>
+        <td>輸入Y軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.axisYTickLabelColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度標籤顏色字串</td>
+        <td>輸入Y軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYTickLabelFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'0.7rem'</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度標籤字型大小字串</td>
+        <td>輸入Y軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'</td>
     </tr><tr>
         <td><code>opt.axisYTickLabelFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度標籤字型字串</td>
+        <td>輸入Y軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisYGridLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入Y軸網格線顏色字串</td>
+        <td>輸入Y軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisYGridLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Y軸網格線寬度數字</td>
+        <td>輸入Y軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisZTitle</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Z'</code></td>
         <td>No</td>
-        <td>輸入Z軸標題文字字串</td>
+        <td>輸入Z軸標題文字字串，須為非空字串，未給或無效取預設'Z'</td>
     </tr><tr>
         <td><code>opt.axisZTitleColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸標題顏色字串</td>
+        <td>輸入Z軸標題顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZTitleFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'1.0rem'</code></td>
         <td>No</td>
-        <td>輸入Z軸標題字型大小字串</td>
+        <td>輸入Z軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'</td>
     </tr><tr>
         <td><code>opt.axisZTitleFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入Z軸標題字型字串</td>
+        <td>輸入Z軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisZTitleDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.22</code></td>
         <td>No</td>
-        <td>輸入Z軸標題與軸線距離數字</td>
+        <td>輸入Z軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22</td>
     </tr><tr>
         <td><code>opt.axisZLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸線顏色字串</td>
+        <td>輸入Z軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Z軸線寬度數字</td>
+        <td>輸入Z軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisZTickLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度線顏色字串</td>
+        <td>輸入Z軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZTickLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度線寬度數字</td>
+        <td>輸入Z軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisZTickLineLength</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.03</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度線長度數字</td>
+        <td>輸入Z軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03</td>
     </tr><tr>
         <td><code>opt.axisZTickNum</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>11</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度數量數字</td>
+        <td>輸入Z軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11</td>
     </tr><tr>
         <td><code>opt.axisZTickLabelDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.11</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度標籤與軸線距離數字</td>
+        <td>輸入Z軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11</td>
     </tr><tr>
         <td><code>opt.axisZTickLabelDig</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度標籤小數位數數字</td>
+        <td>輸入Z軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.axisZTickLabelColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度標籤顏色字串</td>
+        <td>輸入Z軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZTickLabelFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'0.7rem'</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度標籤字型大小字串</td>
+        <td>輸入Z軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'</td>
     </tr><tr>
         <td><code>opt.axisZTickLabelFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度標籤字型字串</td>
+        <td>輸入Z軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisZGridLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入Z軸網格線顏色字串</td>
+        <td>輸入Z軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisZGridLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Z軸網格線寬度數字</td>
+        <td>輸入Z軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.cameraType</code></td>
         <td>String</td>
         <td><code>'perspective'</code></td>
         <td>No</td>
-        <td>輸入相機類型字串，可選'perspective'或'orthographic'，預設'perspective'</td>
+        <td>輸入相機類型字串，可選'perspective'或'orthographic'，未給或無效取預設'perspective'</td>
     </tr><tr>
         <td><code>opt.cameraFov</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>35</code></td>
         <td>No</td>
-        <td>輸入透視相機視野角度數字</td>
+        <td>輸入透視相機視野角度數字，須為大於0且小於180之有限數或數字字串，未給或無效取預設35</td>
     </tr><tr>
         <td><code>opt.cameraNear</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.1</code></td>
         <td>No</td>
-        <td>輸入相機近裁剪面數字</td>
+        <td>輸入相機近裁剪面數字，須為大於0之有限數或數字字串，未給或無效取預設0.1</td>
     </tr><tr>
         <td><code>opt.cameraFar</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1000</code></td>
         <td>No</td>
-        <td>輸入相機遠裁剪面數字</td>
+        <td>輸入相機遠裁剪面數字，須為大於0之有限數或數字字串，未給或無效取預設1000</td>
     </tr><tr>
         <td><code>opt.cameraOrthographicRatio</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.5</code></td>
         <td>No</td>
-        <td>輸入正交相機比例數字</td>
+        <td>輸入正交相機比例數字，須為大於0之有限數或數字字串，未給或無效取預設0.5</td>
     </tr><tr>
         <td><code>opt.cameraAzimuthAngle</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>130</code></td>
         <td>No</td>
-        <td>輸入相機方位角(水平角度)數字，因可通過UI改變導致Vue無法監聽變數有變而觸發computed，故建議直接使用setCameraAzimuthAngle變更</td>
+        <td>輸入相機方位角(水平角度)數字，因可通過UI改變導致Vue無法監聽變數有變而觸發computed，故建議直接使用setCameraAzimuthAngle變更，須為有限數或數字字串，未給或無效取預設130</td>
     </tr><tr>
         <td><code>opt.cameraPolarAngle</code></td>
         <td>Number</td>
+        <td><code>50</code></td>
+        <td>No</td>
+        <td>輸入相機極角(垂直角度)數字，因可通過UI改變導致Vue無法監聯變數有變而觸發computed，故建議直接使用setCameraPolarAngle變更，須為有限數或數字字串，未給或無效取預設50</td>
+    </tr><tr>
+        <td><code>opt.cameraPos</code></td>
+        <td>Array</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入相機極角(垂直角度)數字，因可通過UI改變導致Vue無法監聯變數有變而觸發computed，故建議直接使用setCameraPolarAngle變更</td>
+        <td>輸入相機初始位置座標陣列，須為座標陣列[x,y,z]，元素為有限數或數字字串(未給之元素視為0)，未給或無效取預設[1,1,1]</td>
+    </tr><tr>
+        <td><code>opt.labelTextColor</code></td>
+        <td>String</td>
+        <td><code>'#fff'</code></td>
+        <td>No</td>
+        <td>輸入區塊標籤文字顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+    </tr><tr>
+        <td><code>opt.labelTextFontFamily</code></td>
+        <td>String</td>
+        <td><code>'Microsoft JhengHei'</code></td>
+        <td>No</td>
+        <td>輸入區塊標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
+    </tr><tr>
+        <td><code>opt.labelTextFontSize</code></td>
+        <td>String</td>
+        <td><code>'0.8rem'</code></td>
+        <td>No</td>
+        <td>輸入區塊標籤字型大小字串，須為非空字串，未給或無效取預設'0.8rem'</td>
     </tr><tr>
         <td><code>opt.menuYShift</code></td>
         <td>Number</td>
         <td><code>0</code></td>
         <td>No</td>
-        <td>輸入選單區域頂部位移數字，單位px，正值向下移動，預設0</td>
+        <td>輸入選單區域頂部位移數字，單位px，正值向下移動，須為有限數或數字字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.useSetting</code></td>
         <td>Boolean</td>
@@ -795,15 +819,15 @@
     </tr><tr>
         <td><code>opt.legendHeight</code></td>
         <td>Number</td>
-        <td><code>null</code></td>
+        <td>-</td>
         <td>No</td>
-        <td>輸入圖例區域固定高度數字，單位px，預設null</td>
+        <td>輸入圖例區域固定高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用</td>
     </tr><tr>
         <td><code>opt.legendHeightMax</code></td>
         <td>Number</td>
-        <td><code>null</code></td>
+        <td>-</td>
         <td>No</td>
-        <td>輸入圖例區域最大高度數字，單位px，預設null</td>
+        <td>輸入圖例區域最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用</td>
     </tr></tbody>
 </table>
 
@@ -847,19 +871,19 @@
         <td>Object</td>
         <td><code>{}</code></td>
         <td>No</td>
-        <td>輸入設定物件，預設{}</td>
+        <td>輸入設定物件，預設{}；下列各設定鍵之初始化與其後更新(改值、設null、刪鍵)套用同一套規則，未給或無效值一律回到預設值(cameraPos、labelTextColor、labelTextFontFamily、labelTextFontSize僅於初始化讀取，其後之更新不生效)</td>
     </tr><tr>
         <td><code>opt.width</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入元件寬度數字，單位px</td>
+        <td>輸入元件寬度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.height</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入元件高度數字，單位px</td>
+        <td>輸入元件高度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.items</code></td>
         <td>Array</td>
@@ -869,507 +893,531 @@
     </tr><tr>
         <td><code>opt.backgroundColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#222'</code></td>
         <td>No</td>
-        <td>輸入場景背景色字串</td>
+        <td>輸入場景背景色字串，須為非空字串，未給或無效取預設'#222'</td>
     </tr><tr>
         <td><code>opt.useAutoRotate</code></td>
         <td>Boolean</td>
         <td><code>false</code></td>
         <td>No</td>
-        <td>輸入是否啟用自動旋轉布林值，預設false</td>
+        <td>輸入是否啟用自動旋轉布林值，只收true或false，未給或無效取預設false</td>
     </tr><tr>
         <td><code>opt.autoRotateDeg</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>20</code></td>
         <td>No</td>
-        <td>輸入自動旋轉角度數字，單位度</td>
+        <td>輸入自動旋轉角度數字，單位度，須為有限數或數字字串，未給或無效取預設20</td>
     </tr><tr>
         <td><code>opt.useHelperAxes</code></td>
         <td>Boolean</td>
         <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否顯示輔助軸線布林值，預設true</td>
+        <td>輸入是否顯示輔助軸線布林值，只收true或false，未給或無效取預設true</td>
     </tr><tr>
         <td><code>opt.helperAxesLengthRatio</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入輔助軸線長度比例數字</td>
+        <td>輸入輔助軸線長度比例數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.useHelperGrid</code></td>
         <td>Boolean</td>
         <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否顯示輔助網格布林值，預設true</td>
+        <td>輸入是否顯示輔助網格布林值，只收true或false，未給或無效取預設true</td>
     </tr><tr>
         <td><code>opt.helperGridLengthRatio</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>5</code></td>
         <td>No</td>
-        <td>輸入輔助網格長度比例數字</td>
+        <td>輸入輔助網格長度比例數字，須為大於等於0之有限數或數字字串，未給或無效取預設5</td>
     </tr><tr>
         <td><code>opt.helperGridDensity</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>50</code></td>
         <td>No</td>
-        <td>輸入輔助網格密度數字</td>
+        <td>輸入輔助網格密度數字，須為大於等於0且小於等於100000之有限數或數字字串，未給或無效取預設50</td>
     </tr><tr>
         <td><code>opt.helperGridPositionRatioZ</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>-1</code></td>
         <td>No</td>
-        <td>輸入輔助網格Z軸位置比例數字</td>
+        <td>輸入輔助網格Z軸位置比例數字，須為有限數或數字字串，未給或無效取預設-1</td>
     </tr><tr>
         <td><code>opt.useLightAmbient</code></td>
         <td>Boolean</td>
-        <td>-</td>
+        <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否啟用環境光布林值</td>
+        <td>輸入是否啟用環境光布林值，只收true或false，未給或無效取預設true</td>
     </tr><tr>
         <td><code>opt.lightAmbientColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#999'</code></td>
         <td>No</td>
-        <td>輸入環境光顏色字串</td>
+        <td>輸入環境光顏色字串，須為非空字串，未給或無效取預設'#999'</td>
     </tr><tr>
         <td><code>opt.useLightPoint</code></td>
         <td>Boolean</td>
-        <td>-</td>
+        <td><code>false</code></td>
         <td>No</td>
-        <td>輸入是否啟用點光源布林值</td>
+        <td>輸入是否啟用點光源布林值，只收true或false，未給或無效取預設false</td>
     </tr><tr>
         <td><code>opt.lightPointPoss</code></td>
         <td>Array</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入點光源位置陣列</td>
+        <td>輸入點光源位置陣列，須為非空之座標陣列清單[[x,y,z],...]，未給或無效取預設[[5,5,5],[-5,5,5],[5,-5,5]]</td>
     </tr><tr>
         <td><code>opt.lightPointColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入點光源顏色字串</td>
+        <td>輸入點光源顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.lightPointIntensity</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>100</code></td>
         <td>No</td>
-        <td>輸入點光源強度數字</td>
+        <td>輸入點光源強度數字，須為大於等於0之有限數或數字字串，未給或無效取預設100</td>
     </tr><tr>
         <td><code>opt.lightPointDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入點光源照射距離數字</td>
+        <td>輸入點光源照射距離數字，須為大於等於0之有限數或數字字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.lightPointDecay</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>2</code></td>
         <td>No</td>
-        <td>輸入點光源衰減率數字</td>
+        <td>輸入點光源衰減率數字，須為大於等於0之有限數或數字字串，未給或無效取預設2</td>
     </tr><tr>
         <td><code>opt.useLightDirection</code></td>
         <td>Boolean</td>
-        <td>-</td>
+        <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否啟用平行光布林值</td>
+        <td>輸入是否啟用平行光布林值，只收true或false，未給或無效取預設true</td>
     </tr><tr>
         <td><code>opt.lightDirectionColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入平行光顏色字串</td>
+        <td>輸入平行光顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.lightDirectionIntensity</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>3</code></td>
         <td>No</td>
-        <td>輸入平行光強度數字</td>
+        <td>輸入平行光強度數字，須為大於等於0之有限數或數字字串，未給或無效取預設3</td>
     </tr><tr>
         <td><code>opt.lightDirectionPos</code></td>
-        <td>Object</td>
+        <td>Array</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入平行光位置物件</td>
+        <td>輸入平行光位置物件，須為座標陣列[x,y,z]，元素為有限數或數字字串(未給之元素視為0)，未給或無效取預設[10,10,10]</td>
     </tr><tr>
         <td><code>opt.useAxis</code></td>
         <td>Boolean</td>
         <td><code>false</code></td>
         <td>No</td>
-        <td>輸入是否顯示座標軸布林值，預設false</td>
+        <td>輸入是否顯示座標軸布林值，只收true或false，未給或無效取預設false</td>
     </tr><tr>
         <td><code>opt.axisXTitle</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'X'</code></td>
         <td>No</td>
-        <td>輸入X軸標題文字字串</td>
+        <td>輸入X軸標題文字字串，須為非空字串，未給或無效取預設'X'</td>
     </tr><tr>
         <td><code>opt.axisXTitleColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸標題顏色字串</td>
+        <td>輸入X軸標題顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXTitleFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'1.0rem'</code></td>
         <td>No</td>
-        <td>輸入X軸標題字型大小字串</td>
+        <td>輸入X軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'</td>
     </tr><tr>
         <td><code>opt.axisXTitleFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入X軸標題字型字串</td>
+        <td>輸入X軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisXTitleDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.22</code></td>
         <td>No</td>
-        <td>輸入X軸標題與軸線距離數字</td>
+        <td>輸入X軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22</td>
     </tr><tr>
         <td><code>opt.axisXLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸線顏色字串</td>
+        <td>輸入X軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入X軸線寬度數字</td>
+        <td>輸入X軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisXTickLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸刻度線顏色字串</td>
+        <td>輸入X軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXTickLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入X軸刻度線寬度數字</td>
+        <td>輸入X軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisXTickLineLength</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.03</code></td>
         <td>No</td>
-        <td>輸入X軸刻度線長度數字</td>
+        <td>輸入X軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03</td>
     </tr><tr>
         <td><code>opt.axisXTickNum</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>11</code></td>
         <td>No</td>
-        <td>輸入X軸刻度數量數字</td>
+        <td>輸入X軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11</td>
     </tr><tr>
         <td><code>opt.axisXTickLabelDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.11</code></td>
         <td>No</td>
-        <td>輸入X軸刻度標籤與軸線距離數字</td>
+        <td>輸入X軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11</td>
     </tr><tr>
         <td><code>opt.axisXTickLabelDig</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入X軸刻度標籤小數位數數字</td>
+        <td>輸入X軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.axisXTickLabelColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸刻度標籤顏色字串</td>
+        <td>輸入X軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXTickLabelFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'0.7rem'</code></td>
         <td>No</td>
-        <td>輸入X軸刻度標籤字型大小字串</td>
+        <td>輸入X軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'</td>
     </tr><tr>
         <td><code>opt.axisXTickLabelFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入X軸刻度標籤字型字串</td>
+        <td>輸入X軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisXGridLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入X軸網格線顏色字串</td>
+        <td>輸入X軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisXGridLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入X軸網格線寬度數字</td>
+        <td>輸入X軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisYTitle</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Y'</code></td>
         <td>No</td>
-        <td>輸入Y軸標題文字字串</td>
+        <td>輸入Y軸標題文字字串，須為非空字串，未給或無效取預設'Y'</td>
     </tr><tr>
         <td><code>opt.axisYTitleColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸標題顏色字串</td>
+        <td>輸入Y軸標題顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYTitleFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'1.0rem'</code></td>
         <td>No</td>
-        <td>輸入Y軸標題字型大小字串</td>
+        <td>輸入Y軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'</td>
     </tr><tr>
         <td><code>opt.axisYTitleFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入Y軸標題字型字串</td>
+        <td>輸入Y軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisYTitleDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.22</code></td>
         <td>No</td>
-        <td>輸入Y軸標題與軸線距離數字</td>
+        <td>輸入Y軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22</td>
     </tr><tr>
         <td><code>opt.axisYLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸線顏色字串</td>
+        <td>輸入Y軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Y軸線寬度數字</td>
+        <td>輸入Y軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisYTickLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度線顏色字串</td>
+        <td>輸入Y軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYTickLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度線寬度數字</td>
+        <td>輸入Y軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisYTickLineLength</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.03</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度線長度數字</td>
+        <td>輸入Y軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03</td>
     </tr><tr>
         <td><code>opt.axisYTickNum</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>11</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度數量數字</td>
+        <td>輸入Y軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11</td>
     </tr><tr>
         <td><code>opt.axisYTickLabelDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.11</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度標籤與軸線距離數字</td>
+        <td>輸入Y軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11</td>
     </tr><tr>
         <td><code>opt.axisYTickLabelDig</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度標籤小數位數數字</td>
+        <td>輸入Y軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.axisYTickLabelColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度標籤顏色字串</td>
+        <td>輸入Y軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYTickLabelFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'0.7rem'</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度標籤字型大小字串</td>
+        <td>輸入Y軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'</td>
     </tr><tr>
         <td><code>opt.axisYTickLabelFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度標籤字型字串</td>
+        <td>輸入Y軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisYGridLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入Y軸網格線顏色字串</td>
+        <td>輸入Y軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisYGridLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Y軸網格線寬度數字</td>
+        <td>輸入Y軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisZTitle</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Z'</code></td>
         <td>No</td>
-        <td>輸入Z軸標題文字字串</td>
+        <td>輸入Z軸標題文字字串，須為非空字串，未給或無效取預設'Z'</td>
     </tr><tr>
         <td><code>opt.axisZTitleColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸標題顏色字串</td>
+        <td>輸入Z軸標題顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZTitleFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'1.0rem'</code></td>
         <td>No</td>
-        <td>輸入Z軸標題字型大小字串</td>
+        <td>輸入Z軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'</td>
     </tr><tr>
         <td><code>opt.axisZTitleFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入Z軸標題字型字串</td>
+        <td>輸入Z軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisZTitleDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.22</code></td>
         <td>No</td>
-        <td>輸入Z軸標題與軸線距離數字</td>
+        <td>輸入Z軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22</td>
     </tr><tr>
         <td><code>opt.axisZLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸線顏色字串</td>
+        <td>輸入Z軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Z軸線寬度數字</td>
+        <td>輸入Z軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisZTickLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度線顏色字串</td>
+        <td>輸入Z軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZTickLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度線寬度數字</td>
+        <td>輸入Z軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.axisZTickLineLength</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.03</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度線長度數字</td>
+        <td>輸入Z軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03</td>
     </tr><tr>
         <td><code>opt.axisZTickNum</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>11</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度數量數字</td>
+        <td>輸入Z軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11</td>
     </tr><tr>
         <td><code>opt.axisZTickLabelDistance</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.11</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度標籤與軸線距離數字</td>
+        <td>輸入Z軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11</td>
     </tr><tr>
         <td><code>opt.axisZTickLabelDig</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度標籤小數位數數字</td>
+        <td>輸入Z軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.axisZTickLabelColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度標籤顏色字串</td>
+        <td>輸入Z軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZTickLabelFontSize</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'0.7rem'</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度標籤字型大小字串</td>
+        <td>輸入Z軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'</td>
     </tr><tr>
         <td><code>opt.axisZTickLabelFontFamily</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'Microsoft JhengHei'</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度標籤字型字串</td>
+        <td>輸入Z軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
     </tr><tr>
         <td><code>opt.axisZGridLineColor</code></td>
         <td>String</td>
-        <td>-</td>
+        <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入Z軸網格線顏色字串</td>
+        <td>輸入Z軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisZGridLineWidth</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1</code></td>
         <td>No</td>
-        <td>輸入Z軸網格線寬度數字</td>
+        <td>輸入Z軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1</td>
     </tr><tr>
         <td><code>opt.cameraType</code></td>
         <td>String</td>
         <td><code>'perspective'</code></td>
         <td>No</td>
-        <td>輸入相機類型字串，可選'perspective'或'orthographic'，預設'perspective'</td>
+        <td>輸入相機類型字串，可選'perspective'或'orthographic'，未給或無效取預設'perspective'</td>
     </tr><tr>
         <td><code>opt.cameraFov</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>35</code></td>
         <td>No</td>
-        <td>輸入透視相機視野角度數字</td>
+        <td>輸入透視相機視野角度數字，須為大於0且小於180之有限數或數字字串，未給或無效取預設35</td>
     </tr><tr>
         <td><code>opt.cameraNear</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.1</code></td>
         <td>No</td>
-        <td>輸入相機近裁剪面數字</td>
+        <td>輸入相機近裁剪面數字，須為大於0之有限數或數字字串，未給或無效取預設0.1</td>
     </tr><tr>
         <td><code>opt.cameraFar</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>1000</code></td>
         <td>No</td>
-        <td>輸入相機遠裁剪面數字</td>
+        <td>輸入相機遠裁剪面數字，須為大於0之有限數或數字字串，未給或無效取預設1000</td>
     </tr><tr>
         <td><code>opt.cameraOrthographicRatio</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>0.5</code></td>
         <td>No</td>
-        <td>輸入正交相機比例數字</td>
+        <td>輸入正交相機比例數字，須為大於0之有限數或數字字串，未給或無效取預設0.5</td>
     </tr><tr>
         <td><code>opt.cameraAzimuthAngle</code></td>
         <td>Number</td>
-        <td>-</td>
+        <td><code>130</code></td>
         <td>No</td>
-        <td>輸入相機方位角(水平角度)數字，因可通過UI改變導致Vue無法監聽變數有變而觸發computed，故建議直接使用setCameraAzimuthAngle變更</td>
+        <td>輸入相機方位角(水平角度)數字，因可通過UI改變導致Vue無法監聽變數有變而觸發computed，故建議直接使用setCameraAzimuthAngle變更，須為有限數或數字字串，未給或無效取預設130</td>
     </tr><tr>
         <td><code>opt.cameraPolarAngle</code></td>
         <td>Number</td>
+        <td><code>50</code></td>
+        <td>No</td>
+        <td>輸入相機極角(垂直角度)數字，因可通過UI改變導致Vue無法監聯變數有變而觸發computed，故建議直接使用setCameraPolarAngle變更，須為有限數或數字字串，未給或無效取預設50</td>
+    </tr><tr>
+        <td><code>opt.cameraPos</code></td>
+        <td>Array</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入相機極角(垂直角度)數字，因可通過UI改變導致Vue無法監聯變數有變而觸發computed，故建議直接使用setCameraPolarAngle變更</td>
+        <td>輸入相機初始位置座標陣列，須為座標陣列[x,y,z]，元素為有限數或數字字串(未給之元素視為0)，未給或無效取預設[1,1,1]</td>
+    </tr><tr>
+        <td><code>opt.labelTextColor</code></td>
+        <td>String</td>
+        <td><code>'#fff'</code></td>
+        <td>No</td>
+        <td>輸入區塊標籤文字顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+    </tr><tr>
+        <td><code>opt.labelTextFontFamily</code></td>
+        <td>String</td>
+        <td><code>'Microsoft JhengHei'</code></td>
+        <td>No</td>
+        <td>輸入區塊標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'</td>
+    </tr><tr>
+        <td><code>opt.labelTextFontSize</code></td>
+        <td>String</td>
+        <td><code>'0.8rem'</code></td>
+        <td>No</td>
+        <td>輸入區塊標籤字型大小字串，須為非空字串，未給或無效取預設'0.8rem'</td>
     </tr><tr>
         <td><code>opt.menuYShift</code></td>
         <td>Number</td>
         <td><code>0</code></td>
         <td>No</td>
-        <td>輸入選單區域頂部位移數字，單位px，正值向下移動，預設0</td>
+        <td>輸入選單區域頂部位移數字，單位px，正值向下移動，須為有限數或數字字串，未給或無效取預設0</td>
     </tr><tr>
         <td><code>opt.useSetting</code></td>
         <td>Boolean</td>
@@ -1565,15 +1613,15 @@
     </tr><tr>
         <td><code>opt.legendHeight</code></td>
         <td>Number</td>
-        <td><code>null</code></td>
+        <td>-</td>
         <td>No</td>
-        <td>輸入圖例區域固定高度數字，單位px，預設null</td>
+        <td>輸入圖例區域固定高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用</td>
     </tr><tr>
         <td><code>opt.legendHeightMax</code></td>
         <td>Number</td>
-        <td><code>null</code></td>
+        <td>-</td>
         <td>No</td>
-        <td>輸入圖例區域最大高度數字，單位px，預設null</td>
+        <td>輸入圖例區域最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用</td>
     </tr></tbody>
 </table>
 
@@ -1689,7 +1737,7 @@
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 21 2026 19:20:46 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 24 2026 00:05:44 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>
