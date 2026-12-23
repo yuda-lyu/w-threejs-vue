@@ -1,12 +1,13 @@
 import get from 'lodash-es/get.js'
 import isfun from 'wsemi/src/isfun.mjs'
+import isab from 'wsemi/src/isab.mjs'
 import * as THREE from 'three'
 import vtkXMLPolyDataReader from '@kitware/vtk.js/IO/XML/XMLPolyDataReader.js'
 import vtkTriangleFilter from '@kitware/vtk.js/Filters/General/TriangleFilter.js'
 
 
 let toArrayBuffer = (data) => {
-    if (data instanceof ArrayBuffer) {
+    if (isab(data)) { //他頁框之ArrayBuffer亦收
         return data
     }
 

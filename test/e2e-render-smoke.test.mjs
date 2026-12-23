@@ -8,8 +8,8 @@ import launchBrowser from 'w-package-tools-e2e/src/launchBrowser.mjs'
 import rollupFiles from 'w-package-tools/src/rollupFiles.mjs'
 
 
-//規則帳本對應: sgud/rule/rulebook.md 之 R07(three渲染與生命週期於真瀏覽器之行為)
-//本檔為語意斷言之煙霧測試(起頁, 真滑鼠拖曳/滾輪, 元件銷毀後釋放WebGL), 未使用pixel標準圖(不新增標準圖)
+//規則帳本對應: sgud/rule/rulebook.md 之 R07(three渲染與生命週期於真瀏覽器之行為)、R10(設定鍵只在設定表定義一次)
+//本檔為語意斷言之煙霧測試(起頁, 真滑鼠拖曳/滾輪, 設定更新與點選, 元件銷毀後釋放WebGL), 未使用pixel標準圖(不新增標準圖)
 //測試中介資料(建置之UMD)置於test/_tmp/e2e-render-smoke/, 測完刪除; 不使用./tmp
 
 
@@ -59,7 +59,7 @@ let htmlHarness = `<!doctype html>
 </head>
 <body style="margin:0; padding:0; background:#fff;">
 <div id="app" style="padding:20px;">
-    <w-threejs-vue v-if="show" ref="thr" :opt="opt" @init="onEvt('init')" @error="onErr" @dispose="onEvt('dispose')"></w-threejs-vue>
+    <w-threejs-vue v-if="show" ref="thr" :opt="opt" @init="onEvt('init')" @error="onErr" @dispose="onEvt('dispose')" @click-mesh="onEvt('click-mesh')"></w-threejs-vue>
 </div>
 <script>
 window.__events = []
@@ -70,13 +70,13 @@ window.vm = new Vue({
     data: function() {
         return {
             show: true,
-            opt: {
+            opt: Object.assign({
                 width: 640,
                 height: 480,
                 items: [
                     { url: '/cube.stl', name: 'Cube', color: 'rgba(214, 92, 92, 1)' },
                 ],
-            },
+            }, window.__optExtra || {}),
         }
     },
     methods: {
@@ -169,11 +169,20 @@ describe('e2e-render-smoke', function() {
         return r.nDiff
     }
 
-    let open = async(dpr) => {
+    //opt: 併入harness之opt; initScript: 於頁面任何腳本之前執行
+    let open = async(dpr, { opt = null, initScript = null } = {}) => {
         errs = []
         ctx = await browser.newContext({ viewport: { width: 800, height: 600 }, deviceScaleFactor: dpr })
+        if (opt) {
+            await ctx.addInitScript((o) => {
+                window.__optExtra = o
+            }, opt)
+        }
+        if (initScript) {
+            await ctx.addInitScript(initScript)
+        }
         page = await ctx.newPage()
-        page.on('pageerror', (e) => errs.push('[pageerror] ' + String(e && e.message || e)))
+        page.on('pageerror', (e) => errs.push('[pageerror] ' + String((e && e.message) || e)))
         page.on('console', (m) => {
             if (m.type() === 'error') {
                 errs.push('[console.error] ' + m.text())
@@ -256,6 +265,136 @@ describe('e2e-render-smoke', function() {
             fs.rmdirSync(path.join(dirTest, '_tmp')) //空才刪
         }
         catch (err) {}
+    })
+
+    describe('設定更新與點選', function() {
+
+        //頁面任何腳本之前掛鉤: 記錄最後一次上傳至WebGL之projectionMatrix(相機未對外公開, 由投影矩陣反算視角)
+        let hookProjection = () => {
+            let names = new WeakMap()
+            for (let C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+                if (!C) {
+                    continue
+                }
+                let getLoc = C.prototype.getUniformLocation
+                C.prototype.getUniformLocation = function(program, name) {
+                    let loc = getLoc.call(this, program, name)
+                    if (loc) {
+                        names.set(loc, name)
+                    }
+                    return loc
+                }
+                let m4 = C.prototype.uniformMatrix4fv
+                C.prototype.uniformMatrix4fv = function(loc, transpose, data, ...rest) {
+                    if (names.get(loc) === 'projectionMatrix') {
+                        window.__proj = Array.from(data).slice(0, 16)
+                    }
+                    return m4.call(this, loc, transpose, data, ...rest)
+                }
+            }
+        }
+
+        //由投影矩陣反算相機視角(度): 元件以setViewOffset將視區中心上移, 垂直縮放項m[5]=(1-m[9])/tan(fov/2)
+        let waitFov = async(fov) => {
+            await page.waitForFunction((fov) => {
+                let m = window.__proj
+                return Boolean(m) && Math.abs(2 * Math.atan((1 - m[9]) / m[5]) * 180 / Math.PI - fov) < 0.01
+            }, fov, { timeout: 30000 })
+        }
+
+        //x軸刻度標籤(以專用顏色辨識)之DOM元素數
+        let waitTickLabels = async(n) => {
+            await page.waitForFunction((n) => {
+                return Array.from(document.querySelectorAll('div')).filter((d) => d.style.color === 'rgb(1, 2, 3)').length === n
+            }, n, { timeout: 30000 })
+        }
+
+        it('axisXTickNum由5改為刪鍵後, X軸刻度標籤數回到預設11之數量', async function() {
+
+            //spec: 更新時刪鍵回到預設值; X軸刻度標籤於4個側邊各繪axisXTickNum個, 預設11即44個
+            await open(1, { opt: { useAxis: true, axisXTickLabelColor: 'rgb(1, 2, 3)' } })
+            await waitTickLabels(44)
+
+            await page.evaluate(() => window.vm.$set(window.vm.opt, 'axisXTickNum', 5))
+            await waitTickLabels(20)
+
+            await page.evaluate(() => window.vm.$delete(window.vm.opt, 'axisXTickNum'))
+            await waitTickLabels(44)
+
+            assert.deepStrictEqual(errs, [])
+
+        })
+
+        it('cameraFov設為null後, 相機視角回到預設35度', async function() {
+
+            //spec: 更新時給null回到預設值; 預設視角35度
+            await open(1, { initScript: hookProjection })
+            await settle()
+            await waitFov(35)
+
+            await page.evaluate(() => window.vm.$set(window.vm.opt, 'cameraFov', 60))
+            await waitFov(60)
+
+            await page.evaluate(() => window.vm.$set(window.vm.opt, 'cameraFov', null))
+            await waitFov(35)
+
+            assert.deepStrictEqual(errs, [])
+
+        })
+
+        it('左鍵點模型發一次click-mesh; 右鍵、中鍵、拖曳、雙指觸控皆不發', async function() {
+
+            //spec: 只有主要按鍵且主要指標之點擊(移動不超過5px)發出click-mesh
+            await open(1)
+            await settle()
+            let box = await page.locator('canvas').first().boundingBox()
+            let cx = box.x + box.width / 2
+            let cy = box.y + box.height / 2
+            let cdp = await ctx.newCDPSession(page)
+            let touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+
+            let count = () => page.evaluate(() => window.__events.filter((e) => e === 'click-mesh').length)
+            let n = 0
+            let clickOnce = async(label) => {
+                //哨兵: 緊接著一次左鍵點擊, 總數恰加1即表示前一個操作沒有另外發出事件
+                await page.mouse.click(cx, cy)
+                n += 1
+                await page.waitForFunction((n) => window.__events.filter((e) => e === 'click-mesh').length >= n, n, { timeout: 30000 })
+                assert.strictEqual(await count(), n, label)
+            }
+
+            await clickOnce('左鍵點模型應發一次')
+
+            await page.mouse.click(cx, cy, { button: 'right' })
+            await clickOnce('右鍵不應發click-mesh')
+
+            await page.mouse.click(cx, cy, { button: 'middle' })
+            await clickOnce('中鍵不應發click-mesh')
+
+            await page.mouse.move(cx, cy)
+            await page.mouse.down()
+            await page.mouse.move(cx + 40, cy, { steps: 5 })
+            await page.mouse.up()
+            await settle()
+            await clickOnce('拖曳不應發click-mesh')
+
+            //單指輕點為正對照(確認觸控注入確實走到點選處理)
+            await touch('touchStart', [{ x: cx, y: cy, id: 1 }])
+            await touch('touchEnd', [])
+            n += 1
+            await page.waitForFunction((n) => window.__events.filter((e) => e === 'click-mesh').length >= n, n, { timeout: 30000 })
+            assert.strictEqual(await count(), n, '單指輕點應發一次')
+
+            //雙指: 第二指按下後一起放開
+            await touch('touchStart', [{ x: cx, y: cy, id: 1 }])
+            await touch('touchStart', [{ x: cx, y: cy, id: 1 }, { x: cx + 30, y: cy, id: 2 }])
+            await touch('touchEnd', [])
+            await clickOnce('雙指觸控不應發click-mesh')
+
+            assert.deepStrictEqual(errs, [])
+
+        })
+
     })
 
     for (let dpr of [1, 2]) {

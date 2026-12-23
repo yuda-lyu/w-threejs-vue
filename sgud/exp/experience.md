@@ -26,6 +26,16 @@
 - npm 12 安裝時有 3 個依賴之安裝腳本被擋(`@parcel/watcher`、`core-js`、`yorkie`;離開碼仍為 0,只有 `npm warn install-scripts`);本輪未重裝它們(版本不變),未動 `allowScripts`.
 - 升版前後之截圖、雜湊與閉包比對之指令見規則帳本 R08;工具已入 `test/tools/`(不帶 `.test.` 中綴,`mocha "test/*.test.mjs"` 不會收進),下次不必重寫.
 
+## 2026-12-22 設定表與更新時檢測(th1126)要點
+
+- 缺陷成因是「規則寫兩份、其中一份空的」:初始化段逐鍵有檢測,`set*` 直接賦值;`set*` 之單元測試須對每鍵同時比「初始化(壞值)=更新(壞值)=預設」,只測初始化之舊測試全綠而看不到.
+- 在 Node 內跑真 `plot3d`:`test/tools/plot3dHarness.mjs` 以 `module.registerHooks` 只把 `plot3d.mjs?harness` 所匯入之 `three`(`WebGLRenderer`、`Timer`)、`CSS2DRenderer`、`camera-controls` 換成替身,其餘場景與拾取皆真程式;傳入他處副本之網址即可做改前改後對拍(改前取值:副本 `plot3d.mjs` 於 `return ev` 前插入讀內部變數之一行).`plot3d` 建立時即呼叫一次 `animate`,自動旋轉之案須比單幀方位角差.
+- 本地匯出覆蓋 `export * from 'three'` 之同名項時 eslint `import/export` 報錯,屬規格允許,以行註關閉.
+- 真瀏覽器觀察未公開之相機:掛 `uniformMatrix4fv` 取投影矩陣;本元件 `setViewOffset` 上移視區,故垂直視角 = `2·atan((1-m[9])/m[5])`,直接用 `1/m[5]` 會得 32.55 度而非 35.
+- 合成多指以 CDP `Input.dispatchTouchEvent`(不需 `hasTouch`);否定斷言(不發事件)以其後一次左鍵點擊作哨兵,避免固定等待.
+- `wsemi` 之 `isearr` 把 `['']`、`[null]`、`[[]]` 視為空陣列,座標鍵之此類值取預設.
+- 值比對勿用 `JSON.stringify`:它把 `-0` 印成 `0`,「-0 正規化為 0」之變異因此存活;改 `util.isDeepStrictEqual`,並在允許負數之鍵補 `-1`、`'-0'` 案.
+
 ## 2026-12-13 視覺比對工具與 e2e 穩定判定改用 `w-package-tools-e2e` 共用函數(1.0.85)要點
 
 - **改前先查共用函數,自寫者多為重複**(承 2026-12-12 之回饋):自寫之逐像素比對、CDN 路由、三連拍雜湊穩定判定,共用套件皆已有;改用後 `test/` 不再匯入未宣告之 `pngjs`(R09).

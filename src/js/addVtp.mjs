@@ -1,5 +1,5 @@
 import get from 'lodash-es/get.js'
-import isNumber from 'lodash-es/isNumber.js'
+import isenum from 'wsemi/src/isenum.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import oc from 'wsemi/src/color.mjs'
 import * as THREE from 'three'
@@ -18,11 +18,9 @@ let addVtp = async(ev, url, opt = {}) => {
     }
     color = oc.toRgbString(color)
 
-    //opacity
+    //opacity, 0~1, 未給或無效取1
     let opacity = get(opt, 'opacity', null)
-    if (!isNumber(opacity)) {
-        opacity = 1
-    }
+    opacity = isenum(opacity, { use: 'ratio' }) ? Number(opacity) : 1
 
     //transparent
     let transparent = opacity < 1

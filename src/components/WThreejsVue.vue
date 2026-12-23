@@ -161,7 +161,6 @@ import isestr from 'wsemi/src/isestr.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import isEle from 'wsemi/src/isEle.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
 import debounce from 'wsemi/src/debounce.mjs'
 import strleft from 'wsemi/src/strleft.mjs'
 import strdelleft from 'wsemi/src/strdelleft.mjs'
@@ -172,6 +171,7 @@ import WGroupIconCheck from 'w-component-vue/src/components/WGroupIconCheck.vue'
 import WIcon from 'w-component-vue/src/components/WIcon.vue'
 import WColorSelect from 'w-component-vue/src/components/WColorSelect.vue'
 import plot3d from '../js/plot3d.mjs'
+import { normCompOpt } from '../js/plot3dOpts.mjs'
 
 
 let pathXY = `M 11.846997,18.39162 H 10.298964 L 7.0132374,12.771255 3.7275112,18.39162 H 2.1683717 L 6.2340948,11.441753 2.4024562,4.8687472 H 3.9504895 L 7.0132374,10.102848 10.064879,4.8687472 h 1.548034 L 7.7821281,11.441753 Z M 22.650766,4.8687472 18.552578,11.922776 v 6.468844 h -1.436971 v -6.450037 l -4.13236,-7.0728358 h 1.548034 l 3.285725,5.6203648 3.285727,-5.6203648 z`
@@ -180,94 +180,98 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
 
 
 /**
- * @vue-prop {Object} [opt={}] 輸入設定物件，預設{}
- * @vue-prop {Number} [opt.width] 輸入元件寬度數字，單位px
- * @vue-prop {Number} [opt.height] 輸入元件高度數字，單位px
+ * @vue-prop {Object} [opt={}] 輸入設定物件，預設{}；下列各設定鍵之初始化與其後更新(改值、設null、刪鍵)套用同一套規則，未給或無效值一律回到預設值(cameraPos、labelTextColor、labelTextFontFamily、labelTextFontSize僅於初始化讀取，其後之更新不生效)
+ * @vue-prop {Number} [opt.width=0] 輸入元件寬度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0
+ * @vue-prop {Number} [opt.height=0] 輸入元件高度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0
  * @vue-prop {Array} [opt.items=[]] 輸入3D場景中要渲染的物件資料陣列，預設[]
- * @vue-prop {String} [opt.backgroundColor] 輸入場景背景色字串
- * @vue-prop {Boolean} [opt.useAutoRotate=false] 輸入是否啟用自動旋轉布林值，預設false
- * @vue-prop {Number} [opt.autoRotateDeg] 輸入自動旋轉角度數字，單位度
- * @vue-prop {Boolean} [opt.useHelperAxes=true] 輸入是否顯示輔助軸線布林值，預設true
- * @vue-prop {Number} [opt.helperAxesLengthRatio] 輸入輔助軸線長度比例數字
- * @vue-prop {Boolean} [opt.useHelperGrid=true] 輸入是否顯示輔助網格布林值，預設true
- * @vue-prop {Number} [opt.helperGridLengthRatio] 輸入輔助網格長度比例數字
- * @vue-prop {Number} [opt.helperGridDensity] 輸入輔助網格密度數字
- * @vue-prop {Number} [opt.helperGridPositionRatioZ] 輸入輔助網格Z軸位置比例數字
- * @vue-prop {Boolean} [opt.useLightAmbient] 輸入是否啟用環境光布林值
- * @vue-prop {String} [opt.lightAmbientColor] 輸入環境光顏色字串
- * @vue-prop {Boolean} [opt.useLightPoint] 輸入是否啟用點光源布林值
- * @vue-prop {Array} [opt.lightPointPoss] 輸入點光源位置陣列
- * @vue-prop {String} [opt.lightPointColor] 輸入點光源顏色字串
- * @vue-prop {Number} [opt.lightPointIntensity] 輸入點光源強度數字
- * @vue-prop {Number} [opt.lightPointDistance] 輸入點光源照射距離數字
- * @vue-prop {Number} [opt.lightPointDecay] 輸入點光源衰減率數字
- * @vue-prop {Boolean} [opt.useLightDirection] 輸入是否啟用平行光布林值
- * @vue-prop {String} [opt.lightDirectionColor] 輸入平行光顏色字串
- * @vue-prop {Number} [opt.lightDirectionIntensity] 輸入平行光強度數字
- * @vue-prop {Object} [opt.lightDirectionPos] 輸入平行光位置物件
- * @vue-prop {Boolean} [opt.useAxis=false] 輸入是否顯示座標軸布林值，預設false
- * @vue-prop {String} [opt.axisXTitle] 輸入X軸標題文字字串
- * @vue-prop {String} [opt.axisXTitleColor] 輸入X軸標題顏色字串
- * @vue-prop {String} [opt.axisXTitleFontSize] 輸入X軸標題字型大小字串
- * @vue-prop {String} [opt.axisXTitleFontFamily] 輸入X軸標題字型字串
- * @vue-prop {Number} [opt.axisXTitleDistance] 輸入X軸標題與軸線距離數字
- * @vue-prop {String} [opt.axisXLineColor] 輸入X軸線顏色字串
- * @vue-prop {Number} [opt.axisXLineWidth] 輸入X軸線寬度數字
- * @vue-prop {String} [opt.axisXTickLineColor] 輸入X軸刻度線顏色字串
- * @vue-prop {Number} [opt.axisXTickLineWidth] 輸入X軸刻度線寬度數字
- * @vue-prop {Number} [opt.axisXTickLineLength] 輸入X軸刻度線長度數字
- * @vue-prop {Number} [opt.axisXTickNum] 輸入X軸刻度數量數字
- * @vue-prop {Number} [opt.axisXTickLabelDistance] 輸入X軸刻度標籤與軸線距離數字
- * @vue-prop {Number} [opt.axisXTickLabelDig] 輸入X軸刻度標籤小數位數數字
- * @vue-prop {String} [opt.axisXTickLabelColor] 輸入X軸刻度標籤顏色字串
- * @vue-prop {String} [opt.axisXTickLabelFontSize] 輸入X軸刻度標籤字型大小字串
- * @vue-prop {String} [opt.axisXTickLabelFontFamily] 輸入X軸刻度標籤字型字串
- * @vue-prop {String} [opt.axisXGridLineColor] 輸入X軸網格線顏色字串
- * @vue-prop {Number} [opt.axisXGridLineWidth] 輸入X軸網格線寬度數字
- * @vue-prop {String} [opt.axisYTitle] 輸入Y軸標題文字字串
- * @vue-prop {String} [opt.axisYTitleColor] 輸入Y軸標題顏色字串
- * @vue-prop {String} [opt.axisYTitleFontSize] 輸入Y軸標題字型大小字串
- * @vue-prop {String} [opt.axisYTitleFontFamily] 輸入Y軸標題字型字串
- * @vue-prop {Number} [opt.axisYTitleDistance] 輸入Y軸標題與軸線距離數字
- * @vue-prop {String} [opt.axisYLineColor] 輸入Y軸線顏色字串
- * @vue-prop {Number} [opt.axisYLineWidth] 輸入Y軸線寬度數字
- * @vue-prop {String} [opt.axisYTickLineColor] 輸入Y軸刻度線顏色字串
- * @vue-prop {Number} [opt.axisYTickLineWidth] 輸入Y軸刻度線寬度數字
- * @vue-prop {Number} [opt.axisYTickLineLength] 輸入Y軸刻度線長度數字
- * @vue-prop {Number} [opt.axisYTickNum] 輸入Y軸刻度數量數字
- * @vue-prop {Number} [opt.axisYTickLabelDistance] 輸入Y軸刻度標籤與軸線距離數字
- * @vue-prop {Number} [opt.axisYTickLabelDig] 輸入Y軸刻度標籤小數位數數字
- * @vue-prop {String} [opt.axisYTickLabelColor] 輸入Y軸刻度標籤顏色字串
- * @vue-prop {String} [opt.axisYTickLabelFontSize] 輸入Y軸刻度標籤字型大小字串
- * @vue-prop {String} [opt.axisYTickLabelFontFamily] 輸入Y軸刻度標籤字型字串
- * @vue-prop {String} [opt.axisYGridLineColor] 輸入Y軸網格線顏色字串
- * @vue-prop {Number} [opt.axisYGridLineWidth] 輸入Y軸網格線寬度數字
- * @vue-prop {String} [opt.axisZTitle] 輸入Z軸標題文字字串
- * @vue-prop {String} [opt.axisZTitleColor] 輸入Z軸標題顏色字串
- * @vue-prop {String} [opt.axisZTitleFontSize] 輸入Z軸標題字型大小字串
- * @vue-prop {String} [opt.axisZTitleFontFamily] 輸入Z軸標題字型字串
- * @vue-prop {Number} [opt.axisZTitleDistance] 輸入Z軸標題與軸線距離數字
- * @vue-prop {String} [opt.axisZLineColor] 輸入Z軸線顏色字串
- * @vue-prop {Number} [opt.axisZLineWidth] 輸入Z軸線寬度數字
- * @vue-prop {String} [opt.axisZTickLineColor] 輸入Z軸刻度線顏色字串
- * @vue-prop {Number} [opt.axisZTickLineWidth] 輸入Z軸刻度線寬度數字
- * @vue-prop {Number} [opt.axisZTickLineLength] 輸入Z軸刻度線長度數字
- * @vue-prop {Number} [opt.axisZTickNum] 輸入Z軸刻度數量數字
- * @vue-prop {Number} [opt.axisZTickLabelDistance] 輸入Z軸刻度標籤與軸線距離數字
- * @vue-prop {Number} [opt.axisZTickLabelDig] 輸入Z軸刻度標籤小數位數數字
- * @vue-prop {String} [opt.axisZTickLabelColor] 輸入Z軸刻度標籤顏色字串
- * @vue-prop {String} [opt.axisZTickLabelFontSize] 輸入Z軸刻度標籤字型大小字串
- * @vue-prop {String} [opt.axisZTickLabelFontFamily] 輸入Z軸刻度標籤字型字串
- * @vue-prop {String} [opt.axisZGridLineColor] 輸入Z軸網格線顏色字串
- * @vue-prop {Number} [opt.axisZGridLineWidth] 輸入Z軸網格線寬度數字
- * @vue-prop {String} [opt.cameraType='perspective'] 輸入相機類型字串，可選'perspective'或'orthographic'，預設'perspective'
- * @vue-prop {Number} [opt.cameraFov] 輸入透視相機視野角度數字
- * @vue-prop {Number} [opt.cameraNear] 輸入相機近裁剪面數字
- * @vue-prop {Number} [opt.cameraFar] 輸入相機遠裁剪面數字
- * @vue-prop {Number} [opt.cameraOrthographicRatio] 輸入正交相機比例數字
- * @vue-prop {Number} [opt.cameraAzimuthAngle] 輸入相機方位角(水平角度)數字，因可通過UI改變導致Vue無法監聽變數有變而觸發computed，故建議直接使用setCameraAzimuthAngle變更
- * @vue-prop {Number} [opt.cameraPolarAngle] 輸入相機極角(垂直角度)數字，因可通過UI改變導致Vue無法監聯變數有變而觸發computed，故建議直接使用setCameraPolarAngle變更
- * @vue-prop {Number} [opt.menuYShift=0] 輸入選單區域頂部位移數字，單位px，正值向下移動，預設0
+ * @vue-prop {String} [opt.backgroundColor='#222'] 輸入場景背景色字串，須為非空字串，未給或無效取預設'#222'
+ * @vue-prop {Boolean} [opt.useAutoRotate=false] 輸入是否啟用自動旋轉布林值，只收true或false，未給或無效取預設false
+ * @vue-prop {Number} [opt.autoRotateDeg=20] 輸入自動旋轉角度數字，單位度，須為有限數或數字字串，未給或無效取預設20
+ * @vue-prop {Boolean} [opt.useHelperAxes=true] 輸入是否顯示輔助軸線布林值，只收true或false，未給或無效取預設true
+ * @vue-prop {Number} [opt.helperAxesLengthRatio=1] 輸入輔助軸線長度比例數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
+ * @vue-prop {Boolean} [opt.useHelperGrid=true] 輸入是否顯示輔助網格布林值，只收true或false，未給或無效取預設true
+ * @vue-prop {Number} [opt.helperGridLengthRatio=5] 輸入輔助網格長度比例數字，須為大於等於0之有限數或數字字串，未給或無效取預設5
+ * @vue-prop {Number} [opt.helperGridDensity=50] 輸入輔助網格密度數字，須為大於等於0且小於等於100000之有限數或數字字串，未給或無效取預設50
+ * @vue-prop {Number} [opt.helperGridPositionRatioZ=-1] 輸入輔助網格Z軸位置比例數字，須為有限數或數字字串，未給或無效取預設-1
+ * @vue-prop {Boolean} [opt.useLightAmbient=true] 輸入是否啟用環境光布林值，只收true或false，未給或無效取預設true
+ * @vue-prop {String} [opt.lightAmbientColor='#999'] 輸入環境光顏色字串，須為非空字串，未給或無效取預設'#999'
+ * @vue-prop {Boolean} [opt.useLightPoint=false] 輸入是否啟用點光源布林值，只收true或false，未給或無效取預設false
+ * @vue-prop {Array} [opt.lightPointPoss] 輸入點光源位置陣列，須為非空之座標陣列清單[[x,y,z],...]，未給或無效取預設[[5,5,5],[-5,5,5],[5,-5,5]]
+ * @vue-prop {String} [opt.lightPointColor='#fff'] 輸入點光源顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {Number} [opt.lightPointIntensity=100] 輸入點光源強度數字，須為大於等於0之有限數或數字字串，未給或無效取預設100
+ * @vue-prop {Number} [opt.lightPointDistance=0] 輸入點光源照射距離數字，須為大於等於0之有限數或數字字串，未給或無效取預設0
+ * @vue-prop {Number} [opt.lightPointDecay=2] 輸入點光源衰減率數字，須為大於等於0之有限數或數字字串，未給或無效取預設2
+ * @vue-prop {Boolean} [opt.useLightDirection=true] 輸入是否啟用平行光布林值，只收true或false，未給或無效取預設true
+ * @vue-prop {String} [opt.lightDirectionColor='#fff'] 輸入平行光顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {Number} [opt.lightDirectionIntensity=3] 輸入平行光強度數字，須為大於等於0之有限數或數字字串，未給或無效取預設3
+ * @vue-prop {Array} [opt.lightDirectionPos] 輸入平行光位置物件，須為座標陣列[x,y,z]，元素為有限數或數字字串(未給之元素視為0)，未給或無效取預設[10,10,10]
+ * @vue-prop {Boolean} [opt.useAxis=false] 輸入是否顯示座標軸布林值，只收true或false，未給或無效取預設false
+ * @vue-prop {String} [opt.axisXTitle='X'] 輸入X軸標題文字字串，須為非空字串，未給或無效取預設'X'
+ * @vue-prop {String} [opt.axisXTitleColor='#fff'] 輸入X軸標題顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisXTitleFontSize='1.0rem'] 輸入X軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'
+ * @vue-prop {String} [opt.axisXTitleFontFamily='Microsoft JhengHei'] 輸入X軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
+ * @vue-prop {Number} [opt.axisXTitleDistance=0.22] 輸入X軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22
+ * @vue-prop {String} [opt.axisXLineColor='#fff'] 輸入X軸線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {Number} [opt.axisXLineWidth=1] 輸入X軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
+ * @vue-prop {String} [opt.axisXTickLineColor='#fff'] 輸入X軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {Number} [opt.axisXTickLineWidth=1] 輸入X軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
+ * @vue-prop {Number} [opt.axisXTickLineLength=0.03] 輸入X軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03
+ * @vue-prop {Number} [opt.axisXTickNum=11] 輸入X軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11
+ * @vue-prop {Number} [opt.axisXTickLabelDistance=0.11] 輸入X軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11
+ * @vue-prop {Number} [opt.axisXTickLabelDig=0] 輸入X軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0
+ * @vue-prop {String} [opt.axisXTickLabelColor='#fff'] 輸入X軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisXTickLabelFontSize='0.7rem'] 輸入X軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'
+ * @vue-prop {String} [opt.axisXTickLabelFontFamily='Microsoft JhengHei'] 輸入X軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
+ * @vue-prop {String} [opt.axisXGridLineColor='transparent'] 輸入X軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'
+ * @vue-prop {Number} [opt.axisXGridLineWidth=1] 輸入X軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
+ * @vue-prop {String} [opt.axisYTitle='Y'] 輸入Y軸標題文字字串，須為非空字串，未給或無效取預設'Y'
+ * @vue-prop {String} [opt.axisYTitleColor='#fff'] 輸入Y軸標題顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisYTitleFontSize='1.0rem'] 輸入Y軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'
+ * @vue-prop {String} [opt.axisYTitleFontFamily='Microsoft JhengHei'] 輸入Y軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
+ * @vue-prop {Number} [opt.axisYTitleDistance=0.22] 輸入Y軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22
+ * @vue-prop {String} [opt.axisYLineColor='#fff'] 輸入Y軸線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {Number} [opt.axisYLineWidth=1] 輸入Y軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
+ * @vue-prop {String} [opt.axisYTickLineColor='#fff'] 輸入Y軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {Number} [opt.axisYTickLineWidth=1] 輸入Y軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
+ * @vue-prop {Number} [opt.axisYTickLineLength=0.03] 輸入Y軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03
+ * @vue-prop {Number} [opt.axisYTickNum=11] 輸入Y軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11
+ * @vue-prop {Number} [opt.axisYTickLabelDistance=0.11] 輸入Y軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11
+ * @vue-prop {Number} [opt.axisYTickLabelDig=0] 輸入Y軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0
+ * @vue-prop {String} [opt.axisYTickLabelColor='#fff'] 輸入Y軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisYTickLabelFontSize='0.7rem'] 輸入Y軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'
+ * @vue-prop {String} [opt.axisYTickLabelFontFamily='Microsoft JhengHei'] 輸入Y軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
+ * @vue-prop {String} [opt.axisYGridLineColor='transparent'] 輸入Y軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'
+ * @vue-prop {Number} [opt.axisYGridLineWidth=1] 輸入Y軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
+ * @vue-prop {String} [opt.axisZTitle='Z'] 輸入Z軸標題文字字串，須為非空字串，未給或無效取預設'Z'
+ * @vue-prop {String} [opt.axisZTitleColor='#fff'] 輸入Z軸標題顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisZTitleFontSize='1.0rem'] 輸入Z軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'
+ * @vue-prop {String} [opt.axisZTitleFontFamily='Microsoft JhengHei'] 輸入Z軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
+ * @vue-prop {Number} [opt.axisZTitleDistance=0.22] 輸入Z軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22
+ * @vue-prop {String} [opt.axisZLineColor='#fff'] 輸入Z軸線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {Number} [opt.axisZLineWidth=1] 輸入Z軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
+ * @vue-prop {String} [opt.axisZTickLineColor='#fff'] 輸入Z軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {Number} [opt.axisZTickLineWidth=1] 輸入Z軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
+ * @vue-prop {Number} [opt.axisZTickLineLength=0.03] 輸入Z軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03
+ * @vue-prop {Number} [opt.axisZTickNum=11] 輸入Z軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11
+ * @vue-prop {Number} [opt.axisZTickLabelDistance=0.11] 輸入Z軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11
+ * @vue-prop {Number} [opt.axisZTickLabelDig=0] 輸入Z軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0
+ * @vue-prop {String} [opt.axisZTickLabelColor='#fff'] 輸入Z軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisZTickLabelFontSize='0.7rem'] 輸入Z軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'
+ * @vue-prop {String} [opt.axisZTickLabelFontFamily='Microsoft JhengHei'] 輸入Z軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
+ * @vue-prop {String} [opt.axisZGridLineColor='transparent'] 輸入Z軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'
+ * @vue-prop {Number} [opt.axisZGridLineWidth=1] 輸入Z軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
+ * @vue-prop {String} [opt.cameraType='perspective'] 輸入相機類型字串，可選'perspective'或'orthographic'，未給或無效取預設'perspective'
+ * @vue-prop {Number} [opt.cameraFov=35] 輸入透視相機視野角度數字，須為大於0且小於180之有限數或數字字串，未給或無效取預設35
+ * @vue-prop {Number} [opt.cameraNear=0.1] 輸入相機近裁剪面數字，須為大於0之有限數或數字字串，未給或無效取預設0.1
+ * @vue-prop {Number} [opt.cameraFar=1000] 輸入相機遠裁剪面數字，須為大於0之有限數或數字字串，未給或無效取預設1000
+ * @vue-prop {Number} [opt.cameraOrthographicRatio=0.5] 輸入正交相機比例數字，須為大於0之有限數或數字字串，未給或無效取預設0.5
+ * @vue-prop {Number} [opt.cameraAzimuthAngle=130] 輸入相機方位角(水平角度)數字，因可通過UI改變導致Vue無法監聽變數有變而觸發computed，故建議直接使用setCameraAzimuthAngle變更，須為有限數或數字字串，未給或無效取預設130
+ * @vue-prop {Number} [opt.cameraPolarAngle=50] 輸入相機極角(垂直角度)數字，因可通過UI改變導致Vue無法監聯變數有變而觸發computed，故建議直接使用setCameraPolarAngle變更，須為有限數或數字字串，未給或無效取預設50
+ * @vue-prop {Array} [opt.cameraPos] 輸入相機初始位置座標陣列，須為座標陣列[x,y,z]，元素為有限數或數字字串(未給之元素視為0)，未給或無效取預設[1,1,1]
+ * @vue-prop {String} [opt.labelTextColor='#fff'] 輸入區塊標籤文字顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.labelTextFontFamily='Microsoft JhengHei'] 輸入區塊標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
+ * @vue-prop {String} [opt.labelTextFontSize='0.8rem'] 輸入區塊標籤字型大小字串，須為非空字串，未給或無效取預設'0.8rem'
+ * @vue-prop {Number} [opt.menuYShift=0] 輸入選單區域頂部位移數字，單位px，正值向下移動，須為有限數或數字字串，未給或無效取預設0
  * @vue-prop {Boolean} [opt.useSetting=true] 輸入是否顯示設定選單布林值，預設true
  * @vue-prop {String} [opt.menuSettingIcon] 輸入設定選單圖示SVG path字串，預設mdiCogOutline
  * @vue-prop {String} [opt.menuSettingTooltip='Settings'] 輸入設定選單tooltip文字字串，預設'Settings'
@@ -300,8 +304,8 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {String} [opt.menuLegendIcon] 輸入圖例圖示SVG path字串，預設mdiListBoxOutline
  * @vue-prop {String} [opt.menuLegendTooltip='Legend'] 輸入圖例tooltip文字字串，預設'Legend'
  * @vue-prop {String} [opt.legendBackgroundColor='rgba(90,90,90,0.5)'] 輸入圖例區域背景色字串，預設'rgba(90,90,90,0.5)'
- * @vue-prop {Number} [opt.legendHeight=null] 輸入圖例區域固定高度數字，單位px，預設null
- * @vue-prop {Number} [opt.legendHeightMax=null] 輸入圖例區域最大高度數字，單位px，預設null
+ * @vue-prop {Number} [opt.legendHeight] 輸入圖例區域固定高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
+ * @vue-prop {Number} [opt.legendHeightMax] 輸入圖例區域最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
  */
 export default {
     directives: {
@@ -420,14 +424,8 @@ export default {
 
             let vo = this
 
-            //w
-            let w = 0
-            let wOpt = get(vo, 'opt.width', '')
-            if (isnum(wOpt)) {
-                w = cdbl(wOpt)
-            }
-
-            return w
+            //w, 大於等於0之數, 無效取0
+            return normCompOpt('width', get(vo, 'opt.width', null))
         },
 
         heightInp: function() {
@@ -435,14 +433,8 @@ export default {
 
             let vo = this
 
-            //h
-            let h = 0
-            let hOpt = get(vo, 'opt.height', '')
-            if (isnum(hOpt)) {
-                h = cdbl(hOpt)
-            }
-
-            return h
+            //h, 大於等於0之數, 無效取0
+            return normCompOpt('height', get(vo, 'opt.height', null))
         },
 
         menuYShiftInp: function() {
@@ -450,14 +442,8 @@ export default {
 
             let vo = this
 
-            //y
-            let y = get(vo, 'opt.menuYShift', null)
-            if (!isnum(y)) {
-                y = 0
-            }
-            y = cdbl(y)
-
-            return y
+            //y, 有限數, 無效取0
+            return normCompOpt('menuYShift', get(vo, 'opt.menuYShift', null))
         },
 
         useMenuItemHelperAxesInp: function() {
@@ -980,22 +966,18 @@ export default {
             vo.useLegendBackgroundColor = oc.toRgbaString(legendBackgroundColor)
             // console.log('useLegendBackgroundColor', vo.useLegendBackgroundColor)
 
-            //legendHeight
-            let legendHeight = get(vo, 'opt.legendHeight', null)
-
-            //legendHeightMax
-            let legendHeightMax = get(vo, 'opt.legendHeightMax', null)
+            //legendHeight, legendHeightMax, 大於0之數, 無效為null(不套用)
+            let legendHeight = normCompOpt('legendHeight', get(vo, 'opt.legendHeight', null))
+            let legendHeightMax = normCompOpt('legendHeightMax', get(vo, 'opt.legendHeightMax', null))
 
             let useLegendHeight = ''
-            if (isnum(legendHeight)) {
-                legendHeight = cdbl(legendHeight)
+            if (legendHeight !== null) {
                 useLegendHeight += `height:${legendHeight}px;`
             }
-            if (isnum(legendHeightMax)) {
-                legendHeightMax = cdbl(legendHeightMax)
+            if (legendHeightMax !== null) {
                 useLegendHeight += `max-height:${legendHeightMax}px;`
             }
-            if (isnum(legendHeight) || isnum(legendHeightMax)) {
+            if (legendHeight !== null || legendHeightMax !== null) {
                 useLegendHeight += `overflow-y:auto;`
             }
             vo.useLegendHeight = useLegendHeight

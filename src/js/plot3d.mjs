@@ -9,17 +9,12 @@ import isNumber from 'lodash-es/isNumber.js'
 // import cloneDeep from 'lodash-es/cloneDeep.js'
 import evem from 'wsemi/src/evem.mjs'
 import oc from 'wsemi/src/color.mjs'
-import isnum from 'wsemi/src/isnum.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import isbol from 'wsemi/src/isbol.mjs'
 import isearr from 'wsemi/src/isearr.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
-import ispint from 'wsemi/src/ispint.mjs'
-import isp0int from 'wsemi/src/isp0int.mjs'
 import isEle from 'wsemi/src/isEle.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
-import cint from 'wsemi/src/cint.mjs'
 import dig from 'wsemi/src/dig.mjs'
 import delay from 'wsemi/src/delay.mjs'
 import pmMap from 'wsemi/src/pmMap.mjs'
@@ -41,6 +36,7 @@ import { createLine, disposeLines } from './atLine.mjs'
 import { createLabel, createLabels, disposeLabels } from './atLabel.mjs'
 import { calcTransform, resetTransform } from './atTransform.mjs'
 import getCsrdFromMeshs from './getCsrdFromMeshs.mjs'
+import { keysPlot3dAxis, normPlot3dOpt, readPlot3dOpts } from './plot3dOpts.mjs'
 
 
 let toRad = Math.PI / 180
@@ -123,238 +119,32 @@ async function plot3d(items, opt = {}) {
     let rendererWidth = rwh.w
     let rendererHeight = rwh.h
 
-    //backgroundColor
-    let backgroundColor = get(opt, 'backgroundColor')
-    if (!isestr(backgroundColor)) {
-        backgroundColor = '#222'
-    }
-
-    //useHelperAxes
-    let useHelperAxes = get(opt, 'useHelperAxes')
-    if (!isbol(useHelperAxes)) {
-        useHelperAxes = true
-    }
-
-    //helperAxesLengthRatio
-    let helperAxesLengthRatio = get(opt, 'helperAxesLengthRatio')
-    if (!isnum(helperAxesLengthRatio)) {
-        helperAxesLengthRatio = 1
-    }
-    helperAxesLengthRatio = cdbl(helperAxesLengthRatio)
-
-    //useHelperGrid
-    let useHelperGrid = get(opt, 'useHelperGrid')
-    if (!isbol(useHelperGrid)) {
-        useHelperGrid = true
-    }
-
-    //helperGridLengthRatio
-    let helperGridLengthRatio = get(opt, 'helperGridLengthRatio')
-    if (!isnum(helperGridLengthRatio)) {
-        helperGridLengthRatio = 5
-    }
-    helperGridLengthRatio = cdbl(helperGridLengthRatio)
-
-    //helperGridDensity
-    let helperGridDensity = get(opt, 'helperGridDensity')
-    if (!isnum(helperGridDensity)) {
-        helperGridDensity = 50
-    }
-    helperGridDensity = cdbl(helperGridDensity)
-
-    //helperGridPositionRatioZ
-    let helperGridPositionRatioZ = get(opt, 'helperGridPositionRatioZ')
-    if (!isnum(helperGridPositionRatioZ)) {
-        helperGridPositionRatioZ = -1
-    }
-    helperGridPositionRatioZ = cdbl(helperGridPositionRatioZ)
-
-    //useLightAmbient
-    let useLightAmbient = get(opt, 'useLightAmbient')
-    if (!isbol(useLightAmbient)) {
-        useLightAmbient = true
-    }
-
-    //lightAmbientColor
-    let lightAmbientColor = get(opt, 'lightAmbientColor')
-    if (!isestr(lightAmbientColor)) {
-        lightAmbientColor = '#999'
-    }
-
-    //useLightPoint
-    let useLightPoint = get(opt, 'useLightPoint')
-    if (!isbol(useLightPoint)) {
-        useLightPoint = false
-    }
-
-    //lightPointPoss
-    let lightPointPoss = get(opt, 'lightPointPoss')
-    if (!isearr(lightPointPoss)) {
-        lightPointPoss = [
-            [5, 5, 5],
-            [-5, 5, 5],
-            [5, -5, 5],
-        ]
-    }
-
-    //lightPointColor
-    let lightPointColor = get(opt, 'lightPointColor')
-    if (!isestr(lightPointColor)) {
-        lightPointColor = '#fff'
-    }
-
-    //lightPointIntensity
-    let lightPointIntensity = get(opt, 'lightPointIntensity')
-    if (!isnum(lightPointIntensity)) {
-        lightPointIntensity = 100
-    }
-    lightPointIntensity = cdbl(lightPointIntensity)
-
-    //lightPointDistance
-    let lightPointDistance = get(opt, 'lightPointDistance')
-    if (!isnum(lightPointDistance)) {
-        lightPointDistance = 0 //無限遠
-    }
-    lightPointDistance = cdbl(lightPointDistance)
-
-    //lightPointDecay
-    let lightPointDecay = get(opt, 'lightPointDecay')
-    if (!isnum(lightPointDecay)) {
-        lightPointDecay = 2
-    }
-    lightPointDecay = cdbl(lightPointDecay)
-
-    //useLightDirection
-    let useLightDirection = get(opt, 'useLightDirection')
-    if (!isbol(useLightDirection)) {
-        useLightDirection = true
-    }
-
-    //lightDirectionColor
-    let lightDirectionColor = get(opt, 'lightDirectionColor')
-    if (!isestr(lightDirectionColor)) {
-        lightDirectionColor = '#fff'
-    }
-
-    //lightDirectionIntensity
-    let lightDirectionIntensity = get(opt, 'lightDirectionIntensity')
-    if (!isnum(lightDirectionIntensity)) {
-        lightDirectionIntensity = 3
-    }
-    lightDirectionIntensity = cdbl(lightDirectionIntensity)
-
-    //lightDirectionPos
-    let lightDirectionPos = get(opt, 'lightDirectionPos')
-    if (!isearr(lightDirectionPos)) {
-        lightDirectionPos = [10, 10, 10]
-    }
-
-    //cameraType
-    let cameraType = get(opt, 'cameraType')
-    if (cameraType !== 'perspective' && cameraType !== 'orthographic') {
-        cameraType = 'perspective'
-    }
-
-    //cameraFov
-    let cameraFov = get(opt, 'cameraFov')
-    if (!isnum(cameraFov)) {
-        cameraFov = 35
-    }
-    cameraFov = cdbl(cameraFov)
-
-    //cameraNear
-    let cameraNear = get(opt, 'cameraNear')
-    if (!isnum(cameraNear)) {
-        cameraNear = 0.1
-    }
-    cameraNear = cdbl(cameraNear)
-
-    //cameraFar
-    let cameraFar = get(opt, 'cameraFar')
-    if (!isnum(cameraFar)) {
-        cameraFar = 1000
-    }
-    cameraFar = cdbl(cameraFar)
-
-    //cameraOrthographicRatio
-    let cameraOrthographicRatio = get(opt, 'cameraOrthographicRatio')
-    if (!isnum(cameraOrthographicRatio)) {
-        cameraOrthographicRatio = 0.5
-    }
-    cameraOrthographicRatio = cdbl(cameraOrthographicRatio)
-
-    //cameraPos
-    let cameraPos = get(opt, 'cameraPos')
-    if (!isearr(cameraPos)) {
-        cameraPos = [1, 1, 1]
-    }
-
-    //cameraAzimuthAngle
-    let cameraAzimuthAngle = get(opt, 'cameraAzimuthAngle')
-    if (!isnum(cameraAzimuthAngle)) {
-        cameraAzimuthAngle = 130
-    }
-    cameraAzimuthAngle = cdbl(cameraAzimuthAngle)
-
-    //cameraPolarAngle
-    let cameraPolarAngle = get(opt, 'cameraPolarAngle')
-    if (!isnum(cameraPolarAngle)) {
-        cameraPolarAngle = 50
-    }
-    cameraPolarAngle = cdbl(cameraPolarAngle)
-
-    //labelTextColor
-    let labelTextColor = get(opt, 'labelTextColor')
-    if (!isestr(labelTextColor)) {
-        labelTextColor = '#fff'
-    }
-
-    //labelTextFontFamily
-    let labelTextFontFamily = get(opt, 'labelTextFontFamily')
-    if (!isestr(labelTextFontFamily)) {
-        labelTextFontFamily = 'Microsoft JhengHei'
-    }
-
-    //labelTextFontSize
-    let labelTextFontSize = get(opt, 'labelTextFontSize')
-    if (!isestr(labelTextFontSize)) {
-        labelTextFontSize = '0.8rem'
-    }
+    //設定值: 依設定表(plot3dOpts)讀取全部鍵, 各set*函數以同一份表正規化新值
+    let opts = readPlot3dOpts(opt)
+    let {
+        backgroundColor, useHelperAxes, helperAxesLengthRatio, useHelperGrid, helperGridLengthRatio, helperGridDensity, helperGridPositionRatioZ,
+        useLightAmbient, lightAmbientColor, useLightPoint, lightPointPoss, lightPointColor, lightPointIntensity, lightPointDistance, lightPointDecay,
+        useLightDirection, lightDirectionColor, lightDirectionIntensity, lightDirectionPos,
+        cameraType, cameraFov, cameraNear, cameraFar, cameraOrthographicRatio, cameraPos, cameraAzimuthAngle, cameraPolarAngle,
+        labelTextColor, labelTextFontFamily, labelTextFontSize,
+        useAutoRotate, autoRotateDeg, useAxis,
+    } = opts
 
     let emitConfigChange = () => {}
     let batchUpdateDepth = 0
     let renderPending = false
-
-    //useAutoRotate
-    let useAutoRotate = get(opt, 'useAutoRotate')
-    if (!isbol(useAutoRotate)) {
-        useAutoRotate = false
-    }
 
     let getUseAutoRotate = () => {
         return useAutoRotate
     }
 
     let setUseAutoRotate = (b) => {
-        useAutoRotate = b
+        useAutoRotate = normPlot3dOpt('useAutoRotate', b)
         emitConfigChange('useAutoRotate', useAutoRotate)
     }
 
-    //autoRotateDeg
-    let autoRotateDeg = get(opt, 'autoRotateDeg')
-    if (!isnum(autoRotateDeg)) {
-        autoRotateDeg = 20
-    }
-    autoRotateDeg = cdbl(autoRotateDeg)
-
     let setAutoRotateDeg = (r) => {
-        autoRotateDeg = r
-    }
-
-    //useAxis
-    let useAxis = get(opt, 'useAxis')
-    if (!isbol(useAxis)) {
-        useAxis = false
+        autoRotateDeg = normPlot3dOpt('autoRotateDeg', r)
     }
 
     let getUseAxis = () => {
@@ -362,310 +152,10 @@ async function plot3d(items, opt = {}) {
     }
 
     let setUseAxis = (b) => {
-        useAxis = b
+        useAxis = normPlot3dOpt('useAxis', b)
         refreshAxis()
         emitConfigChange('useAxis', useAxis)
     }
-
-    //axisX
-
-    let axisXTitle = get(opt, 'axisXTitle')
-    if (!isestr(axisXTitle)) {
-        axisXTitle = 'X'
-    }
-
-    let axisXTitleColor = get(opt, 'axisXTitleColor')
-    if (!isestr(axisXTitleColor)) {
-        axisXTitleColor = '#fff'
-    }
-
-    let axisXTitleFontSize = get(opt, 'axisXTitleFontSize')
-    if (!isestr(axisXTitleFontSize)) {
-        axisXTitleFontSize = '1.0rem'
-    }
-
-    let axisXTitleFontFamily = get(opt, 'axisXTitleFontFamily')
-    if (!isestr(axisXTitleFontFamily)) {
-        axisXTitleFontFamily = 'Microsoft JhengHei'
-    }
-
-    let axisXTitleDistance = get(opt, 'axisXTitleDistance')
-    if (!isnum(axisXTitleDistance)) {
-        axisXTitleDistance = 0.22
-    }
-    axisXTitleDistance = cdbl(axisXTitleDistance)
-
-    let axisXLineColor = get(opt, 'axisXLineColor')
-    if (!isestr(axisXLineColor)) {
-        axisXLineColor = '#fff'
-    }
-
-    let axisXLineWidth = get(opt, 'axisXLineWidth')
-    if (!isnum(axisXLineWidth)) {
-        axisXLineWidth = 1 //WebGL限制只能為1
-    }
-    axisXLineWidth = cdbl(axisXLineWidth)
-
-    let axisXTickLineColor = get(opt, 'axisXTickLineColor')
-    if (!isestr(axisXTickLineColor)) {
-        axisXTickLineColor = '#fff'
-    }
-
-    let axisXTickLineWidth = get(opt, 'axisXTickLineWidth')
-    if (!isnum(axisXTickLineWidth)) {
-        axisXTickLineWidth = 1 //WebGL限制只能為1
-    }
-    axisXTickLineWidth = cdbl(axisXTickLineWidth)
-
-    let axisXTickLineLength = get(opt, 'axisXTickLineLength')
-    if (!isnum(axisXTickLineLength)) {
-        axisXTickLineLength = 0.03
-    }
-    axisXTickLineLength = cdbl(axisXTickLineLength)
-
-    let axisXTickNum = get(opt, 'axisXTickNum')
-    if (!ispint(axisXTickNum)) {
-        axisXTickNum = 11
-    }
-    axisXTickNum = cint(axisXTickNum)
-
-    let axisXTickLabelDistance = get(opt, 'axisXTickLabelDistance')
-    if (!isnum(axisXTickLabelDistance)) {
-        axisXTickLabelDistance = 0.11
-    }
-    axisXTickLabelDistance = cdbl(axisXTickLabelDistance)
-
-    let axisXTickLabelDig = get(opt, 'axisXTickLabelDig')
-    if (!isp0int(axisXTickLabelDig)) {
-        axisXTickLabelDig = 0
-    }
-    axisXTickLabelDig = cint(axisXTickLabelDig)
-
-    let axisXTickLabelColor = get(opt, 'axisXTickLabelColor')
-    if (!isestr(axisXTickLabelColor)) {
-        axisXTickLabelColor = '#fff'
-    }
-
-    let axisXTickLabelFontSize = get(opt, 'axisXTickLabelFontSize')
-    if (!isestr(axisXTickLabelFontSize)) {
-        axisXTickLabelFontSize = '0.7rem'
-    }
-
-    let axisXTickLabelFontFamily = get(opt, 'axisXTickLabelFontFamily')
-    if (!isestr(axisXTickLabelFontFamily)) {
-        axisXTickLabelFontFamily = 'Microsoft JhengHei'
-    }
-
-    let axisXGridLineColor = get(opt, 'axisXGridLineColor')
-    if (!isestr(axisXGridLineColor)) {
-        axisXGridLineColor = 'transparent'
-    }
-
-    let axisXGridLineWidth = get(opt, 'axisXGridLineWidth')
-    if (!isnum(axisXGridLineWidth)) {
-        axisXGridLineWidth = 1 //WebGL限制只能為1
-    }
-    axisXGridLineWidth = cdbl(axisXGridLineWidth)
-
-    //axisY
-
-    let axisYTitle = get(opt, 'axisYTitle')
-    if (!isestr(axisYTitle)) {
-        axisYTitle = 'Y'
-    }
-
-    let axisYTitleColor = get(opt, 'axisYTitleColor')
-    if (!isestr(axisYTitleColor)) {
-        axisYTitleColor = '#fff'
-    }
-
-    let axisYTitleFontSize = get(opt, 'axisYTitleFontSize')
-    if (!isestr(axisYTitleFontSize)) {
-        axisYTitleFontSize = '1.0rem'
-    }
-
-    let axisYTitleFontFamily = get(opt, 'axisYTitleFontFamily')
-    if (!isestr(axisYTitleFontFamily)) {
-        axisYTitleFontFamily = 'Microsoft JhengHei'
-    }
-
-    let axisYTitleDistance = get(opt, 'axisYTitleDistance')
-    if (!isnum(axisYTitleDistance)) {
-        axisYTitleDistance = 0.22
-    }
-    axisYTitleDistance = cdbl(axisYTitleDistance)
-
-    let axisYLineColor = get(opt, 'axisYLineColor')
-    if (!isestr(axisYLineColor)) {
-        axisYLineColor = '#fff'
-    }
-
-    let axisYLineWidth = get(opt, 'axisYLineWidth')
-    if (!isnum(axisYLineWidth)) {
-        axisYLineWidth = 1 //WebGL限制只能為1
-    }
-    axisYLineWidth = cdbl(axisYLineWidth)
-
-    let axisYTickLineColor = get(opt, 'axisYTickLineColor')
-    if (!isestr(axisYTickLineColor)) {
-        axisYTickLineColor = '#fff'
-    }
-
-    let axisYTickLineWidth = get(opt, 'axisYTickLineWidth')
-    if (!isnum(axisYTickLineWidth)) {
-        axisYTickLineWidth = 1 //WebGL限制只能為1
-    }
-    axisYTickLineWidth = cdbl(axisYTickLineWidth)
-
-    let axisYTickLineLength = get(opt, 'axisYTickLineLength')
-    if (!isnum(axisYTickLineLength)) {
-        axisYTickLineLength = 0.03
-    }
-    axisYTickLineLength = cdbl(axisYTickLineLength)
-
-    let axisYTickNum = get(opt, 'axisYTickNum')
-    if (!ispint(axisYTickNum)) {
-        axisYTickNum = 11
-    }
-    axisYTickNum = cint(axisYTickNum)
-
-    let axisYTickLabelDistance = get(opt, 'axisYTickLabelDistance')
-    if (!isnum(axisYTickLabelDistance)) {
-        axisYTickLabelDistance = 0.11
-    }
-    axisYTickLabelDistance = cdbl(axisYTickLabelDistance)
-
-    let axisYTickLabelDig = get(opt, 'axisYTickLabelDig')
-    if (!isp0int(axisYTickLabelDig)) {
-        axisYTickLabelDig = 0
-    }
-    axisYTickLabelDig = cint(axisYTickLabelDig)
-
-    let axisYTickLabelColor = get(opt, 'axisYTickLabelColor')
-    if (!isestr(axisYTickLabelColor)) {
-        axisYTickLabelColor = '#fff'
-    }
-
-    let axisYTickLabelFontSize = get(opt, 'axisYTickLabelFontSize')
-    if (!isestr(axisYTickLabelFontSize)) {
-        axisYTickLabelFontSize = '0.7rem'
-    }
-
-    let axisYTickLabelFontFamily = get(opt, 'axisYTickLabelFontFamily')
-    if (!isestr(axisYTickLabelFontFamily)) {
-        axisYTickLabelFontFamily = 'Microsoft JhengHei'
-    }
-
-    let axisYGridLineColor = get(opt, 'axisYGridLineColor')
-    if (!isestr(axisYGridLineColor)) {
-        axisYGridLineColor = 'transparent'
-    }
-
-    let axisYGridLineWidth = get(opt, 'axisYGridLineWidth')
-    if (!isnum(axisYGridLineWidth)) {
-        axisYGridLineWidth = 1 //WebGL限制只能為1
-    }
-    axisYGridLineWidth = cdbl(axisYGridLineWidth)
-
-    //axisZ
-
-    let axisZTitle = get(opt, 'axisZTitle')
-    if (!isestr(axisZTitle)) {
-        axisZTitle = 'Z'
-    }
-
-    let axisZTitleColor = get(opt, 'axisZTitleColor')
-    if (!isestr(axisZTitleColor)) {
-        axisZTitleColor = '#fff'
-    }
-
-    let axisZTitleFontSize = get(opt, 'axisZTitleFontSize')
-    if (!isestr(axisZTitleFontSize)) {
-        axisZTitleFontSize = '1.0rem'
-    }
-
-    let axisZTitleFontFamily = get(opt, 'axisZTitleFontFamily')
-    if (!isestr(axisZTitleFontFamily)) {
-        axisZTitleFontFamily = 'Microsoft JhengHei'
-    }
-
-    let axisZTitleDistance = get(opt, 'axisZTitleDistance')
-    if (!isnum(axisZTitleDistance)) {
-        axisZTitleDistance = 0.22
-    }
-    axisZTitleDistance = cdbl(axisZTitleDistance)
-
-    let axisZLineColor = get(opt, 'axisZLineColor')
-    if (!isestr(axisZLineColor)) {
-        axisZLineColor = '#fff'
-    }
-
-    let axisZLineWidth = get(opt, 'axisZLineWidth')
-    if (!isnum(axisZLineWidth)) {
-        axisZLineWidth = 1 //WebGL限制只能為1
-    }
-    axisZLineWidth = cdbl(axisZLineWidth)
-
-    let axisZTickLineColor = get(opt, 'axisZTickLineColor')
-    if (!isestr(axisZTickLineColor)) {
-        axisZTickLineColor = '#fff'
-    }
-
-    let axisZTickLineWidth = get(opt, 'axisZTickLineWidth')
-    if (!isnum(axisZTickLineWidth)) {
-        axisZTickLineWidth = 1 //WebGL限制只能為1
-    }
-    axisZTickLineWidth = cdbl(axisZTickLineWidth)
-
-    let axisZTickLineLength = get(opt, 'axisZTickLineLength')
-    if (!isnum(axisZTickLineLength)) {
-        axisZTickLineLength = 0.03
-    }
-    axisZTickLineLength = cdbl(axisZTickLineLength)
-
-    let axisZTickNum = get(opt, 'axisZTickNum')
-    if (!ispint(axisZTickNum)) {
-        axisZTickNum = 11
-    }
-    axisZTickNum = cint(axisZTickNum)
-
-    let axisZTickLabelDistance = get(opt, 'axisZTickLabelDistance')
-    if (!isnum(axisZTickLabelDistance)) {
-        axisZTickLabelDistance = 0.11
-    }
-    axisZTickLabelDistance = cdbl(axisZTickLabelDistance)
-
-    let axisZTickLabelDig = get(opt, 'axisZTickLabelDig')
-    if (!isp0int(axisZTickLabelDig)) {
-        axisZTickLabelDig = 0
-    }
-    axisZTickLabelDig = cint(axisZTickLabelDig)
-
-    let axisZTickLabelColor = get(opt, 'axisZTickLabelColor')
-    if (!isestr(axisZTickLabelColor)) {
-        axisZTickLabelColor = '#fff'
-    }
-
-    let axisZTickLabelFontSize = get(opt, 'axisZTickLabelFontSize')
-    if (!isestr(axisZTickLabelFontSize)) {
-        axisZTickLabelFontSize = '0.7rem'
-    }
-
-    let axisZTickLabelFontFamily = get(opt, 'axisZTickLabelFontFamily')
-    if (!isestr(axisZTickLabelFontFamily)) {
-        axisZTickLabelFontFamily = 'Microsoft JhengHei'
-    }
-
-    let axisZGridLineColor = get(opt, 'axisZGridLineColor')
-    if (!isestr(axisZGridLineColor)) {
-        axisZGridLineColor = 'transparent'
-    }
-
-    let axisZGridLineWidth = get(opt, 'axisZGridLineWidth')
-    if (!isnum(axisZGridLineWidth)) {
-        axisZGridLineWidth = 1 //WebGL限制只能為1
-    }
-    axisZGridLineWidth = cdbl(axisZGridLineWidth)
 
     //ev
     let ev = evem()
@@ -689,8 +179,8 @@ async function plot3d(items, opt = {}) {
     scene.background = new THREE.Color(oc.toRgbString(backgroundColor))
 
     let setBackgroundColor = (c) => {
-        backgroundColor = c
-        scene.background.set(oc.toRgbString(c))
+        backgroundColor = normPlot3dOpt('backgroundColor', c)
+        scene.background.set(oc.toRgbString(backgroundColor))
         render()
     }
 
@@ -702,18 +192,18 @@ async function plot3d(items, opt = {}) {
     }
 
     let setUseHelperAxes = (b) => {
-        useHelperAxes = b
+        useHelperAxes = normPlot3dOpt('useHelperAxes', b)
         if (!helperAxes) {
             helperAxes = createHelperAxes(scene, { useHelperAxes, helperAxesLengthRatio })
         }
-        helperAxes.visible = b
+        helperAxes.visible = useHelperAxes
         render()
         emitConfigChange('useHelperAxes', useHelperAxes)
     }
 
     let setHelperAxesLengthRatio = (r) => {
         //因無直接設定AxesHelper size函數, 故使用重產
-        helperAxesLengthRatio = r
+        helperAxesLengthRatio = normPlot3dOpt('helperAxesLengthRatio', r)
         disposeHelperAxes(scene, helperAxes)
         helperAxes = createHelperAxes(scene, { useHelperAxes, helperAxesLengthRatio })
         render()
@@ -743,27 +233,27 @@ async function plot3d(items, opt = {}) {
     }
 
     let setUseHelperGrid = (b) => {
-        useHelperGrid = b
+        useHelperGrid = normPlot3dOpt('useHelperGrid', b)
         if (!helperGrid) {
             helperGrid = createHelperGrid(scene, { useHelperGrid, helperGridLengthRatio, helperGridDensity, helperGridPositionRatioZ })
         }
-        helperGrid.visible = b
+        helperGrid.visible = useHelperGrid
         render()
         emitConfigChange('useHelperGrid', useHelperGrid)
     }
 
     let setHelperGridLengthRatio = (r) => {
-        helperGridLengthRatio = r
+        helperGridLengthRatio = normPlot3dOpt('helperGridLengthRatio', r)
         refreshHelperGrid()
     }
 
     let setHelperGridDensity = (r) => {
-        helperGridDensity = r
+        helperGridDensity = normPlot3dOpt('helperGridDensity', r)
         refreshHelperGrid()
     }
 
     let setHelperGridPositionRatioZ = (r) => {
-        helperGridPositionRatioZ = r
+        helperGridPositionRatioZ = normPlot3dOpt('helperGridPositionRatioZ', r)
         refreshHelperGrid()
     }
 
@@ -776,14 +266,14 @@ async function plot3d(items, opt = {}) {
     let lightAmbient = createLightAmbient(scene, { useLightAmbient, lightAmbientColor })
 
     let setUseLightAmbient = (b) => {
-        useLightAmbient = b
-        lightAmbient.visible = b
+        useLightAmbient = normPlot3dOpt('useLightAmbient', b)
+        lightAmbient.visible = useLightAmbient
         render()
     }
 
     let setLightAmbientColor = (c) => {
-        lightAmbientColor = c
-        lightAmbient.color.set(oc.toRgbString(c))
+        lightAmbientColor = normPlot3dOpt('lightAmbientColor', c)
+        lightAmbient.color.set(oc.toRgbString(lightAmbientColor))
         render()
     }
 
@@ -791,15 +281,15 @@ async function plot3d(items, opt = {}) {
     let lightPoints = createLightPoints(scene, { useLightPoint, lightPointPoss, lightPointColor, lightPointIntensity, lightPointDistance, lightPointDecay })
 
     let setUseLightPoint = (b) => {
-        useLightPoint = b
+        useLightPoint = normPlot3dOpt('useLightPoint', b)
         each(lightPoints, (lightPoint) => {
-            lightPoint.visible = b
+            lightPoint.visible = useLightPoint
         })
         render()
     }
 
     let setLightPointPoss = (poss) => {
-        lightPointPoss = poss
+        lightPointPoss = normPlot3dOpt('lightPointPoss', poss)
         if (size(lightPoints) === size(lightPointPoss)) {
             each(lightPoints, (lightPoint, k) => {
                 let lp = get(lightPointPoss, k, [])
@@ -817,33 +307,33 @@ async function plot3d(items, opt = {}) {
     }
 
     let setLightPointColor = (c) => {
-        lightPointColor = c
+        lightPointColor = normPlot3dOpt('lightPointColor', c)
         each(lightPoints, (lightPoint) => {
-            lightPoint.color.set(oc.toRgbString(c))
+            lightPoint.color.set(oc.toRgbString(lightPointColor))
         })
         render()
     }
 
     let setLightPointIntensity = (r) => {
-        lightPointIntensity = r
+        lightPointIntensity = normPlot3dOpt('lightPointIntensity', r)
         each(lightPoints, (lightPoint) => {
-            lightPoint.intensity = r
+            lightPoint.intensity = lightPointIntensity
         })
         render()
     }
 
     let setLightPointDistance = (r) => {
-        lightPointDistance = r
+        lightPointDistance = normPlot3dOpt('lightPointDistance', r)
         each(lightPoints, (lightPoint) => {
-            lightPoint.distance = r
+            lightPoint.distance = lightPointDistance
         })
         render()
     }
 
     let setLightPointDecay = (r) => {
-        lightPointDecay = r
+        lightPointDecay = normPlot3dOpt('lightPointDecay', r)
         each(lightPoints, (lightPoint) => {
-            lightPoint.decay = r
+            lightPoint.decay = lightPointDecay
         })
         render()
     }
@@ -852,25 +342,25 @@ async function plot3d(items, opt = {}) {
     let lightDirection = createLightDirection(scene, { useLightDirection, lightDirectionPos, lightDirectionColor, lightDirectionIntensity })
 
     let setUseLightDirection = (b) => {
-        useLightDirection = b
-        lightDirection.visible = b
+        useLightDirection = normPlot3dOpt('useLightDirection', b)
+        lightDirection.visible = useLightDirection
         render()
     }
 
     let setLightDirectionColor = (c) => {
-        lightDirectionColor = c
-        lightDirection.color.set(oc.toRgbString(c))
+        lightDirectionColor = normPlot3dOpt('lightDirectionColor', c)
+        lightDirection.color.set(oc.toRgbString(lightDirectionColor))
         render()
     }
 
     let setLightDirectionIntensity = (r) => {
-        lightDirectionIntensity = r
-        lightDirection.intensity = r
+        lightDirectionIntensity = normPlot3dOpt('lightDirectionIntensity', r)
+        lightDirection.intensity = lightDirectionIntensity
         render()
     }
 
     let setLightDirectionPos = (pos) => {
-        lightDirectionPos = pos
+        lightDirectionPos = normPlot3dOpt('lightDirectionPos', pos)
         let x = get(lightDirectionPos, 0, 0)
         let y = get(lightDirectionPos, 1, 0)
         let z = get(lightDirectionPos, 2, 0)
@@ -969,7 +459,7 @@ async function plot3d(items, opt = {}) {
     let bindControlsEvents = () => {}
 
     let setCameraType = (c) => {
-        cameraType = c
+        cameraType = normPlot3dOpt('cameraType', c)
         disposeCamera() //camera無dispose
         createCamera()
         //因controls須由camera產生, 故變更camera也得要重產controls
@@ -987,28 +477,28 @@ async function plot3d(items, opt = {}) {
     // }
 
     let setCameraFov = (r) => {
-        cameraFov = r
-        camera.fov = r
+        cameraFov = normPlot3dOpt('cameraFov', r)
+        camera.fov = cameraFov
         camera.updateProjectionMatrix()
         render()
     }
 
     let setCameraNear = (r) => {
-        cameraNear = r
-        camera.near = r
+        cameraNear = normPlot3dOpt('cameraNear', r)
+        camera.near = cameraNear
         camera.updateProjectionMatrix()
         render()
     }
 
     let setCameraFar = (r) => {
-        cameraFar = r
-        camera.far = r
+        cameraFar = normPlot3dOpt('cameraFar', r)
+        camera.far = cameraFar
         camera.updateProjectionMatrix()
         render()
     }
 
     let setCameraOrthographicRatio = (r) => {
-        cameraOrthographicRatio = r
+        cameraOrthographicRatio = normPlot3dOpt('cameraOrthographicRatio', r)
         disposeCamera() //camera無dispose
         createCamera()
         //因controls須由camera產生, 故變更camera也得要重產controls
@@ -1106,8 +596,8 @@ async function plot3d(items, opt = {}) {
     }
 
     let setCameraViewAngle = (az, polar) => {
-        set(controls, 'azimuthAngle', az * toRad)
-        set(controls, 'polarAngle', polar * toRad)
+        set(controls, 'azimuthAngle', normPlot3dOpt('cameraAzimuthAngle', az) * toRad)
+        set(controls, 'polarAngle', normPlot3dOpt('cameraPolarAngle', polar) * toRad)
         syncViewAngle({ renderNow: true })
     }
 
@@ -1120,12 +610,12 @@ async function plot3d(items, opt = {}) {
     iniCameraViewAngle()
 
     let setCameraAzimuthAngle = (r) => {
-        cameraAzimuthAngle = r
+        cameraAzimuthAngle = normPlot3dOpt('cameraAzimuthAngle', r)
         setCameraViewAngle(cameraAzimuthAngle, cameraPolarAngle)
     }
 
     let setCameraPolarAngle = (r) => {
-        cameraPolarAngle = r
+        cameraPolarAngle = normPlot3dOpt('cameraPolarAngle', r)
         setCameraViewAngle(cameraAzimuthAngle, cameraPolarAngle)
     }
 
@@ -1187,6 +677,19 @@ async function plot3d(items, opt = {}) {
         if (!useAxis) {
             return
         }
+
+        //座標軸之設定值, 各軸之set*函數改寫opts後重建
+        let {
+            axisXTitle, axisXTitleColor, axisXTitleFontSize, axisXTitleFontFamily, axisXTitleDistance, axisXLineColor, axisXLineWidth,
+            axisXTickLineColor, axisXTickLineWidth, axisXTickLineLength, axisXTickNum, axisXTickLabelDistance, axisXTickLabelDig,
+            axisXTickLabelColor, axisXTickLabelFontSize, axisXTickLabelFontFamily, axisXGridLineColor, axisXGridLineWidth,
+            axisYTitle, axisYTitleColor, axisYTitleFontSize, axisYTitleFontFamily, axisYTitleDistance, axisYLineColor, axisYLineWidth,
+            axisYTickLineColor, axisYTickLineWidth, axisYTickLineLength, axisYTickNum, axisYTickLabelDistance, axisYTickLabelDig,
+            axisYTickLabelColor, axisYTickLabelFontSize, axisYTickLabelFontFamily, axisYGridLineColor, axisYGridLineWidth,
+            axisZTitle, axisZTitleColor, axisZTitleFontSize, axisZTitleFontFamily, axisZTitleDistance, axisZLineColor, axisZLineWidth,
+            axisZTickLineColor, axisZTickLineWidth, axisZTickLineLength, axisZTickNum, axisZTickLabelDistance, axisZTickLabelDig,
+            axisZTickLabelColor, axisZTickLabelFontSize, axisZTickLabelFontFamily, axisZGridLineColor, axisZGridLineWidth,
+        } = opts
 
         let ts
         let ldxy = [ //x,y軸標題與刻度
@@ -1943,171 +1446,6 @@ async function plot3d(items, opt = {}) {
                 render()
             }
         }
-    }
-
-    let setAxisXTitle = (v) => {
-        axisXTitle = v; refreshAxis()
-    }
-    let setAxisXTitleColor = (v) => {
-        axisXTitleColor = v; refreshAxis()
-    }
-    let setAxisXTitleFontSize = (v) => {
-        axisXTitleFontSize = v; refreshAxis()
-    }
-    let setAxisXTitleFontFamily = (v) => {
-        axisXTitleFontFamily = v; refreshAxis()
-    }
-    let setAxisXTitleDistance = (v) => {
-        axisXTitleDistance = v; refreshAxis()
-    }
-    let setAxisXLineColor = (v) => {
-        axisXLineColor = v; refreshAxis()
-    }
-    let setAxisXLineWidth = (v) => {
-        axisXLineWidth = v; refreshAxis()
-    }
-    let setAxisXTickLineColor = (v) => {
-        axisXTickLineColor = v; refreshAxis()
-    }
-    let setAxisXTickLineWidth = (v) => {
-        axisXTickLineWidth = v; refreshAxis()
-    }
-    let setAxisXTickLineLength = (v) => {
-        axisXTickLineLength = v; refreshAxis()
-    }
-    let setAxisXTickNum = (v) => {
-        axisXTickNum = v; refreshAxis()
-    }
-    let setAxisXTickLabelDistance = (v) => {
-        axisXTickLabelDistance = v; refreshAxis()
-    }
-    let setAxisXTickLabelDig = (v) => {
-        axisXTickLabelDig = v; refreshAxis()
-    }
-    let setAxisXTickLabelColor = (v) => {
-        axisXTickLabelColor = v; refreshAxis()
-    }
-    let setAxisXTickLabelFontSize = (v) => {
-        axisXTickLabelFontSize = v; refreshAxis()
-    }
-    let setAxisXTickLabelFontFamily = (v) => {
-        axisXTickLabelFontFamily = v; refreshAxis()
-    }
-    let setAxisXGridLineColor = (v) => {
-        axisXGridLineColor = v; refreshAxis()
-    }
-    let setAxisXGridLineWidth = (v) => {
-        axisXGridLineWidth = v; refreshAxis()
-    }
-
-    let setAxisYTitle = (v) => {
-        axisYTitle = v; refreshAxis()
-    }
-    let setAxisYTitleColor = (v) => {
-        axisYTitleColor = v; refreshAxis()
-    }
-    let setAxisYTitleFontSize = (v) => {
-        axisYTitleFontSize = v; refreshAxis()
-    }
-    let setAxisYTitleFontFamily = (v) => {
-        axisYTitleFontFamily = v; refreshAxis()
-    }
-    let setAxisYTitleDistance = (v) => {
-        axisYTitleDistance = v; refreshAxis()
-    }
-    let setAxisYLineColor = (v) => {
-        axisYLineColor = v; refreshAxis()
-    }
-    let setAxisYLineWidth = (v) => {
-        axisYLineWidth = v; refreshAxis()
-    }
-    let setAxisYTickLineColor = (v) => {
-        axisYTickLineColor = v; refreshAxis()
-    }
-    let setAxisYTickLineWidth = (v) => {
-        axisYTickLineWidth = v; refreshAxis()
-    }
-    let setAxisYTickLineLength = (v) => {
-        axisYTickLineLength = v; refreshAxis()
-    }
-    let setAxisYTickNum = (v) => {
-        axisYTickNum = v; refreshAxis()
-    }
-    let setAxisYTickLabelDistance = (v) => {
-        axisYTickLabelDistance = v; refreshAxis()
-    }
-    let setAxisYTickLabelDig = (v) => {
-        axisYTickLabelDig = v; refreshAxis()
-    }
-    let setAxisYTickLabelColor = (v) => {
-        axisYTickLabelColor = v; refreshAxis()
-    }
-    let setAxisYTickLabelFontSize = (v) => {
-        axisYTickLabelFontSize = v; refreshAxis()
-    }
-    let setAxisYTickLabelFontFamily = (v) => {
-        axisYTickLabelFontFamily = v; refreshAxis()
-    }
-    let setAxisYGridLineColor = (v) => {
-        axisYGridLineColor = v; refreshAxis()
-    }
-    let setAxisYGridLineWidth = (v) => {
-        axisYGridLineWidth = v; refreshAxis()
-    }
-
-    let setAxisZTitle = (v) => {
-        axisZTitle = v; refreshAxis()
-    }
-    let setAxisZTitleColor = (v) => {
-        axisZTitleColor = v; refreshAxis()
-    }
-    let setAxisZTitleFontSize = (v) => {
-        axisZTitleFontSize = v; refreshAxis()
-    }
-    let setAxisZTitleFontFamily = (v) => {
-        axisZTitleFontFamily = v; refreshAxis()
-    }
-    let setAxisZTitleDistance = (v) => {
-        axisZTitleDistance = v; refreshAxis()
-    }
-    let setAxisZLineColor = (v) => {
-        axisZLineColor = v; refreshAxis()
-    }
-    let setAxisZLineWidth = (v) => {
-        axisZLineWidth = v; refreshAxis()
-    }
-    let setAxisZTickLineColor = (v) => {
-        axisZTickLineColor = v; refreshAxis()
-    }
-    let setAxisZTickLineWidth = (v) => {
-        axisZTickLineWidth = v; refreshAxis()
-    }
-    let setAxisZTickLineLength = (v) => {
-        axisZTickLineLength = v; refreshAxis()
-    }
-    let setAxisZTickNum = (v) => {
-        axisZTickNum = v; refreshAxis()
-    }
-    let setAxisZTickLabelDistance = (v) => {
-        axisZTickLabelDistance = v; refreshAxis()
-    }
-    let setAxisZTickLabelDig = (v) => {
-        axisZTickLabelDig = v; refreshAxis()
-    }
-    let setAxisZTickLabelColor = (v) => {
-        axisZTickLabelColor = v; refreshAxis()
-    }
-    let setAxisZTickLabelFontSize = (v) => {
-        axisZTickLabelFontSize = v; refreshAxis()
-    }
-    let setAxisZTickLabelFontFamily = (v) => {
-        axisZTickLabelFontFamily = v; refreshAxis()
-    }
-    let setAxisZGridLineColor = (v) => {
-        axisZGridLineColor = v; refreshAxis()
-    }
-    let setAxisZGridLineWidth = (v) => {
-        axisZGridLineWidth = v; refreshAxis()
     }
 
     //meshs
@@ -2914,7 +2252,14 @@ async function plot3d(items, opt = {}) {
         return -1
     }
     let onPickPointerDown = (e) => {
-        pickPointerDown = { x: e.clientX, y: e.clientY }
+        if (e.isPrimary !== true) {
+            pickPointerDown = null //第二指按下(雙指操作)即清除起點, 不發點選
+            return
+        }
+        if (e.button !== 0) {
+            return //只收主要按鍵, 右鍵、中鍵不發點選
+        }
+        pickPointerDown = { x: e.clientX, y: e.clientY, id: e.pointerId }
     }
     let onPickPointerCancel = () => {
         pickPointerDown = null //指標取消時清空起點, 避免下次pointerup誤判
@@ -2925,14 +2270,18 @@ async function plot3d(items, opt = {}) {
         if (disposed || camera === null || renderer === null) {
             return
         }
-        if (pickPointerDown === null) {
+        let start = pickPointerDown
+        pickPointerDown = null //放開代表該次操作結束, 起點只用一次(同時按住兩鍵時, 最後放開者可能非主要按鍵)
+        if (start === null) {
             return
+        }
+        if (e.button !== 0 || e.isPrimary !== true || e.pointerId !== start.id) {
+            return //放開須為主要指標之主要按鍵, 且與按下同一指標
         }
 
         //辨別click與drag(移動量過大視為拖曳, 不觸發點擊)
-        let dx = e.clientX - pickPointerDown.x
-        let dy = e.clientY - pickPointerDown.y
-        pickPointerDown = null
+        let dx = e.clientX - start.x
+        let dy = e.clientY - start.y
         if (Math.sqrt(dx * dx + dy * dy) > 5) {
             return
         }
@@ -3070,62 +2419,13 @@ async function plot3d(items, opt = {}) {
     ev.setMeshLabelTextFontFamily = setMeshLabelTextFontFamily
     ev.cleanMeshs = cleanMeshs
 
-    ev.setAxisXTitle = setAxisXTitle
-    ev.setAxisXTitleColor = setAxisXTitleColor
-    ev.setAxisXTitleFontSize = setAxisXTitleFontSize
-    ev.setAxisXTitleFontFamily = setAxisXTitleFontFamily
-    ev.setAxisXTitleDistance = setAxisXTitleDistance
-    ev.setAxisXLineColor = setAxisXLineColor
-    ev.setAxisXLineWidth = setAxisXLineWidth
-    ev.setAxisXTickLineColor = setAxisXTickLineColor
-    ev.setAxisXTickLineWidth = setAxisXTickLineWidth
-    ev.setAxisXTickLineLength = setAxisXTickLineLength
-    ev.setAxisXTickNum = setAxisXTickNum
-    ev.setAxisXTickLabelDistance = setAxisXTickLabelDistance
-    ev.setAxisXTickLabelDig = setAxisXTickLabelDig
-    ev.setAxisXTickLabelColor = setAxisXTickLabelColor
-    ev.setAxisXTickLabelFontSize = setAxisXTickLabelFontSize
-    ev.setAxisXTickLabelFontFamily = setAxisXTickLabelFontFamily
-    ev.setAxisXGridLineColor = setAxisXGridLineColor
-    ev.setAxisXGridLineWidth = setAxisXGridLineWidth
-
-    ev.setAxisYTitle = setAxisYTitle
-    ev.setAxisYTitleColor = setAxisYTitleColor
-    ev.setAxisYTitleFontSize = setAxisYTitleFontSize
-    ev.setAxisYTitleFontFamily = setAxisYTitleFontFamily
-    ev.setAxisYTitleDistance = setAxisYTitleDistance
-    ev.setAxisYLineColor = setAxisYLineColor
-    ev.setAxisYLineWidth = setAxisYLineWidth
-    ev.setAxisYTickLineColor = setAxisYTickLineColor
-    ev.setAxisYTickLineWidth = setAxisYTickLineWidth
-    ev.setAxisYTickLineLength = setAxisYTickLineLength
-    ev.setAxisYTickNum = setAxisYTickNum
-    ev.setAxisYTickLabelDistance = setAxisYTickLabelDistance
-    ev.setAxisYTickLabelDig = setAxisYTickLabelDig
-    ev.setAxisYTickLabelColor = setAxisYTickLabelColor
-    ev.setAxisYTickLabelFontSize = setAxisYTickLabelFontSize
-    ev.setAxisYTickLabelFontFamily = setAxisYTickLabelFontFamily
-    ev.setAxisYGridLineColor = setAxisYGridLineColor
-    ev.setAxisYGridLineWidth = setAxisYGridLineWidth
-
-    ev.setAxisZTitle = setAxisZTitle
-    ev.setAxisZTitleColor = setAxisZTitleColor
-    ev.setAxisZTitleFontSize = setAxisZTitleFontSize
-    ev.setAxisZTitleFontFamily = setAxisZTitleFontFamily
-    ev.setAxisZTitleDistance = setAxisZTitleDistance
-    ev.setAxisZLineColor = setAxisZLineColor
-    ev.setAxisZLineWidth = setAxisZLineWidth
-    ev.setAxisZTickLineColor = setAxisZTickLineColor
-    ev.setAxisZTickLineWidth = setAxisZTickLineWidth
-    ev.setAxisZTickLineLength = setAxisZTickLineLength
-    ev.setAxisZTickNum = setAxisZTickNum
-    ev.setAxisZTickLabelDistance = setAxisZTickLabelDistance
-    ev.setAxisZTickLabelDig = setAxisZTickLabelDig
-    ev.setAxisZTickLabelColor = setAxisZTickLabelColor
-    ev.setAxisZTickLabelFontSize = setAxisZTickLabelFontSize
-    ev.setAxisZTickLabelFontFamily = setAxisZTickLabelFontFamily
-    ev.setAxisZGridLineColor = setAxisZGridLineColor
-    ev.setAxisZGridLineWidth = setAxisZGridLineWidth
+    //座標軸各鍵之set*函數: 依設定表正規化後寫入opts, 再重建座標軸
+    each(keysPlot3dAxis, (key) => {
+        ev[`set${key.charAt(0).toUpperCase()}${key.slice(1)}`] = (v) => {
+            opts[key] = normPlot3dOpt(key, v)
+            refreshAxis()
+        }
+    })
 
     return ev
 }

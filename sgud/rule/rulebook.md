@@ -14,6 +14,8 @@
 | R06 | VTP 載入(vtk.js 讀取、三角化、轉 `BufferGeometry`) | 同檔 R06 |
 | R07 | 真瀏覽器渲染煙霧:起頁、畫布尺寸、色彩、互動、銷毀釋放 WebGL、再掛載 | `test/e2e-render-smoke.test.mjs` |
 | R08 | 升版視覺回歸程序(並排比對,不新增標準圖) | 程序(見該條) |
+| R09 | 測試與工具不直接匯入未宣告之相依 | 盤點指令(見該條) |
+| R10 | 設定鍵只在設定表定義一次;初始化與更新共用同一套檢測;點選只收主要按鍵與主要指標 | `test/unit-plot3d-opts.test.mjs`、`test/unit-plot3d-runtime.test.mjs`、`test/unit-component-opts.test.mjs`、`test/unit-mesh-input.test.mjs`、`test/e2e-render-smoke.test.mjs`(設定更新與點選) |
 
 ## 破壞性變更紀錄(相依升級對本套件之影響)
 
@@ -21,6 +23,8 @@
 |---|---|---|---|
 | 2026-11-09 | three 0.185.1→0.187.0;@kitware/vtk.js 36.5.2→38.0.4 | 無改變 | 見 R02 之站點全集;視覺回歸 0 差異 |
 | 2026-12-12 | @kitware/vtk.js 38.1.1→38.2.2(three 不變) | 無改變 | 兩發布包除 `.map` 外僅 11 個檔不同(`HalfFloat`、`ImageMarchingCubes` 各含 `.d.ts`,另 `PLYWriter`、`MTLReader`、`OBJWriter`、`OrientationMarkerWidget`、`OpenGL/Texture`、`WebGPU/Texture`、`package.json`),皆不在本套件所用 `XMLPolyDataReader`、`TriangleFilter` 之相對 import 封閉集(43 檔)內;依賴宣告無變動;重編 UMD 與升版前逐位元組相同;視覺回歸 53 張(含合成 VTP 四種編碼)0 差異;VTP 解析雜湊逐位相同 |
+
+| 2026-12-22 | 設定鍵集中至設定表(本輪,非相依升級) | 有改變(見 README〈Breaking changes〉) | 更新時之無效值改回到預設值(改前直接賦值);非主要按鍵與非主要指標不再發 `click-mesh`;`opacity` 超出 0～1 取 1;有效值之行為與畫面不變(R08 逐像素相同) |
 
 ## R01 宣告與版本
 
@@ -57,6 +61,7 @@
 
 - 規則:以 `rollupFiles`(同 `toolg/gDistRollupComps.mjs` 之選項)把 `src/components/WThreejsVue.vue` 編為 UMD 至 `test/_tmp/e2e-render-smoke/`(測完刪除),以 `w-package-tools-e2e` 之 `launchBrowser`(確定性渲染旗標)加 SwiftShader 旗標(`--use-angle=swiftshader --use-gl=angle --enable-unsafe-swiftshader --ignore-gpu-blocklist`)headless 起頁.
 - 案例(各於 `deviceScaleFactor` 1 與 2 執行,每案 fresh context):①起頁觸發 `init`、無頁面錯誤、畫布位元與 CSS 尺寸皆等於 `opt`、立方體以指定色呈現於深色背景(像素計數);②真滑鼠拖曳旋轉與滾輪縮放後畫面改變;③元件銷毀後畫布自 DOM 移除、舊畫布之 WebGL context 已丟失、無頁面錯誤,再掛載後可重新顯示.
+- 設定更新與點選案(dpr 1,R10):①`axisXTickNum` 由 5 改為刪鍵後,X 軸刻度標籤數由 20 回到 44(4 側各 11);②`cameraFov` 設 `null` 後視角回到 35 度(由上傳至 WebGL 之投影矩陣反算,元件以 `setViewOffset` 上移視區中心故 m[5] 含 `1-m[9]` 因子);③左鍵點模型發一次 `click-mesh`,右鍵、中鍵、拖曳、雙指觸控皆不發(每個否定操作後接一次左鍵點擊作哨兵,單指輕點為觸控正對照).
 - 同步方式:以 `init` 事件與 DOM 狀態為同步點,畫面穩定以共用函數 `captureStable`(`w-package-tools-e2e`;間隔 300 ms 連拍至相鄰兩張位元組相同,30 次仍未穩定即拋錯)判定;無固定延時作為唯一同步(銷毀後 1 秒觀察窗僅用於否定斷言)。像素統計(顏色接近目標色之像素數、兩張任一通道差 >16 之像素數)於頁內以 canvas 解碼 PNG 計算(`analyzePng`),本檔不匯入未宣告之 `pngjs`(見 R09).
 - 限制:無 pixel 標準圖(視覺長相由 R08 於升版時比對);銷毀不發 `dispose` 事件為既有行為,故不以該事件為同步點.
 - 變異證據(2026-11-09):移除 `plot3d.mjs` 之 `renderer.forceContextLoss()` → 銷毀案兩個 dpr 均轉紅(「銷毀後WebGL context應已釋放」),還原後全綠.
@@ -79,6 +84,14 @@
 - 站點全集(2026-12-13):`test/tools/visualCompare.mjs`(已套:原匯入 `pngjs`,改 `compareImageDirs`)、`test/e2e-render-smoke.test.mjs`(已套:原匯入 `pngjs`,改 `captureStable` 加頁內解碼)、`test/tools/visualShots.mjs`(已套:原不匯入 `pngjs`,但自寫三連拍雜湊穩定判定與 CDN 路由,改 `captureStable`、`createCdnLocal`、`pollUntil`).
 - 刻意不套:`visualShots.mjs` 之 STL 載入同步點(以 `requestfinished` 計 `.stl` 完成數,頁面之 `init` 由頁面自行接收,無共用函數可取代;僅以 `pollUntil` 包裝等待).
 
+## R10 設定鍵只在設定表定義一次
+
+- 規則:凡 `opt` 之設定鍵(`plot3d` 層 87 鍵;元件層之數值鍵 `width`、`height`、`menuYShift`、`legendHeight`、`legendHeightMax`)於 `src/js/plot3dOpts.mjs` 各有一列(鍵名、種類、預設值、範圍);三軸同名鍵由 `rowsAxis` 一組列產生.`plot3d` 初始化以 `readPlot3dOpts` 讀表,每個 `set*` 以 `normPlot3dOpt` 正規化後才做原更新動作;元件層以 `normCompOpt`.未給、`null`、`undefined`、刪鍵、種類不合、超出範圍一律取預設;數字收數字字串(`isenum`),整數收整數字串(`iseint`).新增鍵須同時:表加一列、`unit-plot3d-opts` 之獨立預期表加一列、元件 `@vue-prop` 寫範圍;座標軸鍵之 `set*` 由表產生,不手寫.
+- 刻意不入表:容器尺寸之讀取(`gs`)、`domPanel`、方法選項(`renderNow`、`onlyVisible`、`resetCamera`)、mesh 層之 `set*`(`setMeshColor`、`setMeshLabelText` 等,非 `opt` 設定鍵)、元件之字串與真布林鍵(原有單一讀取處).
+- 點選:只收 `button === 0` 且 `isPrimary` 之按下與放開,放開之 `pointerId` 須等於按下者;非主要指標(第二指)按下即清除起點;移動超過 5 px 不發.
+- 盤點指令:①`git grep -nE "\b(isnum|ispint|isp0int|cdbl|cint)\b" -- src/js` 須無輸出;②`git grep -nE "get\(opt, *'" -- src/js/plot3d.mjs` 只列 `domPanel`、`renderNow`、`onlyVisible`(2 處)、`resetCamera` 共 5 處;③`git grep -n "normCompOpt(" -- src/components/WThreejsVue.vue` 列出元件層 5 處(匯入另計).
+- 站點全集(2026-12-22):`plot3d.mjs` 之初始化讀取 87 鍵(全部經表)、設定用 `set*` 84 個(54 個座標軸者由表產生;30 個非座標軸者逐個呼叫 `normPlot3dOpt`,含 `setCameraViewAngle`;`cameraPos`、`labelText*` 四鍵無 `set*`;另 8 個 mesh 操作之 `set*` 不屬設定鍵)、元件層 5 個數值鍵;`addStl`／`addVtp` 之 `opacity` 以 `isenum(…, { use: 'ratio' })`,`vtkPolyDataToBufferGeometry` 之 ArrayBuffer 以 `isab`.
+
 ## 改動範圍 → 測試對照
 
 | 改動範圍 | 須跑 |
@@ -86,7 +99,8 @@
 | `package.json` 之 three/vtk.js/camera-controls、`package-lock.json` | 全套 `npm test`,並依 R08 做視覺回歸(含兩版發布包封閉集比對、合成 VTP 頁與雜湊) |
 | `test/tools/visual*.mjs`、`vtp*.mjs`、`vtkClosureDiff.mjs` | `node --check` 各檔,並於下次升版時依 R08 實跑;改動 `visualCompare.mjs` 後須以改前版(`git show HEAD:<路徑>` 存於 `./tmp/`)對同輸入逐鍵比對 `summary.json` 與並排圖逐像素:同版兩輪、少一檔、多一檔(兩個方向)、改一像素、改尺寸、只改 alpha、改一個 5×5 區塊、多變異並存、`sbs=0`;改動 `visualShots.mjs` 後須新版連拍兩輪 0 差異、與改前版同輸入比對 0 差異,並以含清單外請求之測試頁驗違規仍被記錄,另以停用 3D API 之副本驗 WebGL 探針報錯而不截圖;`visualCompare.mjs` 另以含損毀 PNG 之輸入驗拋錯後不殘留 `_sbs_stage`,並以下列邊界輸入對改前版逐項比對:兩邊皆空夾、輸入為檔案、副檔名大寫、兩邊同一夾、輸出夾連跑兩次之殘留、檔名僅大小寫不同(前五項新舊同;末項新版報錯)(2026-12-13 驗過,見 `sgud/exp/experience.md`) |
 | `test/e2e-render-smoke.test.mjs` | 全套 `npm test`,並於測試檔副本植入變異各跑一次(色改藍、拖曳不移動、頁內差異門檻與顏色計數改為永不成立),預期對應案轉紅(2026-12-13 驗過,見 R07) |
-| `src/js/plot3d.mjs`(renderer、相機、控制、銷毀) | `unit-three-vtk-api`(R02)+ `e2e-render-smoke` |
-| `src/js/at*.mjs`、`addStl.mjs` | `unit-three-vtk-api`(R04、R05)+ `e2e-render-smoke` |
-| `src/js/vtkPolyDataToBufferGeometry.mjs`、`addVtp.mjs` | `unit-three-vtk-api`(R06) |
-| `src/components/WThreejsVue.vue`、選單/圖例/樣式 | `e2e-render-smoke`,並以 R08 目視代表頁 |
+| `src/js/plot3d.mjs`(renderer、相機、控制、銷毀) | `unit-three-vtk-api`(R02)+ `unit-plot3d-runtime` + `e2e-render-smoke` |
+| `src/js/plot3dOpts.mjs`、`plot3d.mjs` 之讀取與 `set*` 或點選 | `unit-plot3d-opts`、`unit-plot3d-runtime`、`unit-component-opts`、`e2e-render-smoke`,並依 R08 做視覺回歸 |
+| `src/js/at*.mjs`、`addStl.mjs` | `unit-three-vtk-api`(R04、R05)+ `unit-mesh-input` + `e2e-render-smoke` |
+| `src/js/vtkPolyDataToBufferGeometry.mjs`、`addVtp.mjs` | `unit-three-vtk-api`(R06)+ `unit-mesh-input` |
+| `src/components/WThreejsVue.vue`、選單/圖例/樣式 | `unit-component-opts` + `e2e-render-smoke`,並以 R08 目視代表頁 |
