@@ -9,7 +9,8 @@ import getOptReader from 'wsemi/src/getOptReader.mjs'
 
 //設定表: 每鍵一列[鍵名, 種類, 預設值, 範圍]. 初始化(readPlot3dOpts)與各set*函數(normPlot3dOpt)共用本表, 未給(undefined、null)、讀取拋錯、種類不符或超出範圍者一律回到預設值
 //種類: str非空字串; color可由wsemi之color解析之顏色字串(解析拋錯者無效); bol布林(只收true、false); num有限數或數字字串(isenum, 範圍為gt、min、lt、max); int整數或整數字串(iseint, 範圍為use、min、max);
-//      enum列舉(範圍為允許值, 嚴格相等); pos座標[x,y,z](非空陣列, 前3元素為有限數或數字字串, 未給之元素視為0); poss座標清單(非空陣列, 各元素為座標陣列)
+//      enum列舉(範圍為允許值, 嚴格相等); pos座標[x,y,z](非空陣列, 前3元素為有限數或數字字串, 未給之元素視為0); poss座標清單(非空陣列, 各元素為座標陣列);
+//      arr陣列(元素由使用處另行正規化); obj一般物件(範圍為其子鍵之列, 逐子鍵套用同一規則); pos2平面座標[x,y](陣列之前2元素皆須為有限數或數字字串); str之範圍為max(最多字數)
 
 
 //座標軸之同名鍵由同一組列產生, A為X、Y、Z
@@ -32,6 +33,16 @@ let rowsAxis = (A) => [
     [`axis${A}TickLabelFontFamily`, 'str', 'Microsoft JhengHei'],
     [`axis${A}GridLineColor`, 'color', 'transparent'],
     [`axis${A}GridLineWidth`, 'num', 1, { min: 0 }], //WebGL限制只能為1
+]
+
+
+//剖面樣式之子鍵, sliceStyle與slices之元素共用
+let rowsSliceStyle = [
+    ['opacity', 'num', 1, { min: 0, max: 1 }],
+    ['frameWidth', 'num', 1, { min: 0, max: 20 }], //0為不畫
+    ['frameColor', 'color', 'rgba(255,255,255,0.45)'],
+    ['lineWidth', 'num', 1, { min: 0, max: 20 }], //0為不畫
+    ['lineColor', 'color', 'rgba(26,26,26,1)'],
 ]
 
 
@@ -70,6 +81,8 @@ let rowsBase = [
     ['useAutoRotate', 'bol', false],
     ['autoRotateDeg', 'num', 20],
     ['useAxis', 'bol', false],
+    ['slices', 'arr', []], //元素由normSlices正規化
+    ['sliceStyle', 'obj', Object.fromEntries(rowsSliceStyle.map((row) => [row[0], row[2]])), rowsSliceStyle],
 ]
 
 
@@ -138,6 +151,17 @@ let toPoss = (v) => {
 }
 
 
+//平面座標之轉換: 前2元素皆須有效, 其後之元素不看
+let toPos2 = (v) => {
+    let r = [v[0], v[1]] //各只讀一次
+    return r.every((e) => isenum(e)) ? r.map(toNum) : undefined
+}
+
+
+//字數是否在上限內(以字元計, 不以UTF-16編碼單元計); 先以編碼單元數排除過長者, 避免展開極長字串
+let isShort = (v, max) => v.length <= max * 2 && [...v].length <= max
+
+
 //是否為可解析之顏色, 解析拋錯者視為無效
 let isColor = (v) => {
     try {
@@ -152,7 +176,7 @@ let isColor = (v) => {
 
 //各種類之判定與轉換, 不合格回傳undefined
 let kinds = {
-    str: (v) => isestr(v) ? v : undefined,
+    str: (v, spec) => isestr(v) && (spec === undefined || isShort(v, spec.max)) ? v : undefined,
     color: (v) => isestr(v) && isColor(v) ? v : undefined,
     bol: (v) => isbol(v) ? v : undefined,
     num: (v, spec = {}) => isenum(v, spec) ? toNum(v) : undefined,
@@ -160,26 +184,73 @@ let kinds = {
     enum: (v, list) => list.includes(v) ? v : undefined,
     pos: (v) => isearr(v) ? toPos(v) : undefined,
     poss: (v) => isearr(v) ? toPoss(v) : undefined,
+    arr: (v) => Array.isArray(v) ? v : undefined,
+    pos2: (v) => Array.isArray(v) ? toPos2(v) : undefined,
 }
 
 
 //陣列型預設值每次給新副本, 避免呼叫端改寫設定表
 let copyDef = (def) => Array.isArray(def) ? def.map((x) => Array.isArray(x) ? [...x] : x) : def
+let orDef = (r, def) => r === undefined ? copyDef(def) : r
+
+
+//各種類之說明文字, 供診斷訊息使用(只含程式常數, 不含輸入值)
+let descRow = (row) => {
+    let [, kind, , spec] = row
+    let range = () => spec === undefined ? '' : ` from ${spec.min} to ${spec.max}`
+    let kp = {
+        str: () => spec === undefined ? 'a non-empty string' : `a non-empty string of at most ${spec.max} characters`,
+        color: () => 'a color string',
+        bol: () => 'a boolean',
+        num: () => `a number${range()}`,
+        int: () => `an integer${range()}`,
+        enum: () => `one of ${spec.map((x) => `'${x}'`).join(', ')}`,
+        arr: () => 'an array',
+        obj: () => 'an object',
+        pos2: () => 'an array of 2 numbers',
+    }
+    return kp[kind]()
+}
+
+
+//單一值之判定與轉換, 無效回傳undefined; 給了而無效者以warn(鍵名, 說明)提示
+let parseRow = (row, v, warn) => {
+    let [key, kind, , spec] = row
+    let r
+    if (v !== undefined && v !== null) {
+        try {
+            r = kinds[kind](v, spec)
+        }
+        catch (err) {} //讀取陣列元素拋錯(存取器、已撤銷之Proxy)者視為無效
+        if (r === undefined && warn) {
+            warn(key, descRow(row))
+        }
+    }
+    return r
+}
+
+
+//讀取rd之一鍵並判定, 讀取拋錯者視為未給而另提示
+let readRow = (row, rd, warn) => {
+    if (rd.status(row[0]) === 'unreadable' && warn) {
+        warn(row[0], descRow(row))
+    }
+    return parseRow(row, rd.read(row[0]), warn)
+}
 
 
 //單一值之正規化: 初始化與更新共用
-let normRow = (row, v) => {
-    let [, kind, def, spec] = row
-    if (v !== undefined && v !== null) {
-        try {
-            let r = kinds[kind](v, spec)
-            if (r !== undefined) {
-                return r
-            }
+let normRow = (row, v, warn) => {
+    let [key, kind, def, spec] = row
+    if (kind === 'obj') { //物件之子鍵逐一套用其列, 非一般物件者全部子鍵取預設
+        let rd = getOptReader('w-threejs-vue', v)
+        if (rd.opt !== 'object' && rd.opt !== 'absent' && warn) {
+            warn(key, descRow(row))
         }
-        catch (err) {} //讀取陣列元素拋錯(存取器、已撤銷之Proxy)者視為無效
+        let warnSub = warn && ((k, desc) => warn(`${key}.${k}`, desc))
+        return Object.fromEntries(spec.map((sub) => [sub[0], orDef(readRow(sub, rd, warnSub), sub[2])]))
     }
-    return copyDef(def)
+    return orDef(parseRow(row, v, warn), def)
 }
 
 
@@ -192,9 +263,10 @@ let mapComp = new Map(rowsComp.map((row) => [row[0], row]))
  *
  * @param {String} key 輸入設定鍵名字串, 須為設定表內之鍵
  * @param {*} v 輸入新值, 未給或無效回傳預設值
+ * @param {Function} [warn] 輸入值無效時之提示函數, 格式為(key, desc)=>{}, 只含鍵名與說明, 不含輸入值
  * @returns {*} 回傳正規化後之值
  */
-let normPlot3dOpt = (key, v) => normRow(mapPlot3d.get(key), v)
+let normPlot3dOpt = (key, v, warn) => normRow(mapPlot3d.get(key), v, warn)
 
 
 /**
@@ -219,14 +291,17 @@ let normMeshColor = (v) => isColor(v) ? v : defMeshColor
 /**
  * 依設定表讀取plot3d之全部設定鍵, 只讀opt之自有屬性且每鍵一次
  *
+ * 剖面之鍵(slices、sliceStyle)給了而無效者, 於opt.debug為true時提示
+ *
  * @param {Object} opt 輸入設定物件
+ * @param {Object} [rd] 輸入opt之讀取函數(getOptReader之回傳), 未給則自行建立
  * @returns {Object} 回傳{ 鍵名: 正規化後之值 }
  */
-let readPlot3dOpts = (opt) => {
-    let rd = getOptReader('w-threejs-vue plot3d', opt)
+let readPlot3dOpts = (opt, rd = getOptReader('w-threejs-vue plot3d', opt)) => {
     let r = {}
     for (let row of rowsPlot3d) {
-        r[row[0]] = normRow(row, rd.read(row[0]))
+        let [key] = row
+        r[key] = normRow(row, rd.read(key), key === 'slices' || key === 'sliceStyle' ? rd.warn : undefined)
     }
     return r
 }
@@ -235,7 +310,9 @@ let readPlot3dOpts = (opt) => {
 export {
     rowsPlot3d,
     rowsComp,
+    rowsSliceStyle,
     keysPlot3dAxis,
+    readRow,
     normPlot3dOpt,
     normCompOpt,
     normMeshColor,

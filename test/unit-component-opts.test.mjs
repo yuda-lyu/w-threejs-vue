@@ -16,23 +16,26 @@ describe('WThreejsVue 之數值設定', function() {
         C = await loadComp()
     })
 
+    //genThis, 直接呼叫computed與method時之this, optNow由元件自己之計算屬性產生
+    let genThis = (opt, o = {}) => ({ opt, optNow: C.computed.optNow.call({ opt }), ...o })
+
     let invalid = [undefined, null, NaN, Infinity, -Infinity, 'Infinity', '0x10', '12abc', '', ' ', '1e400', true, {}, [], [5]]
 
     it('width、height: 大於等於0之數(數字字串照收), 其餘與未給皆為0', function() {
         for (let [key, computed] of [['width', 'widthInp'], ['height', 'heightInp']]) {
-            let get = (v) => C.computed[computed].call({ opt: { [key]: v } })
+            let get = (v) => C.computed[computed].call(genThis({ [key]: v }))
             for (let v of [...invalid, -1, -0.001, '-5']) {
                 assert.strictEqual(get(v), 0, `${key}(${String(v)})`)
             }
             for (let [v, want] of [[0, 0], [800, 800], ['600', 600], [12.5, 12.5], [' 7 ', 7]]) {
                 assert.strictEqual(get(v), want, `${key}(${v})`)
             }
-            assert.strictEqual(C.computed[computed].call({ opt: {} }), 0)
+            assert.strictEqual(C.computed[computed].call(genThis({})), 0)
         }
     })
 
     it('menuYShift: 有限數(可為負), 其餘為0', function() {
-        let get = (v) => C.computed.menuYShiftInp.call({ opt: { menuYShift: v } })
+        let get = (v) => C.computed.menuYShiftInp.call(genThis({ menuYShift: v }))
         for (let v of invalid) {
             assert.strictEqual(get(v), 0, String(v))
         }
@@ -43,7 +46,7 @@ describe('WThreejsVue 之數值設定', function() {
 
     it('legendHeight、legendHeightMax: 大於0之數才套用樣式', function() {
         let style = (opt) => {
-            let vm = { opt, useLegendBackgroundColor: '', useLegendHeight: 'x' }
+            let vm = genThis(opt, { useLegendBackgroundColor: '', useLegendHeight: 'x' })
             C.methods.refreshLegend.call(vm)
             return vm.useLegendHeight
         }
@@ -59,7 +62,7 @@ describe('WThreejsVue 之數值設定', function() {
 
     it('[介-11] legendBackgroundColor: 可解析者照給, 未給或無法解析者取預設且不拋錯', function() {
         let bg = (opt) => {
-            let vm = { opt, useLegendBackgroundColor: '', useLegendHeight: '' }
+            let vm = genThis(opt, { useLegendBackgroundColor: '', useLegendHeight: '' })
             C.methods.refreshLegend.call(vm)
             return vm.useLegendBackgroundColor
         }

@@ -269,6 +269,16 @@
 
             <AppMhSetMeshLabelTextFontFamily v-if="cmpPick==='setMeshLabelTextFontFamily'"></AppMhSetMeshLabelTextFontFamily>
 
+            <AppSlSlices v-if="cmpPick==='slices'"></AppSlSlices>
+
+            <AppSlSliceNum v-if="cmpPick==='sliceNum'"></AppSlSliceNum>
+
+            <AppSlSliceClip v-if="cmpPick==='sliceClip'"></AppSlSliceClip>
+
+            <AppSlSliceStyle v-if="cmpPick==='sliceStyle'"></AppSlSliceStyle>
+
+            <AppSlUpdateSlice v-if="cmpPick==='updateSlice'"></AppSlUpdateSlice>
+
             <AppLgLegendBackgroundColor v-if="cmpPick==='legendBackgroundColor'"></AppLgLegendBackgroundColor>
 
             <AppLgLegendHeight v-if="cmpPick==='legendHeight'"></AppLgLegendHeight>
@@ -386,6 +396,11 @@ import AppMhSetMeshLabelText from './AppMhSetMeshLabelText.vue'
 import AppMhSetMeshLabelTextColor from './AppMhSetMeshLabelTextColor.vue'
 import AppMhSetMeshLabelTextFontSize from './AppMhSetMeshLabelTextFontSize.vue'
 import AppMhSetMeshLabelTextFontFamily from './AppMhSetMeshLabelTextFontFamily.vue'
+import AppSlSlices from './AppSlSlices.vue'
+import AppSlSliceNum from './AppSlSliceNum.vue'
+import AppSlSliceClip from './AppSlSliceClip.vue'
+import AppSlSliceStyle from './AppSlSliceStyle.vue'
+import AppSlUpdateSlice from './AppSlUpdateSlice.vue'
 import AppLgLegendBackgroundColor from './AppLgLegendBackgroundColor.vue'
 import AppLgLegendHeight from './AppLgLegendHeight.vue'
 import AppLgLegendHeightMax from './AppLgLegendHeightMax.vue'
@@ -491,6 +506,11 @@ export default {
         AppMhSetMeshLabelTextColor,
         AppMhSetMeshLabelTextFontSize,
         AppMhSetMeshLabelTextFontFamily,
+        AppSlSlices,
+        AppSlSliceNum,
+        AppSlSliceClip,
+        AppSlSliceStyle,
+        AppSlUpdateSlice,
         AppLgLegendBackgroundColor,
         AppLgLegendHeight,
         AppLgLegendHeightMax,
@@ -652,6 +672,16 @@ export default {
                     { name: 'setMeshLabelTextColor' },
                     { name: 'setMeshLabelTextFontSize' },
                     { name: 'setMeshLabelTextFontFamily' },
+                ],
+            },
+            {
+                name: 'slice',
+                cmps: [
+                    { name: 'slices' },
+                    { name: 'sliceNum' },
+                    { name: 'sliceClip' },
+                    { name: 'sliceStyle' },
+                    { name: 'updateSlice' },
                 ],
             },
             {

@@ -17,6 +17,7 @@ A vue component for three.js.
 
 - 適用:以 `opt.items`(網址、名稱、顏色)載入並檢視 STL 或 VTP 模型,可旋轉縮放
 - 適用:需要座標軸、輔助網格、燈光、透視或正交相機、圖例顯隱與點選模型事件
+- 適用:需要模型之垂直或傾斜剖面、等分剖面,或以剖面切除模型
 - 不適用:地圖上的 3D 地形請用 w-maplibregl-vue
 - 不適用:3D 統計圖表請用 w-echarts-vue
 
@@ -26,7 +27,7 @@ A vue component for three.js.
 
 | 名稱 | 參數 | 說明 |
 | --- | --- | --- |
-| WThreejsVue | [opt], [opt.width], [opt.height], [opt.items], [opt.backgroundColor], [opt.useAutoRotate], [opt.autoRotateDeg], [opt.useHelperAxes], [opt.helperAxesLengthRatio], [opt.useHelperGrid], [opt.helperGridLengthRatio], [opt.helperGridDensity], [opt.helperGridPositionRatioZ], [opt.useLightAmbient], [opt.lightAmbientColor], [opt.useLightPoint], [opt.lightPointPoss], [opt.lightPointColor], [opt.lightPointIntensity], [opt.lightPointDistance], [opt.lightPointDecay], [opt.useLightDirection], [opt.lightDirectionColor], [opt.lightDirectionIntensity], [opt.lightDirectionPos], [opt.useAxis], [opt.axisXTitle], [opt.axisXTitleColor], [opt.axisXTitleFontSize], [opt.axisXTitleFontFamily], [opt.axisXTitleDistance], [opt.axisXLineColor], [opt.axisXLineWidth], [opt.axisXTickLineColor], [opt.axisXTickLineWidth], [opt.axisXTickLineLength], [opt.axisXTickNum], [opt.axisXTickLabelDistance], [opt.axisXTickLabelDig], [opt.axisXTickLabelColor], [opt.axisXTickLabelFontSize], [opt.axisXTickLabelFontFamily], [opt.axisXGridLineColor], [opt.axisXGridLineWidth], [opt.axisYTitle], [opt.axisYTitleColor], [opt.axisYTitleFontSize], [opt.axisYTitleFontFamily], [opt.axisYTitleDistance], [opt.axisYLineColor], [opt.axisYLineWidth], [opt.axisYTickLineColor], [opt.axisYTickLineWidth], [opt.axisYTickLineLength], [opt.axisYTickNum], [opt.axisYTickLabelDistance], [opt.axisYTickLabelDig], [opt.axisYTickLabelColor], [opt.axisYTickLabelFontSize], [opt.axisYTickLabelFontFamily], [opt.axisYGridLineColor], [opt.axisYGridLineWidth], [opt.axisZTitle], [opt.axisZTitleColor], [opt.axisZTitleFontSize], [opt.axisZTitleFontFamily], [opt.axisZTitleDistance], [opt.axisZLineColor], [opt.axisZLineWidth], [opt.axisZTickLineColor], [opt.axisZTickLineWidth], [opt.axisZTickLineLength], [opt.axisZTickNum], [opt.axisZTickLabelDistance], [opt.axisZTickLabelDig], [opt.axisZTickLabelColor], [opt.axisZTickLabelFontSize], [opt.axisZTickLabelFontFamily], [opt.axisZGridLineColor], [opt.axisZGridLineWidth], [opt.cameraType], [opt.cameraFov], [opt.cameraNear], [opt.cameraFar], [opt.cameraOrthographicRatio], [opt.cameraAzimuthAngle], [opt.cameraPolarAngle], [opt.cameraPos], [opt.labelTextColor], [opt.labelTextFontFamily], [opt.labelTextFontSize], [opt.menuYShift], [opt.useSetting], [opt.menuSettingIcon], [opt.menuSettingTooltip], [opt.useMenuItemHelperAxes], [opt.menuHelperAxesIcon], [opt.menuHelperAxesTooltip], [opt.useMenuItemHelperGrid], [opt.menuHelperGridIcon], [opt.menuHelperGridTooltip], [opt.useMenuItemPerspective], [opt.menuPerspectiveIcon], [opt.menuPerspectiveTooltip], [opt.useMenuItemAxis], [opt.menuAxisIcon], [opt.menuAxisTooltip], [opt.useMenuItemAutoRotate], [opt.menuAutoRotateIcon], [opt.menuAutoRotateTooltip], [opt.useMenuItemViewXY], [opt.menuViewXYIcon], [opt.menuViewXYTooltip], [opt.useMenuItemViewXZ], [opt.menuViewXZIcon], [opt.menuViewXZTooltip], [opt.useMenuItemViewYZ], [opt.menuViewYZIcon], [opt.menuViewYZTooltip], [opt.useLegend], [opt.useMenuItemLegend], [opt.menuLegendIcon], [opt.menuLegendTooltip], [opt.legendBackgroundColor], [opt.legendHeight], [opt.legendHeightMax] | 事件:error、warn |
+| WThreejsVue | [opt], [opt.width], [opt.height], [opt.items], [opt.backgroundColor], [opt.useAutoRotate], [opt.autoRotateDeg], [opt.useHelperAxes], [opt.helperAxesLengthRatio], [opt.useHelperGrid], [opt.helperGridLengthRatio], [opt.helperGridDensity], [opt.helperGridPositionRatioZ], [opt.useLightAmbient], [opt.lightAmbientColor], [opt.useLightPoint], [opt.lightPointPoss], [opt.lightPointColor], [opt.lightPointIntensity], [opt.lightPointDistance], [opt.lightPointDecay], [opt.useLightDirection], [opt.lightDirectionColor], [opt.lightDirectionIntensity], [opt.lightDirectionPos], [opt.useAxis], [opt.axisXTitle], [opt.axisXTitleColor], [opt.axisXTitleFontSize], [opt.axisXTitleFontFamily], [opt.axisXTitleDistance], [opt.axisXLineColor], [opt.axisXLineWidth], [opt.axisXTickLineColor], [opt.axisXTickLineWidth], [opt.axisXTickLineLength], [opt.axisXTickNum], [opt.axisXTickLabelDistance], [opt.axisXTickLabelDig], [opt.axisXTickLabelColor], [opt.axisXTickLabelFontSize], [opt.axisXTickLabelFontFamily], [opt.axisXGridLineColor], [opt.axisXGridLineWidth], [opt.axisYTitle], [opt.axisYTitleColor], [opt.axisYTitleFontSize], [opt.axisYTitleFontFamily], [opt.axisYTitleDistance], [opt.axisYLineColor], [opt.axisYLineWidth], [opt.axisYTickLineColor], [opt.axisYTickLineWidth], [opt.axisYTickLineLength], [opt.axisYTickNum], [opt.axisYTickLabelDistance], [opt.axisYTickLabelDig], [opt.axisYTickLabelColor], [opt.axisYTickLabelFontSize], [opt.axisYTickLabelFontFamily], [opt.axisYGridLineColor], [opt.axisYGridLineWidth], [opt.axisZTitle], [opt.axisZTitleColor], [opt.axisZTitleFontSize], [opt.axisZTitleFontFamily], [opt.axisZTitleDistance], [opt.axisZLineColor], [opt.axisZLineWidth], [opt.axisZTickLineColor], [opt.axisZTickLineWidth], [opt.axisZTickLineLength], [opt.axisZTickNum], [opt.axisZTickLabelDistance], [opt.axisZTickLabelDig], [opt.axisZTickLabelColor], [opt.axisZTickLabelFontSize], [opt.axisZTickLabelFontFamily], [opt.axisZGridLineColor], [opt.axisZGridLineWidth], [opt.cameraType], [opt.cameraFov], [opt.cameraNear], [opt.cameraFar], [opt.cameraOrthographicRatio], [opt.cameraAzimuthAngle], [opt.cameraPolarAngle], [opt.cameraPos], [opt.labelTextColor], [opt.labelTextFontFamily], [opt.labelTextFontSize], [opt.slices], opt.slices[].type, [opt.slices[].id], [opt.slices[].name], [opt.slices[].visible], [opt.slices[].num], [opt.slices[].pos], [opt.slices[].a], [opt.slices[].b], [opt.slices[].z], [opt.slices[].dip], [opt.slices[].azimuth], [opt.slices[].from], [opt.slices[].to], [opt.slices[].clip], [opt.slices[].opacity], [opt.slices[].frameWidth], [opt.slices[].frameColor], [opt.slices[].lineWidth], [opt.slices[].lineColor], [opt.sliceStyle], [opt.menuYShift], [opt.useSetting], [opt.menuSettingIcon], [opt.menuSettingTooltip], [opt.useMenuItemHelperAxes], [opt.menuHelperAxesIcon], [opt.menuHelperAxesTooltip], [opt.useMenuItemHelperGrid], [opt.menuHelperGridIcon], [opt.menuHelperGridTooltip], [opt.useMenuItemPerspective], [opt.menuPerspectiveIcon], [opt.menuPerspectiveTooltip], [opt.useMenuItemAxis], [opt.menuAxisIcon], [opt.menuAxisTooltip], [opt.useMenuItemAutoRotate], [opt.menuAutoRotateIcon], [opt.menuAutoRotateTooltip], [opt.useMenuItemViewXY], [opt.menuViewXYIcon], [opt.menuViewXYTooltip], [opt.useMenuItemViewXZ], [opt.menuViewXZIcon], [opt.menuViewXZTooltip], [opt.useMenuItemViewYZ], [opt.menuViewYZIcon], [opt.menuViewYZTooltip], [opt.useLegend], [opt.useMenuItemLegend], [opt.menuLegendIcon], [opt.menuLegendTooltip], [opt.legendBackgroundColor], [opt.legendHeight], [opt.legendHeightMax] | 事件:error、warn、change-slices |
 
 <!-- wpt:api:end -->
 
@@ -83,7 +84,61 @@ export default {
 </script>
 ```
 
+### 剖面
+
+以 `opt.slices` 給剖面,座標一律為模型座標:
+
+```js
+let opt = {
+    items: [
+        { url: './wheel-hub.stl', name: 'Wheel Hub', color: 'rgba(214, 92, 92, 0.9)' },
+    ],
+    slices: [
+        { type: 'x' }, //垂直X軸, 位置未給時取模型範圍之中點
+        { type: 'y', pos: 12.5, clip: 'positive' }, //垂直Y軸, 並切除法向(+y)所指側之模型
+        { type: 'line', a: [0, 0], b: [30, 20], dip: 60 }, //通過兩點之斜剖面, 由a看向b時朝右側向下傾60度
+        { type: 'x', num: 5 }, //沿X軸等分5片
+        { type: 'line', num: 5, azimuth: 45, dip: 60 }, //斜向等分5片, 走向由+y起順時針45度
+    ],
+    sliceStyle: { opacity: 0.8, lineWidth: 2 }, //全部剖面之共用樣式
+}
+```
+
+各鍵見 [WThreejsVue](https://yuda-lyu.github.io/w-threejs-vue/WThreejsVue.html) 之 `opt.slices[]` 與 `opt.sliceStyle`.某鍵未給或無效時取預設;`type` 無效,或 `num` 給了而無效者,該筆略過.未給位置之剖面於模型增刪更換後,依新的範圍重新取位置.
+
+`getInst()` 回傳之物件有下列方法:
+
+| 方法 | 回傳 | 說明 |
+| --- | --- | --- |
+| `getSlices()` | 剖面陣列 | 各鍵皆為現行有效值,含 `id`、實際位置與樣式;尚無模型而位置未定者為 `null` |
+| `setSlices(slices)` | 無 | 整份替換;與現有剖面 `id` 相同者沿用其切面,只重算位置有變者.無效之元素略過而不影響其餘;全部無效,或給的不是陣列時,清單成為空的 |
+| `addSlice(slice)` | 新剖面之 `id` | 無效時回 `null`,清單不變 |
+| `updateSlice(id, patch)` | 布林值 | 查無 `id` 回 `false`;`patch` 之鍵給 `null` 為恢復預設,`undefined` 或無效者不改 |
+| `removeSlice(id)` | 布林值 | 查無 `id` 回 `false` |
+| `getSliceBounds()` | `{ x, y, z }` | 各為 `[小, 大]`,為全部模型(含隱藏者)之範圍;無模型回 `null` |
+
+事件:
+
+- `change-slices`:以上列方法改動剖面且內容確有變更時發出,引數為 `(slices, { done })`.改 `opt.slices` 不發出.
+- `warn`:剖面另有三種 `code`,皆帶模型索引 `index` 與剖面之 `sliceId`.`slice-open-mesh` 為模型不封閉,`slice-repeated-face` 為模型有部分重複或缺少之面,`slice-fill-mismatch` 為某塊切面無法正確填滿而只畫交線.
+
+使用限制:
+
+- `opt.slices` 與 `setSlices` 皆為整份替換,不保留原有之剖面.其中無效之元素略過,不拋錯也不發 `error`;`opt.debug` 為 `true` 時於瀏覽器主控台逐一提示.
+- 沒有水平剖面;`type: 'z'` 之元素略過.
+- 重新給予內容相同之 `opt.slices` 不動作,不會還原以方法所作之修改;要還原須呼叫 `setSlices`.
+- `getSlices()` 之結果再交給 `setSlices` 時,各鍵皆視為明確給過,其樣式不再隨 `sliceStyle` 改變,位置也不再隨模型改變.
+- 可辨識之最小厚度約為模型最大邊長之 2e-5 倍,更薄之層可能不填滿.
+- 切面依面之封閉與方向判定實體:模型內另有不接觸外框之封閉面時視為孔洞;該封閉面與外框接觸而方向相同時視為實體;兩實體互相穿插且有共面,而其中一個之面方向全部相反時,重疊處可能有一部分不填.
+- 不封閉之模型不自動補面:圍不成區域之部分只畫交線.
+
 ## Breaking changes
+
+Changes after 1.0.143:
+
+- Slices are available: `opt.slices`, `opt.sliceStyle`, six functions of the object returned by `getInst()`, the `change-slices` event and three more `warn` codes. A scene without slices is drawn as before.
+- The component works on its own copy of `opt`. A key that throws when it is read is treated as not given; it used to make the initialization fail.
+- The `index` of a `warn` event is the position of the model at the moment the event is emitted. The event is not emitted when the model has already been removed.
 
 Changes after 1.0.142:
 

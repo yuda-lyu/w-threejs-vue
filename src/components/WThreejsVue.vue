@@ -172,6 +172,7 @@ import WGroupIconCheck from 'w-component-vue/src/components/WGroupIconCheck.vue'
 import WIcon from 'w-component-vue/src/components/WIcon.vue'
 import WColorSelect from 'w-component-vue/src/components/WColorSelect.vue'
 import plot3d from '../js/plot3d.mjs'
+import copyOpt from '../js/copyOpt.mjs'
 import { normCompOpt } from '../js/plot3dOpts.mjs'
 
 
@@ -272,6 +273,27 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {String} [opt.labelTextColor='#fff'] 輸入區塊標籤文字顏色字串，須為非空字串，未給或無效取預設'#fff'
  * @vue-prop {String} [opt.labelTextFontFamily='Microsoft JhengHei'] 輸入區塊標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
  * @vue-prop {String} [opt.labelTextFontSize='0.8rem'] 輸入區塊標籤字型大小字串，須為非空字串，未給或無效取預設'0.8rem'
+ * @vue-prop {Array} [opt.slices=[]] 輸入剖面陣列，預設[]，非陣列視為[]；為整份替換之指令，與上次套用之內容相同者(含每次重繪皆產生新物件之模板字面值)不動作，故不會還原以getInst()之方法所作之修改，要還原須呼叫getInst()之setSlices；元素之各鍵如下，type無效或num給了而無效者整筆略過而不影響其餘元素，全部無效時即為空清單(不保留原有之剖面)，opt.debug為true時逐一提示略過者，其餘鍵無效取預設。剖面為無限平面，以全部模型(含隱藏者)之範圍盒為界，座標與長度皆為模型座標
+ * @vue-prop {String} opt.slices[].type 輸入剖面種類字串，可選'x'(垂直X軸)、'y'(垂直Y軸)、'line'(通過兩點之斜剖面)，必填
+ * @vue-prop {String} [opt.slices[].id] 輸入識別字串，須為非空字串，未給、無效或與前面之元素重複時自動產生
+ * @vue-prop {String} [opt.slices[].name] 輸入名稱字串，顯示於剖面外框左上角，須為非空且至多60字之字串，未給或無效時依種類自動命名(例如'X1')
+ * @vue-prop {Boolean} [opt.slices[].visible=true] 輸入是否顯示布林值，false時不畫亦不切除模型
+ * @vue-prop {Number} [opt.slices[].num] 輸入等分之片數，須為1至100之整數或整數字串，給了即為等分剖面(於from與to之間均分，兩端不取)，未給即為單一剖面
+ * @vue-prop {Number} [opt.slices[].pos=null] 輸入單一x、y剖面之位置數字，null時取模型範圍之中點，並隨模型增刪更換而變
+ * @vue-prop {Array} [opt.slices[].a=null] 輸入單一斜剖面之起點座標陣列[x,y]，與b決定走向與通過之位置，null時取通過模型範圍中心、走向為+x之兩點
+ * @vue-prop {Array} [opt.slices[].b=null] 輸入單一斜剖面之終點座標陣列[x,y]，與a之水平距離須大於模型最大邊長之1e-6倍，否則兩點皆取預設
+ * @vue-prop {Number} [opt.slices[].z=null] 輸入斜剖面傾斜軸之高程數字，null時取模型範圍之高程中點，dip為90時不影響位置
+ * @vue-prop {Number} [opt.slices[].dip=90] 輸入斜剖面之傾角數字，單位度，須為1至179，由a看向b時朝右側向下傾斜
+ * @vue-prop {Number} [opt.slices[].azimuth=45] 輸入等分斜剖面之走向方位角數字，單位度，由+y起順時針
+ * @vue-prop {Number} [opt.slices[].from=null] 輸入等分之起始位置數字，斜剖面者為沿法向距模型範圍中心(高程取z)之距離，null時取模型邊界
+ * @vue-prop {Number} [opt.slices[].to=null] 輸入等分之結束位置數字，同from
+ * @vue-prop {String} [opt.slices[].clip='none'] 輸入單一剖面切除模型之側字串，可選'none'(不切除)、'positive'(切除法向所指側)、'negative'(切除相反側)，法向於x、y剖面為+x、+y，斜剖面為由a看向b時之右側
+ * @vue-prop {Number} [opt.slices[].opacity] 輸入切面之不透明度數字，須為0至1，不受模型顏色之透明度影響；本鍵與以下四鍵未給時一律隨opt.sliceStyle之現值
+ * @vue-prop {Number} [opt.slices[].frameWidth] 輸入外框寬度數字，單位px，須為0至20，0為不畫
+ * @vue-prop {String} [opt.slices[].frameColor] 輸入外框顏色字串，須為可解析之顏色，可含透明度
+ * @vue-prop {Number} [opt.slices[].lineWidth] 輸入切面與模型交線之寬度數字，單位px，須為0至20，0為不畫
+ * @vue-prop {String} [opt.slices[].lineColor] 輸入交線顏色字串，須為可解析之顏色，可含透明度
+ * @vue-prop {Object} [opt.sliceStyle] 輸入剖面之共用樣式物件，子鍵同opt.slices元素之opacity、frameWidth、frameColor、lineWidth、lineColor，預設為1、1、'rgba(255,255,255,0.45)'、1、'rgba(26,26,26,1)'，未給或無效之子鍵取預設，只影響未明確給過該鍵之剖面
  * @vue-prop {Number} [opt.menuYShift=0] 輸入選單區域頂部位移數字，單位px，正值向下移動，須為有限數或數字字串，未給或無效取預設0
  * @vue-prop {Boolean} [opt.useSetting=true] 輸入是否顯示設定選單布林值，預設true；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況
  * @vue-prop {String} [opt.menuSettingIcon] 輸入設定選單圖示SVG path字串，預設mdiCogOutline
@@ -308,7 +330,8 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Number} [opt.legendHeight] 輸入圖例區域固定高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
  * @vue-prop {Number} [opt.legendHeightMax] 輸入圖例區域最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
  * @vue-event {Error} error 初始化或模型載入失敗時發出；模型載入失敗者每檔發出一次，其餘模型照常顯示，並另帶itemIndex(該檔於opt.items之索引)與itemName(該檔之名稱)
- * @vue-event {Object} warn 發生不影響使用之狀況時發出，內容為{code,index,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫
+ * @vue-event {Object} warn 發生不影響使用之狀況時發出，內容為{code,index,sliceId,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫；以下三者index為模型索引，sliceId為剖面之id，同一剖面於同一模型之同一情形在消失前只發一次：'slice-open-mesh'為模型不封閉，該處只畫交線而不填滿，'slice-repeated-face'為模型有部分重複或缺少之面，切面可能缺塊或多填，'slice-fill-mismatch'為切面填滿失敗，該塊只畫交線
+ * @vue-event {Array} change-slices 以getInst()之addSlice、updateSlice、removeSlice、setSlices改動剖面且內容確有變更時發出，第一個引數為剖面陣列(同getSlices)，第二個引數為{done:true}；opt.slices之套用不發出
  */
 export default {
     directives: {
@@ -355,6 +378,7 @@ export default {
             nidRefresh: 0,
             optTemp: null,
             optSwitch: {}, //最近一次套用之opt.useSetting與opt.useLegend
+            optSlice: {}, //最近一次套用之opt.slices與opt.sliceStyle
             loadItems: null, //進行中之opt.items載入, 為{ items, ac }
             creating: null, //最近一次建立圖台之結束通知(Promise), 不會拒絕
 
@@ -411,14 +435,14 @@ export default {
         vo.dispose(true)
     },
     watch: {
-        'opt': {
+        'optNow': { //opt之任一層改變即為新物件
             handler(value) {
-                // console.log('watch opt handler', cloneDeep(value))
+                // console.log('watch optNow handler', cloneDeep(value))
 
                 let vo = this
 
                 //items於載入中再次變更, 即中止前一次, 不等更新輪到
-                if (vo.loadItems !== null && !isEqual(vo.toItems(get(vo, 'opt.items')), vo.loadItems.items)) {
+                if (vo.loadItems !== null && !isEqual(vo.toItems(get(vo, 'optNow.items')), vo.loadItems.items)) {
                     vo.abortLoadItems()
                 }
 
@@ -427,10 +451,15 @@ export default {
 
             },
             immediate: true,
-            deep: true,
         }
     },
     computed: {
+
+        //optNow, opt之現值之副本, 讀取拋錯之鍵視為未給; 元件內一律由此讀取opt
+        optNow: function() {
+            let vo = this
+            return copyOpt(vo.opt)
+        },
 
         widthInp: function() {
             //console.log('computed widthInp')
@@ -438,7 +467,7 @@ export default {
             let vo = this
 
             //w, 大於等於0之數, 無效取0
-            return normCompOpt('width', get(vo, 'opt.width', null))
+            return normCompOpt('width', get(vo, 'optNow.width', null))
         },
 
         heightInp: function() {
@@ -447,7 +476,7 @@ export default {
             let vo = this
 
             //h, 大於等於0之數, 無效取0
-            return normCompOpt('height', get(vo, 'opt.height', null))
+            return normCompOpt('height', get(vo, 'optNow.height', null))
         },
 
         menuYShiftInp: function() {
@@ -456,7 +485,7 @@ export default {
             let vo = this
 
             //y, 有限數, 無效取0
-            return normCompOpt('menuYShift', get(vo, 'opt.menuYShift', null))
+            return normCompOpt('menuYShift', get(vo, 'optNow.menuYShift', null))
         },
 
         useMenuItemHelperAxesInp: function() {
@@ -465,7 +494,7 @@ export default {
             let vo = this
 
             //b
-            let b = get(vo, 'opt.useMenuItemHelperAxes', null)
+            let b = get(vo, 'optNow.useMenuItemHelperAxes', null)
             if (!isbol(b)) {
                 b = true
             }
@@ -479,7 +508,7 @@ export default {
             let vo = this
 
             //b
-            let b = get(vo, 'opt.useMenuItemHelperGrid', null)
+            let b = get(vo, 'optNow.useMenuItemHelperGrid', null)
             if (!isbol(b)) {
                 b = true
             }
@@ -493,7 +522,7 @@ export default {
             let vo = this
 
             //b
-            let b = get(vo, 'opt.useMenuItemPerspective', null)
+            let b = get(vo, 'optNow.useMenuItemPerspective', null)
             if (!isbol(b)) {
                 b = true
             }
@@ -507,7 +536,7 @@ export default {
             let vo = this
 
             //b
-            let b = get(vo, 'opt.useMenuItemAxis', null)
+            let b = get(vo, 'optNow.useMenuItemAxis', null)
             if (!isbol(b)) {
                 b = true
             }
@@ -521,7 +550,7 @@ export default {
             let vo = this
 
             //b
-            let b = get(vo, 'opt.useMenuItemAutoRotate', null)
+            let b = get(vo, 'optNow.useMenuItemAutoRotate', null)
             if (!isbol(b)) {
                 b = true
             }
@@ -535,7 +564,7 @@ export default {
             let vo = this
 
             //b
-            let b = get(vo, 'opt.useMenuItemViewXY', null)
+            let b = get(vo, 'optNow.useMenuItemViewXY', null)
             if (!isbol(b)) {
                 b = true
             }
@@ -549,7 +578,7 @@ export default {
             let vo = this
 
             //b
-            let b = get(vo, 'opt.useMenuItemViewXZ', null)
+            let b = get(vo, 'optNow.useMenuItemViewXZ', null)
             if (!isbol(b)) {
                 b = true
             }
@@ -563,7 +592,7 @@ export default {
             let vo = this
 
             //b
-            let b = get(vo, 'opt.useMenuItemViewYZ', null)
+            let b = get(vo, 'optNow.useMenuItemViewYZ', null)
             if (!isbol(b)) {
                 b = true
             }
@@ -577,7 +606,7 @@ export default {
             let vo = this
 
             //b
-            let b = get(vo, 'opt.useMenuItemLegend', null)
+            let b = get(vo, 'optNow.useMenuItemLegend', null)
             if (!isbol(b)) {
                 b = true
             }
@@ -828,7 +857,7 @@ export default {
 
             //useSetting, useLegend為起始值與變更指令, 只在該鍵本身之值改變時寫入, 其他鍵改變時保留使用者手動切換之現況
             each(['useSetting', 'useLegend'], (k) => {
-                let v = get(vo, `opt.${k}`, null)
+                let v = get(vo, `optNow.${k}`, null)
                 if (haskey(vo.optSwitch, k) && isEqual(vo.optSwitch[k], v)) {
                     return
                 }
@@ -836,102 +865,102 @@ export default {
                 vo[k] = isbol(v) ? v : true
             })
 
-            let menuSettingIcon = get(vo, 'opt.menuSettingIcon', '')
+            let menuSettingIcon = get(vo, 'optNow.menuSettingIcon', '')
             if (!isestr(menuSettingIcon)) {
                 menuSettingIcon = mdiCogOutline
             }
 
-            let menuSettingTooltip = get(vo, 'opt.menuSettingTooltip', '')
+            let menuSettingTooltip = get(vo, 'optNow.menuSettingTooltip', '')
             if (!isestr(menuSettingTooltip)) {
                 menuSettingTooltip = 'Settings'
             }
 
-            let menuHelperAxesIcon = get(vo, 'opt.menuHelperAxesIcon', '')
+            let menuHelperAxesIcon = get(vo, 'optNow.menuHelperAxesIcon', '')
             if (!isestr(menuHelperAxesIcon)) {
                 menuHelperAxesIcon = mdiAxis
             }
 
-            let menuHelperAxesTooltip = get(vo, 'opt.menuHelperAxesTooltip', '')
+            let menuHelperAxesTooltip = get(vo, 'optNow.menuHelperAxesTooltip', '')
             if (!isestr(menuHelperAxesTooltip)) {
                 menuHelperAxesTooltip = 'Help axes'
             }
 
-            let menuHelperGridIcon = get(vo, 'opt.menuHelperGridIcon', '')
+            let menuHelperGridIcon = get(vo, 'optNow.menuHelperGridIcon', '')
             if (!isestr(menuHelperGridIcon)) {
                 menuHelperGridIcon = mdiGrid
             }
 
-            let menuHelperGridTooltip = get(vo, 'opt.menuHelperGridTooltip', '')
+            let menuHelperGridTooltip = get(vo, 'optNow.menuHelperGridTooltip', '')
             if (!isestr(menuHelperGridTooltip)) {
                 menuHelperGridTooltip = 'Help grid'
             }
 
-            let menuPerspectiveIcon = get(vo, 'opt.menuPerspectiveIcon', '')
+            let menuPerspectiveIcon = get(vo, 'optNow.menuPerspectiveIcon', '')
             if (!isestr(menuPerspectiveIcon)) {
                 menuPerspectiveIcon = mdiProjectorScreenOutline
             }
 
-            let menuPerspectiveTooltip = get(vo, 'opt.menuPerspectiveTooltip', '')
+            let menuPerspectiveTooltip = get(vo, 'optNow.menuPerspectiveTooltip', '')
             if (!isestr(menuPerspectiveTooltip)) {
                 menuPerspectiveTooltip = 'Perspective'
             }
 
-            let menuAxisIcon = get(vo, 'opt.menuAxisIcon', '')
+            let menuAxisIcon = get(vo, 'optNow.menuAxisIcon', '')
             if (!isestr(menuAxisIcon)) {
                 menuAxisIcon = mdiPackageVariantClosed
             }
 
-            let menuAxisTooltip = get(vo, 'opt.menuAxisTooltip', '')
+            let menuAxisTooltip = get(vo, 'optNow.menuAxisTooltip', '')
             if (!isestr(menuAxisTooltip)) {
                 menuAxisTooltip = 'Axis'
             }
 
-            let menuAutoRotateIcon = get(vo, 'opt.menuAutoRotateIcon', '')
+            let menuAutoRotateIcon = get(vo, 'optNow.menuAutoRotateIcon', '')
             if (!isestr(menuAutoRotateIcon)) {
                 menuAutoRotateIcon = mdiAxisZRotateCounterclockwise
             }
 
-            let menuAutoRotateTooltip = get(vo, 'opt.menuAutoRotateTooltip', '')
+            let menuAutoRotateTooltip = get(vo, 'optNow.menuAutoRotateTooltip', '')
             if (!isestr(menuAutoRotateTooltip)) {
                 menuAutoRotateTooltip = 'Auto rotate'
             }
 
-            let menuViewXYIcon = get(vo, 'opt.menuViewXYIcon', '')
+            let menuViewXYIcon = get(vo, 'optNow.menuViewXYIcon', '')
             if (!isestr(menuViewXYIcon)) {
                 menuViewXYIcon = pathXY
             }
 
-            let menuViewXYTooltip = get(vo, 'opt.menuViewXYTooltip', '')
+            let menuViewXYTooltip = get(vo, 'optNow.menuViewXYTooltip', '')
             if (!isestr(menuViewXYTooltip)) {
                 menuViewXYTooltip = 'XY plane'
             }
 
-            let menuViewXZIcon = get(vo, 'opt.menuViewXZIcon', '')
+            let menuViewXZIcon = get(vo, 'optNow.menuViewXZIcon', '')
             if (!isestr(menuViewXZIcon)) {
                 menuViewXZIcon = pathXZ
             }
 
-            let menuViewXZTooltip = get(vo, 'opt.menuViewXZTooltip', '')
+            let menuViewXZTooltip = get(vo, 'optNow.menuViewXZTooltip', '')
             if (!isestr(menuViewXZTooltip)) {
                 menuViewXZTooltip = 'XZ plane'
             }
 
-            let menuViewYZIcon = get(vo, 'opt.menuViewYZIcon', '')
+            let menuViewYZIcon = get(vo, 'optNow.menuViewYZIcon', '')
             if (!isestr(menuViewYZIcon)) {
                 menuViewYZIcon = pathYZ
             }
 
-            let menuViewYZTooltip = get(vo, 'opt.menuViewYZTooltip', '')
+            let menuViewYZTooltip = get(vo, 'optNow.menuViewYZTooltip', '')
             if (!isestr(menuViewYZTooltip)) {
                 menuViewYZTooltip = 'YZ plane'
             }
 
-            let menuLegendIcon = get(vo, 'opt.menuLegendIcon', '')
+            let menuLegendIcon = get(vo, 'optNow.menuLegendIcon', '')
             if (!isestr(menuLegendIcon)) {
                 menuLegendIcon = mdiListBoxOutline
             }
 
-            let menuLegendTooltip = get(vo, 'opt.menuLegendTooltip', '')
+            let menuLegendTooltip = get(vo, 'optNow.menuLegendTooltip', '')
             if (!isestr(menuLegendTooltip)) {
                 menuLegendTooltip = 'Legend'
             }
@@ -969,14 +998,14 @@ export default {
             let vo = this
 
             //legendBackgroundColor, 未給或無法解析者取預設
-            let legendBackgroundColor = normCompOpt('legendBackgroundColor', get(vo, 'opt.legendBackgroundColor', null))
+            let legendBackgroundColor = normCompOpt('legendBackgroundColor', get(vo, 'optNow.legendBackgroundColor', null))
 
             vo.useLegendBackgroundColor = oc.toRgbaString(legendBackgroundColor)
             // console.log('useLegendBackgroundColor', vo.useLegendBackgroundColor)
 
             //legendHeight, legendHeightMax, 大於0之數, 無效為null(不套用)
-            let legendHeight = normCompOpt('legendHeight', get(vo, 'opt.legendHeight', null))
-            let legendHeightMax = normCompOpt('legendHeightMax', get(vo, 'opt.legendHeightMax', null))
+            let legendHeight = normCompOpt('legendHeight', get(vo, 'optNow.legendHeight', null))
+            let legendHeightMax = normCompOpt('legendHeightMax', get(vo, 'optNow.legendHeightMax', null))
 
             let useLegendHeight = ''
             if (legendHeight !== null) {
@@ -1067,7 +1096,7 @@ export default {
                     do {
 
                         //optPlot3d
-                        optUsed = cloneDeep(vo.opt)
+                        optUsed = cloneDeep(vo.optNow)
                         let optPlot3d = cloneDeep(optUsed)
                         optPlot3d.domPanel = vo.$refs.panel
 
@@ -1093,6 +1122,10 @@ export default {
 
                     //save
                     vo.ev = ev
+                    vo.optSlice = { slices: optUsed.slices, sliceStyle: optUsed.sliceStyle }
+
+                    //首次下載期間所改之剖面, 於第一次繪製前套用
+                    vo.applySlices()
 
                 }
                 finally {
@@ -1117,6 +1150,9 @@ export default {
                     }
                     initHandled = true
                     // console.log('init')
+
+                    //圖台建立後至此所改之剖面, 須於init發出之前套用, 否則會還原其監聽者以方法所作之修改
+                    vo.applySlices()
 
                     //emit
                     vo.$emit('init')
@@ -1223,6 +1259,13 @@ export default {
                     // console.log('click-mesh', msg)
                     vo.$emit('click-mesh', msg)
                 })
+                ev.on('change-slices', (slices, msg) => {
+                    if (vo.disposed || nid !== vo.nidInit) {
+                        return
+                    }
+                    // console.log('change-slices', slices, msg)
+                    vo.$emit('change-slices', slices, msg)
+                })
 
                 //check
                 if (isfun(ev.getReady) && ev.getReady()) {
@@ -1263,6 +1306,25 @@ export default {
 
         },
 
+        //applyOptSlice, 套用opt.slices或opt.sliceStyle; 與最近一次所套用者比對, 內容相同者不動作, 使用者以方法所作之修改不被還原
+        applyOptSlice: function(key, name) {
+            let vo = this
+            let v = get(vo, `optNow.${key}`, null)
+            if (isEqual(v, get(vo, `optSlice.${key}`, null))) {
+                return
+            }
+            v = cloneDeep(v)
+            vo.optSlice = { ...vo.optSlice, [key]: v }
+            vo.ev[name](v)
+        },
+
+        //applySlices, 先樣式後剖面
+        applySlices: function() {
+            let vo = this
+            vo.applyOptSlice('sliceStyle', 'setSliceStyle')
+            vo.applyOptSlice('slices', 'setOptSlices')
+        },
+
         refreshCore: async function (nid) {
             let vo = this
 
@@ -1287,12 +1349,12 @@ export default {
 
                 //check optTemp
                 if (vo.optTemp === null) {
-                    vo.optTemp = cloneDeep(vo.opt)
+                    vo.optTemp = cloneDeep(vo.optNow)
                     return true
                 }
 
                 //ks, ksTemp
-                let ks = keys(vo.opt)
+                let ks = keys(vo.optNow)
                 let ksTemp = keys(vo.optTemp)
                 // console.log('ks', ks)
                 // console.log('ksTemp', ksTemp)
@@ -1302,7 +1364,7 @@ export default {
                 each(ks, (k) => {
 
                     //vNew, vOld
-                    let vNew = get(vo, `opt.${k}`, null)
+                    let vNew = get(vo, `optNow.${k}`, null)
                     let vOld = get(vo, `optTemp.${k}`, null)
 
                     //check
@@ -1334,6 +1396,9 @@ export default {
                 let kpSet = {
 
                     items: 'reloadItems',
+
+                    slices: 'applyOptSlice',
+                    sliceStyle: 'applyOptSlice',
 
                     width: 'resize',
                     height: 'resize',
@@ -1483,6 +1548,7 @@ export default {
                     beginBatchUpdate()
                 }
                 try {
+                    vo.applyOptSlice('sliceStyle', 'setSliceStyle')
                     for (let v of rs) {
                         let k = v.k
                         if (haskey(kpSet, k)) {
@@ -1500,6 +1566,9 @@ export default {
                             else if (cf === 'reloadItems') {
                                 needReloadItems = true
                                 itemsToReload = cloneDeep(vo.toItems(v.vNew))
+                            }
+                            else if (cf === 'applyOptSlice') {
+                                //剖面樣式已於迴圈前套用, 剖面於模型更換後套用, 不隨鍵之列舉順序
                             }
                             else {
                                 let fun = get(vo, cf)
@@ -1525,15 +1594,20 @@ export default {
                 }
 
                 //reloadItems, 批次只包同步套用設定之段落, 下載期間視角改變照常重繪
+                //剖面於換上新模型時一併套用, 使兩者同一次畫出; 載入中止者留待下一次更新, 屆時items必再次變更
                 if (needReloadItems) {
                     let setMeshs = get(vo, 'ev.setMeshs')
                     if (isfun(setMeshs)) {
                         let signal = vo.startLoadItems(itemsToReload)
-                        await setMeshs(itemsToReload, { signal })
+                        await setMeshs(itemsToReload, { signal, onMeshs: vo.applySlices })
                         if (!signal.aborted) {
                             vo.loadItems = null
+                            vo.applySlices() //載入由使用端之setMeshs取代者, 不會呼叫onMeshs
                         }
                     }
+                }
+                else {
+                    vo.applySlices()
                 }
 
                 //updateMenus
@@ -1630,7 +1704,7 @@ export default {
 
                     //save optTemp
                     if (success !== false && !vo.syncPending && nid === vo.nidRefresh && vo.ev !== null) {
-                        vo.optTemp = cloneDeep(vo.opt)
+                        vo.optTemp = cloneDeep(vo.optNow)
                     }
 
                 } while (vo.syncPending)

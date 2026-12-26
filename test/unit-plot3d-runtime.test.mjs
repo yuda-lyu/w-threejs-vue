@@ -15,6 +15,10 @@ let evKeys = ['_events', '_eventsCount', 'addMesh', 'addMeshs', 'beginBatchUpdat
     .concat(['setBackgroundColor', 'setCameraAzimuthAngle', 'setCameraFar', 'setCameraFov', 'setCameraNear', 'setCameraOrthographicRatio', 'setCameraPolarAngle', 'setCameraType', 'setCameraViewAngle', 'setHelperAxesLengthRatio', 'setHelperGridDensity', 'setHelperGridLengthRatio', 'setHelperGridPositionRatioZ', 'setLightAmbientColor', 'setLightDirectionColor', 'setLightDirectionIntensity', 'setLightDirectionPos', 'setLightPointColor', 'setLightPointDecay', 'setLightPointDistance', 'setLightPointIntensity', 'setLightPointPoss', 'setMeshColor', 'setMeshLabelText', 'setMeshLabelTextColor', 'setMeshLabelTextFontFamily', 'setMeshLabelTextFontSize', 'setMeshLabelVisible', 'setMeshVisible', 'setMeshs', 'setUseAutoRotate', 'setUseAxis', 'setUseHelperAxes', 'setUseHelperGrid', 'setUseLightAmbient', 'setUseLightDirection', 'setUseLightPoint'])
 
 
+//剖面所增之鍵: 前六者為對外方法, setOptSlices與setSliceStyle供元件套用opt.slices與opt.sliceStyle
+let evKeysSlice = ['addSlice', 'getSliceBounds', 'getSlices', 'removeSlice', 'setSlices', 'updateSlice', 'setOptSlices', 'setSliceStyle']
+
+
 //各鍵之非預設有效值, 其效果須可由場景、相機或控制器觀察到
 let alt = {
     backgroundColor: '#ff0000',
@@ -147,9 +151,9 @@ let sig = (p, key) => {
 
 describe('plot3d 執行期接線(Node替身)', function() {
 
-    it('ev物件之鍵集合與改前相同', async function() {
+    it('ev物件之鍵集合為既有之鍵加上剖面之鍵', async function() {
         let p = await createPlot()
-        assert.deepStrictEqual(Object.keys(p.ev).sort(), [...evKeys].sort())
+        assert.deepStrictEqual(Object.keys(p.ev).sort(), [...evKeys, ...evKeysSlice].sort())
         p.ev.dispose()
     })
 

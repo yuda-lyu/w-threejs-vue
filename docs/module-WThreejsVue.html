@@ -29,7 +29,7 @@
 <nav >
     
     
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#calcExtent">calcExtent</a></li><li><a href="global.html#calcFrame">calcFrame</a></li><li><a href="global.html#calcRange">calcRange</a></li><li><a href="global.html#calcSection">calcSection</a></li><li><a href="global.html#copyOpt">copyOpt</a></li><li><a href="global.html#createCutter">createCutter</a></li><li><a href="global.html#createSlices">createSlices</a></li><li><a href="global.html#explodeSlice">explodeSlice</a></li><li><a href="global.html#fillPolygons">fillPolygons</a></li><li><a href="global.html#fitOffset">fitOffset</a></li><li><a href="global.html#genSamples">genSamples</a></li><li><a href="global.html#getAxes">getAxes</a></li><li><a href="global.html#getPlace">getPlace</a></li><li><a href="global.html#getPlanes">getPlanes</a></li><li><a href="global.html#getTols">getTols</a></li><li><a href="global.html#isInside">isInside</a></li><li><a href="global.html#moveLine">moveLine</a></li><li><a href="global.html#nameSlices">nameSlices</a></li><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#normSlice">normSlice</a></li><li><a href="global.html#normSlices">normSlices</a></li><li><a href="global.html#orderSections">orderSections</a></li><li><a href="global.html#outSlice">outSlice</a></li><li><a href="global.html#patchSlice">patchSlice</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li></ul>
     
 </nav>
 
@@ -619,6 +619,132 @@
         <td>No</td>
         <td>輸入區塊標籤字型大小字串，須為非空字串，未給或無效取預設'0.8rem'</td>
     </tr><tr>
+        <td><code>opt.slices</code></td>
+        <td>Array</td>
+        <td><code>[]</code></td>
+        <td>No</td>
+        <td>輸入剖面陣列，預設[]，非陣列視為[]；為整份替換之指令，與上次套用之內容相同者(含每次重繪皆產生新物件之模板字面值)不動作，故不會還原以getInst()之方法所作之修改，要還原須呼叫getInst()之setSlices；元素之各鍵如下，type無效或num給了而無效者整筆略過而不影響其餘元素，全部無效時即為空清單(不保留原有之剖面)，opt.debug為true時逐一提示略過者，其餘鍵無效取預設。剖面為無限平面，以全部模型(含隱藏者)之範圍盒為界，座標與長度皆為模型座標</td>
+    </tr><tr>
+        <td><code>opt.slices[].type</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td><b>Yes</b></td>
+        <td>輸入剖面種類字串，可選'x'(垂直X軸)、'y'(垂直Y軸)、'line'(通過兩點之斜剖面)，必填</td>
+    </tr><tr>
+        <td><code>opt.slices[].id</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入識別字串，須為非空字串，未給、無效或與前面之元素重複時自動產生</td>
+    </tr><tr>
+        <td><code>opt.slices[].name</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入名稱字串，顯示於剖面外框左上角，須為非空且至多60字之字串，未給或無效時依種類自動命名(例如'X1')</td>
+    </tr><tr>
+        <td><code>opt.slices[].visible</code></td>
+        <td>Boolean</td>
+        <td><code>true</code></td>
+        <td>No</td>
+        <td>輸入是否顯示布林值，false時不畫亦不切除模型</td>
+    </tr><tr>
+        <td><code>opt.slices[].num</code></td>
+        <td>Number</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入等分之片數，須為1至100之整數或整數字串，給了即為等分剖面(於from與to之間均分，兩端不取)，未給即為單一剖面</td>
+    </tr><tr>
+        <td><code>opt.slices[].pos</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入單一x、y剖面之位置數字，null時取模型範圍之中點，並隨模型增刪更換而變</td>
+    </tr><tr>
+        <td><code>opt.slices[].a</code></td>
+        <td>Array</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入單一斜剖面之起點座標陣列[x,y]，與b決定走向與通過之位置，null時取通過模型範圍中心、走向為+x之兩點</td>
+    </tr><tr>
+        <td><code>opt.slices[].b</code></td>
+        <td>Array</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入單一斜剖面之終點座標陣列[x,y]，與a之水平距離須大於模型最大邊長之1e-6倍，否則兩點皆取預設</td>
+    </tr><tr>
+        <td><code>opt.slices[].z</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入斜剖面傾斜軸之高程數字，null時取模型範圍之高程中點，dip為90時不影響位置</td>
+    </tr><tr>
+        <td><code>opt.slices[].dip</code></td>
+        <td>Number</td>
+        <td><code>90</code></td>
+        <td>No</td>
+        <td>輸入斜剖面之傾角數字，單位度，須為1至179，由a看向b時朝右側向下傾斜</td>
+    </tr><tr>
+        <td><code>opt.slices[].azimuth</code></td>
+        <td>Number</td>
+        <td><code>45</code></td>
+        <td>No</td>
+        <td>輸入等分斜剖面之走向方位角數字，單位度，由+y起順時針</td>
+    </tr><tr>
+        <td><code>opt.slices[].from</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入等分之起始位置數字，斜剖面者為沿法向距模型範圍中心(高程取z)之距離，null時取模型邊界</td>
+    </tr><tr>
+        <td><code>opt.slices[].to</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入等分之結束位置數字，同from</td>
+    </tr><tr>
+        <td><code>opt.slices[].clip</code></td>
+        <td>String</td>
+        <td><code>'none'</code></td>
+        <td>No</td>
+        <td>輸入單一剖面切除模型之側字串，可選'none'(不切除)、'positive'(切除法向所指側)、'negative'(切除相反側)，法向於x、y剖面為+x、+y，斜剖面為由a看向b時之右側</td>
+    </tr><tr>
+        <td><code>opt.slices[].opacity</code></td>
+        <td>Number</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入切面之不透明度數字，須為0至1，不受模型顏色之透明度影響；本鍵與以下四鍵未給時一律隨opt.sliceStyle之現值</td>
+    </tr><tr>
+        <td><code>opt.slices[].frameWidth</code></td>
+        <td>Number</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入外框寬度數字，單位px，須為0至20，0為不畫</td>
+    </tr><tr>
+        <td><code>opt.slices[].frameColor</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入外框顏色字串，須為可解析之顏色，可含透明度</td>
+    </tr><tr>
+        <td><code>opt.slices[].lineWidth</code></td>
+        <td>Number</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入切面與模型交線之寬度數字，單位px，須為0至20，0為不畫</td>
+    </tr><tr>
+        <td><code>opt.slices[].lineColor</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入交線顏色字串，須為可解析之顏色，可含透明度</td>
+    </tr><tr>
+        <td><code>opt.sliceStyle</code></td>
+        <td>Object</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入剖面之共用樣式物件，子鍵同opt.slices元素之opacity、frameWidth、frameColor、lineWidth、lineColor，預設為1、1、'rgba(255,255,255,0.45)'、1、'rgba(26,26,26,1)'，未給或無效之子鍵取預設，只影響未明確給過該鍵之剖面</td>
+    </tr><tr>
         <td><code>opt.menuYShift</code></td>
         <td>Number</td>
         <td><code>0</code></td>
@@ -854,7 +980,11 @@
     </tr><tr>
         <td><code>warn</code></td>
         <td>Object</td>
-        <td>發生不影響使用之狀況時發出，內容為{code,index,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫</td>
+        <td>發生不影響使用之狀況時發出，內容為{code,index,sliceId,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫；以下三者index為模型索引，sliceId為剖面之id，同一剖面於同一模型之同一情形在消失前只發一次：'slice-open-mesh'為模型不封閉，該處只畫交線而不填滿，'slice-repeated-face'為模型有部分重複或缺少之面，切面可能缺塊或多填，'slice-fill-mismatch'為切面填滿失敗，該塊只畫交線</td>
+    </tr><tr>
+        <td><code>change-slices</code></td>
+        <td>Array</td>
+        <td>以getInst()之addSlice、updateSlice、removeSlice、setSlices改動剖面且內容確有變更時發出，第一個引數為剖面陣列(同getSlices)，第二個引數為{done:true}；opt.slices之套用不發出</td>
     </tr></tbody>
 </table>
 
@@ -1433,6 +1563,132 @@
         <td>No</td>
         <td>輸入區塊標籤字型大小字串，須為非空字串，未給或無效取預設'0.8rem'</td>
     </tr><tr>
+        <td><code>opt.slices</code></td>
+        <td>Array</td>
+        <td><code>[]</code></td>
+        <td>No</td>
+        <td>輸入剖面陣列，預設[]，非陣列視為[]；為整份替換之指令，與上次套用之內容相同者(含每次重繪皆產生新物件之模板字面值)不動作，故不會還原以getInst()之方法所作之修改，要還原須呼叫getInst()之setSlices；元素之各鍵如下，type無效或num給了而無效者整筆略過而不影響其餘元素，全部無效時即為空清單(不保留原有之剖面)，opt.debug為true時逐一提示略過者，其餘鍵無效取預設。剖面為無限平面，以全部模型(含隱藏者)之範圍盒為界，座標與長度皆為模型座標</td>
+    </tr><tr>
+        <td><code>opt.slices[].type</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td><b>Yes</b></td>
+        <td>輸入剖面種類字串，可選'x'(垂直X軸)、'y'(垂直Y軸)、'line'(通過兩點之斜剖面)，必填</td>
+    </tr><tr>
+        <td><code>opt.slices[].id</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入識別字串，須為非空字串，未給、無效或與前面之元素重複時自動產生</td>
+    </tr><tr>
+        <td><code>opt.slices[].name</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入名稱字串，顯示於剖面外框左上角，須為非空且至多60字之字串，未給或無效時依種類自動命名(例如'X1')</td>
+    </tr><tr>
+        <td><code>opt.slices[].visible</code></td>
+        <td>Boolean</td>
+        <td><code>true</code></td>
+        <td>No</td>
+        <td>輸入是否顯示布林值，false時不畫亦不切除模型</td>
+    </tr><tr>
+        <td><code>opt.slices[].num</code></td>
+        <td>Number</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入等分之片數，須為1至100之整數或整數字串，給了即為等分剖面(於from與to之間均分，兩端不取)，未給即為單一剖面</td>
+    </tr><tr>
+        <td><code>opt.slices[].pos</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入單一x、y剖面之位置數字，null時取模型範圍之中點，並隨模型增刪更換而變</td>
+    </tr><tr>
+        <td><code>opt.slices[].a</code></td>
+        <td>Array</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入單一斜剖面之起點座標陣列[x,y]，與b決定走向與通過之位置，null時取通過模型範圍中心、走向為+x之兩點</td>
+    </tr><tr>
+        <td><code>opt.slices[].b</code></td>
+        <td>Array</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入單一斜剖面之終點座標陣列[x,y]，與a之水平距離須大於模型最大邊長之1e-6倍，否則兩點皆取預設</td>
+    </tr><tr>
+        <td><code>opt.slices[].z</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入斜剖面傾斜軸之高程數字，null時取模型範圍之高程中點，dip為90時不影響位置</td>
+    </tr><tr>
+        <td><code>opt.slices[].dip</code></td>
+        <td>Number</td>
+        <td><code>90</code></td>
+        <td>No</td>
+        <td>輸入斜剖面之傾角數字，單位度，須為1至179，由a看向b時朝右側向下傾斜</td>
+    </tr><tr>
+        <td><code>opt.slices[].azimuth</code></td>
+        <td>Number</td>
+        <td><code>45</code></td>
+        <td>No</td>
+        <td>輸入等分斜剖面之走向方位角數字，單位度，由+y起順時針</td>
+    </tr><tr>
+        <td><code>opt.slices[].from</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入等分之起始位置數字，斜剖面者為沿法向距模型範圍中心(高程取z)之距離，null時取模型邊界</td>
+    </tr><tr>
+        <td><code>opt.slices[].to</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入等分之結束位置數字，同from</td>
+    </tr><tr>
+        <td><code>opt.slices[].clip</code></td>
+        <td>String</td>
+        <td><code>'none'</code></td>
+        <td>No</td>
+        <td>輸入單一剖面切除模型之側字串，可選'none'(不切除)、'positive'(切除法向所指側)、'negative'(切除相反側)，法向於x、y剖面為+x、+y，斜剖面為由a看向b時之右側</td>
+    </tr><tr>
+        <td><code>opt.slices[].opacity</code></td>
+        <td>Number</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入切面之不透明度數字，須為0至1，不受模型顏色之透明度影響；本鍵與以下四鍵未給時一律隨opt.sliceStyle之現值</td>
+    </tr><tr>
+        <td><code>opt.slices[].frameWidth</code></td>
+        <td>Number</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入外框寬度數字，單位px，須為0至20，0為不畫</td>
+    </tr><tr>
+        <td><code>opt.slices[].frameColor</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入外框顏色字串，須為可解析之顏色，可含透明度</td>
+    </tr><tr>
+        <td><code>opt.slices[].lineWidth</code></td>
+        <td>Number</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入切面與模型交線之寬度數字，單位px，須為0至20，0為不畫</td>
+    </tr><tr>
+        <td><code>opt.slices[].lineColor</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入交線顏色字串，須為可解析之顏色，可含透明度</td>
+    </tr><tr>
+        <td><code>opt.sliceStyle</code></td>
+        <td>Object</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入剖面之共用樣式物件，子鍵同opt.slices元素之opacity、frameWidth、frameColor、lineWidth、lineColor，預設為1、1、'rgba(255,255,255,0.45)'、1、'rgba(26,26,26,1)'，未給或無效之子鍵取預設，只影響未明確給過該鍵之剖面</td>
+    </tr><tr>
         <td><code>opt.menuYShift</code></td>
         <td>Number</td>
         <td><code>0</code></td>
@@ -1668,7 +1924,11 @@
     </tr><tr>
         <td><code>warn</code></td>
         <td>Object</td>
-        <td>發生不影響使用之狀況時發出，內容為{code,index,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫</td>
+        <td>發生不影響使用之狀況時發出，內容為{code,index,sliceId,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫；以下三者index為模型索引，sliceId為剖面之id，同一剖面於同一模型之同一情形在消失前只發一次：'slice-open-mesh'為模型不封閉，該處只畫交線而不填滿，'slice-repeated-face'為模型有部分重複或缺少之面，切面可能缺塊或多填，'slice-fill-mismatch'為切面填滿失敗，該塊只畫交線</td>
+    </tr><tr>
+        <td><code>change-slices</code></td>
+        <td>Array</td>
+        <td>以getInst()之addSlice、updateSlice、removeSlice、setSlices改動剖面且內容確有變更時發出，第一個引數為剖面陣列(同getSlices)，第二個引數為{done:true}；opt.slices之套用不發出</td>
     </tr></tbody>
 </table>
 
@@ -1777,7 +2037,7 @@
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Sat Dec 26 2026 17:49:08 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Sun Dec 27 2026 01:36:14 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

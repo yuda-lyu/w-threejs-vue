@@ -22,6 +22,7 @@ import delay from 'wsemi/src/delay.mjs'
 import pmMap from 'wsemi/src/pmMap.mjs'
 import domRemove from 'wsemi/src/domRemove.mjs'
 import getFileNameExt from 'wsemi/src/getFileNameExt.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import * as THREE from 'three'
 // import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
@@ -37,6 +38,7 @@ import { createGroup, disposeGroup } from './atGroup.mjs'
 import { createLine, disposeLines } from './atLine.mjs'
 import { createLabel, createLabels, disposeLabels } from './atLabel.mjs'
 import { calcTransform, resetTransform } from './atTransform.mjs'
+import createSlices from './atSlices.mjs'
 import getCsrdFromMeshs, { isEmptyMesh } from './getCsrdFromMeshs.mjs'
 import { keysPlot3dAxis, normPlot3dOpt, normMeshColor, readPlot3dOpts } from './plot3dOpts.mjs'
 
@@ -125,7 +127,8 @@ async function plot3d(items, opt = {}) {
     let rendererHeight = rwh.h
 
     //設定值: 依設定表(plot3dOpts)讀取全部鍵, 各set*函數以同一份表正規化新值
-    let opts = readPlot3dOpts(opt)
+    let rd = getOptReader('w-threejs-vue plot3d', opt)
+    let opts = readPlot3dOpts(opt, rd)
     let {
         backgroundColor, useHelperAxes, helperAxesLengthRatio, useHelperGrid, helperGridLengthRatio, helperGridDensity, helperGridPositionRatioZ,
         useLightAmbient, lightAmbientColor, useLightPoint, lightPointPoss, lightPointColor, lightPointIntensity, lightPointDistance, lightPointDecay,
@@ -172,18 +175,25 @@ async function plot3d(items, opt = {}) {
         ev.emit('config-change', { key, value })
     }
 
-    //notify, 發送warn與逐檔之error; init發出前之使用端尚無從監聽, 故暫存至init發出後依序補發, 銷毀時丟棄
+    //notify, 發送warn與逐檔之error; init發出前之使用端尚無從監聽, 故暫存至init發出後依序補發, 銷毀時丟棄; genMsg於送出當下才呼叫, 回傳null者不送
+    let inited = false //init是否已發出, 其監聽者執行期間即為真
     let notices = []
-    let notify = (name, msg) => {
-        if (ready) {
+    let send = (name, genMsg) => {
+        let msg = genMsg()
+        if (msg !== null) {
             ev.emit(name, msg)
+        }
+    }
+    let notify = (name, genMsg) => {
+        if (inited) {
+            send(name, genMsg)
             return
         }
-        notices.push([name, msg])
+        notices.push([name, genMsg])
     }
     let flushNotices = () => {
         while (notices.length > 0) {
-            ev.emit(...notices.shift())
+            send(...notices.shift())
         }
     }
 
@@ -196,13 +206,18 @@ async function plot3d(items, opt = {}) {
             return
         }
         renderPending = false
+        let msgs = []
         try {
+            msgs = slices.prepare()
             renderer.render(scene, camera)
             rendererLabels.render(scene, camera)
         }
         catch (err) {
             console.log(err)
         }
+        each(msgs, (genMsg) => { //監聽者可能再改動剖面, 故於畫完後才發送
+            notify('warn', genMsg)
+        })
     }
     let render = () => {
         renderPending = true
@@ -566,6 +581,7 @@ async function plot3d(items, opt = {}) {
     //renderer
     let renderer = new THREE.WebGLRenderer({
         antialias: true,
+        stencil: true, //切面重疊處只畫一次
     })
     renderer.setSize(rendererWidth, rendererHeight)
     // renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -576,7 +592,7 @@ async function plot3d(items, opt = {}) {
 
     //WebGL內容遺失與復原: 資源由three重建(其監聽先掛, 故先執行), 復原後畫布為空白, 須重畫
     let onContextLost = () => {
-        notify('warn', { code: 'context-lost' })
+        notify('warn', () => ({ code: 'context-lost' }))
     }
     let onContextRestored = () => {
         render()
@@ -1518,6 +1534,30 @@ async function plot3d(items, opt = {}) {
         return meshs.some((mesh) => !isEmptyMesh(mesh))
     }
 
+    //slices, 剖面
+    let slices = createSlices({
+        scene,
+        getRenderer: () => renderer,
+        getMeshs: () => meshs,
+        getCsr: () => csr,
+        getLabelStyle: () => {
+            return { textColor: labelTextColor, textFontSize: labelTextFontSize, textFontFamily: labelTextFontFamily }
+        },
+        render,
+        onChange: (vs) => {
+            if (inited) {
+                ev.emit('change-slices', vs, { done: true })
+            }
+        },
+        warn: rd.warn,
+        sliceStyle: opts.sliceStyle,
+    })
+    slices.setOptSlices(opts.slices)
+
+    let setSliceStyle = (v) => {
+        slices.setSliceStyle(normPlot3dOpt('sliceStyle', v, rd.warn))
+    }
+
     //loads, 進行中之載入, 銷毀時全部中止
     let loads = new Set()
 
@@ -1651,21 +1691,26 @@ async function plot3d(items, opt = {}) {
         let msgs = []
         each(rs, (r, i) => {
             if (!isObject3D(r.mesh)) {
-                msgs.push({ seq: r.seq, name: 'error', msg: genItemError(r.err, i, get(vs, [i, 'name'], '')) })
+                let err = genItemError(r.err, i, get(vs, [i, 'name'], ''))
+                msgs.push({ seq: r.seq, name: 'error', genMsg: () => err })
                 return
             }
-            let index = size(meshs)
             meshs.push(r.mesh)
+            slices.addMesh(r.mesh)
             group.add(r.mesh)
             each(r.warns, ({ code, count }) => {
-                msgs.push({ seq: r.seq, name: 'warn', msg: { code, index, count } })
+                let genMsg = () => { //送出前模型已被移除者不送
+                    let index = meshs.indexOf(r.mesh)
+                    return index < 0 ? null : { code, index, count }
+                }
+                msgs.push({ seq: r.seq, name: 'warn', genMsg })
             })
         })
         return sortBy(msgs, 'seq')
     }
     let sendMsgs = (msgs) => {
-        each(msgs, ({ name, msg }) => {
-            notify(name, msg)
+        each(msgs, ({ name, genMsg }) => {
+            notify(name, genMsg)
         })
     }
 
@@ -1725,7 +1770,7 @@ async function plot3d(items, opt = {}) {
         }
     }
 
-    //setMeshs, 以vs取代全部模型; 再次呼叫, 或opt.signal中止時, 前一次尚未完成之載入即中止, 其結果不採用
+    //setMeshs, 以vs取代全部模型; 再次呼叫, 或opt.signal中止時, 前一次尚未完成之載入即中止, 其結果不採用; opt.onMeshs為換上新模型之後、重算與重繪之前呼叫之函數
     let loadSet = null
     let setMeshs = async (vs, opt = {}) => {
         try {
@@ -1746,6 +1791,10 @@ async function plot3d(items, opt = {}) {
             disposeMeshLabels()
 
             let msgs = pushMeshs(rs, vs)
+            let onMeshs = get(opt, 'onMeshs')
+            if (isfun(onMeshs)) {
+                onMeshs()
+            }
             fitMeshs()
             emitMeshChange()
             sendMsgs(msgs)
@@ -1800,7 +1849,7 @@ async function plot3d(items, opt = {}) {
     let setMeshVisible = (ind, visible) => {
         setMeshVisibleCore(ind, visible)
         setMeshLabelVisibleCore(ind, visible)
-        render()
+        slices.touch()
         emitMeshChange()
     }
 
@@ -1844,7 +1893,7 @@ async function plot3d(items, opt = {}) {
         catch (err) {
             console.log(err)
         }
-        render()
+        slices.touch()
         emitMeshChange()
     }
 
@@ -1965,7 +2014,7 @@ async function plot3d(items, opt = {}) {
         if (size(meshs) === 0) {
             disposeMeshLabels()
             disposeAxis()
-            render()
+            slices.refit()
             return
         }
 
@@ -1974,6 +2023,9 @@ async function plot3d(items, opt = {}) {
 
         //須有csr各mesh才能translate與scale
         calcTransform(csr, meshs)
+
+        //剖面範圍與切割座標隨模型而變
+        slices.refit()
 
         //須mesh已translate與scale才能取得center並給予label座標
         createMeshLabels()
@@ -2080,7 +2132,7 @@ async function plot3d(items, opt = {}) {
         group = createGroup(scene)
         disposeMeshLabels()
         disposeAxis()
-        render()
+        slices.refit()
         emitMeshChange()
     }
 
@@ -2128,6 +2180,7 @@ async function plot3d(items, opt = {}) {
             }
             ready = true
             emitMeshChange()
+            inited = true
             ev.emit('init')
             flushNotices()
             return ev
@@ -2216,6 +2269,9 @@ async function plot3d(items, opt = {}) {
 
         //disposeContextEvents, 須先於renderer之釋放(釋放時會使WebGL內容遺失)
         disposeContextEvents()
+
+        //slices
+        slices.dispose()
 
         //disposeGroup
         disposeGroup(scene, group)
@@ -2323,8 +2379,8 @@ async function plot3d(items, opt = {}) {
             iniCameraViewAngle()
         }
 
-        //render
-        render()
+        //render, 剖面須換為新之正規化座標
+        slices.touch()
 
     }
 
@@ -2406,6 +2462,9 @@ async function plot3d(items, opt = {}) {
             let m = get(meshs, i)
             if (m && m.visible === false) {
                 continue //隱藏區塊略過
+            }
+            if (slices.isClipped(v.point)) {
+                continue //被剖面切除而未畫出者略過, Raycaster不理會裁切平面
             }
             it = v
             ind = i
@@ -2510,6 +2569,15 @@ async function plot3d(items, opt = {}) {
     ev.setMeshLabelTextFontSize = setMeshLabelTextFontSize
     ev.setMeshLabelTextFontFamily = setMeshLabelTextFontFamily
     ev.cleanMeshs = cleanMeshs
+
+    ev.getSlices = slices.getSlices
+    ev.setSlices = slices.setSlices
+    ev.addSlice = slices.addSlice
+    ev.updateSlice = slices.updateSlice
+    ev.removeSlice = slices.removeSlice
+    ev.getSliceBounds = slices.getSliceBounds
+    ev.setOptSlices = slices.setOptSlices //供元件套用opt.slices, 不發change-slices
+    ev.setSliceStyle = setSliceStyle
 
     //座標軸各鍵之set*函數: 依設定表正規化後寫入opts, 再重建座標軸
     each(keysPlot3dAxis, (key) => {

@@ -16,6 +16,8 @@ export class WebGLRenderer {
         this.scene = null
         this.camera = null
         this.nRender = 0
+        this.nClearStencil = 0
+        this.localClippingEnabled = false
         this.disposed = false
         globalThis.__plot3dFakes.webgl.push(this)
     }
@@ -32,6 +34,10 @@ export class WebGLRenderer {
         if (globalThis.__plot3dFakes.onRender) {
             globalThis.__plot3dFakes.onRender(this, scene, camera)
         }
+    }
+
+    clearStencil() {
+        this.nClearStencil++
     }
 
     dispose() {
