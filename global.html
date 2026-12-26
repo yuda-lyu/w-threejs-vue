@@ -29,7 +29,7 @@
 <nav >
     
     
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li></ul>
     
 </nav>
 
@@ -130,7 +130,7 @@
 
     
 
-    <h4 class="name" id="normCompOpt"><span class="type-signature"></span>normCompOpt<span class="signature">(key, v)</span><span class="type-signature"> &rarr; {Number|null}</span></h4>
+    <h4 class="name" id="normCompOpt"><span class="type-signature"></span>normCompOpt<span class="signature">(key, v)</span><span class="type-signature"> &rarr; {Number|String|null}</span></h4>
 
     
 
@@ -140,13 +140,13 @@
 <dl class="details">
     
     <dt class="tag-description">Description:</dt>
-    <dd class="tag-description"><ul class="dummy"><li><p>依設定表正規化元件層之單一數值設定</p></li></ul></dd>
+    <dd class="tag-description"><ul class="dummy"><li><p>依設定表正規化元件層之單一設定</p></li></ul></dd>
     
 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line188">line 188</a>
+        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line207">line 207</a>
     </li></ul></dd>
     
 
@@ -235,7 +235,7 @@
 
             
 
-            <td class="description last"><p>輸入設定鍵名字串, 須為width、height、menuYShift、legendHeight、legendHeightMax之一</p></td>
+            <td class="description last"><p>輸入設定鍵名字串, 須為width、height、menuYShift、legendHeight、legendHeightMax、legendBackgroundColor之一</p></td>
         </tr>
 
     
@@ -285,7 +285,7 @@
 
         
 <div class="param-desc">
-    <p>回傳正規化後之數字, 或預設值</p>
+    <p>回傳正規化後之值, 或預設值</p>
 </div>
 
 
@@ -299,7 +299,171 @@
 <span class="param-type">Number</span>
 |
 
+<span class="param-type">String</span>
+|
+
 <span class="param-type">null</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id="normMeshColor"><span class="type-signature"></span>normMeshColor<span class="signature">(v)</span><span class="type-signature"> &rarr; {String|Object}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>正規化模型顏色(items[].color)</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line216">line 216</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>v</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入顏色, 未給或無法解析者回傳預設顏色'#fff'</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳可解析之顏色</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">String</span>
+|
+
+<span class="param-type">Object</span>
 
 
 
@@ -331,7 +495,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line178">line 178</a>
+        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line197">line 197</a>
     </li></ul></dd>
     
 
@@ -513,7 +677,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line197">line 197</a>
+        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line225">line 225</a>
     </li></ul></dd>
     
 
@@ -670,7 +834,7 @@
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 24 2026 00:05:44 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Sat Dec 26 2026 17:49:08 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

@@ -29,7 +29,7 @@
 <nav >
     
     
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li></ul>
     
 </nav>
 
@@ -95,13 +95,13 @@
         <td>Array</td>
         <td><code>[]</code></td>
         <td>No</td>
-        <td>輸入3D場景中要渲染的物件資料陣列，預設[]</td>
+        <td>輸入3D場景中要渲染的物件資料陣列，預設[]；元素之color未給或無法解析時取'#fff'；載入失敗之元素略過，其餘照常顯示，setMeshColor等方法所用之模型索引依已載入者之順序</td>
     </tr><tr>
         <td><code>opt.backgroundColor</code></td>
         <td>String</td>
         <td><code>'#222'</code></td>
         <td>No</td>
-        <td>輸入場景背景色字串，須為非空字串，未給或無效取預設'#222'</td>
+        <td>輸入場景背景色字串，須為可解析之顏色，未給或無效取預設'#222'</td>
     </tr><tr>
         <td><code>opt.useAutoRotate</code></td>
         <td>Boolean</td>
@@ -161,7 +161,7 @@
         <td>String</td>
         <td><code>'#999'</code></td>
         <td>No</td>
-        <td>輸入環境光顏色字串，須為非空字串，未給或無效取預設'#999'</td>
+        <td>輸入環境光顏色字串，須為可解析之顏色，未給或無效取預設'#999'</td>
     </tr><tr>
         <td><code>opt.useLightPoint</code></td>
         <td>Boolean</td>
@@ -179,7 +179,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入點光源顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入點光源顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.lightPointIntensity</code></td>
         <td>Number</td>
@@ -209,7 +209,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入平行光顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入平行光顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.lightDirectionIntensity</code></td>
         <td>Number</td>
@@ -263,7 +263,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入X軸線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXLineWidth</code></td>
         <td>Number</td>
@@ -275,7 +275,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入X軸刻度線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXTickLineWidth</code></td>
         <td>Number</td>
@@ -329,7 +329,7 @@
         <td>String</td>
         <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入X軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
+        <td>輸入X軸網格線顏色字串，須為可解析之顏色，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisXGridLineWidth</code></td>
         <td>Number</td>
@@ -371,7 +371,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入Y軸線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYLineWidth</code></td>
         <td>Number</td>
@@ -383,7 +383,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入Y軸刻度線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYTickLineWidth</code></td>
         <td>Number</td>
@@ -437,7 +437,7 @@
         <td>String</td>
         <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入Y軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
+        <td>輸入Y軸網格線顏色字串，須為可解析之顏色，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisYGridLineWidth</code></td>
         <td>Number</td>
@@ -479,7 +479,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入Z軸線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZLineWidth</code></td>
         <td>Number</td>
@@ -491,7 +491,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入Z軸刻度線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZTickLineWidth</code></td>
         <td>Number</td>
@@ -545,7 +545,7 @@
         <td>String</td>
         <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入Z軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
+        <td>輸入Z軸網格線顏色字串，須為可解析之顏色，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisZGridLineWidth</code></td>
         <td>Number</td>
@@ -629,7 +629,7 @@
         <td>Boolean</td>
         <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否顯示設定選單布林值，預設true</td>
+        <td>輸入是否顯示設定選單布林值，預設true；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況</td>
     </tr><tr>
         <td><code>opt.menuSettingIcon</code></td>
         <td>String</td>
@@ -791,7 +791,7 @@
         <td>Boolean</td>
         <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否顯示圖例布林值，預設true</td>
+        <td>輸入是否顯示圖例布林值，預設true；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況</td>
     </tr><tr>
         <td><code>opt.useMenuItemLegend</code></td>
         <td>Boolean</td>
@@ -815,7 +815,7 @@
         <td>String</td>
         <td><code>'rgba(90,90,90,0.5)'</code></td>
         <td>No</td>
-        <td>輸入圖例區域背景色字串，預設'rgba(90,90,90,0.5)'</td>
+        <td>輸入圖例區域背景色字串，須為可解析之顏色，未給或無效取預設'rgba(90,90,90,0.5)'</td>
     </tr><tr>
         <td><code>opt.legendHeight</code></td>
         <td>Number</td>
@@ -837,6 +837,26 @@
 
 
 
+
+<h3 class="subsection-title" style="margin-top: 1em" data-jsdoc-vuejs="section-event">Events</h3>
+<table data-jsdoc-vuejs="table-event">
+    <thead>
+    <tr>
+        <th>Name</th>
+        <th>Payload Type</th>
+        <th>Description</th>
+    </tr>
+    </thead>
+    <tbody><tr>
+        <td><code>error</code></td>
+        <td>Error</td>
+        <td>初始化或模型載入失敗時發出；模型載入失敗者每檔發出一次，其餘模型照常顯示，並另帶itemIndex(該檔於opt.items之索引)與itemName(該檔之名稱)</td>
+    </tr><tr>
+        <td><code>warn</code></td>
+        <td>Object</td>
+        <td>發生不影響使用之狀況時發出，內容為{code,index,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫</td>
+    </tr></tbody>
+</table>
 
 
 <div class="container-overview"><div><p> 
@@ -889,13 +909,13 @@
         <td>Array</td>
         <td><code>[]</code></td>
         <td>No</td>
-        <td>輸入3D場景中要渲染的物件資料陣列，預設[]</td>
+        <td>輸入3D場景中要渲染的物件資料陣列，預設[]；元素之color未給或無法解析時取'#fff'；載入失敗之元素略過，其餘照常顯示，setMeshColor等方法所用之模型索引依已載入者之順序</td>
     </tr><tr>
         <td><code>opt.backgroundColor</code></td>
         <td>String</td>
         <td><code>'#222'</code></td>
         <td>No</td>
-        <td>輸入場景背景色字串，須為非空字串，未給或無效取預設'#222'</td>
+        <td>輸入場景背景色字串，須為可解析之顏色，未給或無效取預設'#222'</td>
     </tr><tr>
         <td><code>opt.useAutoRotate</code></td>
         <td>Boolean</td>
@@ -955,7 +975,7 @@
         <td>String</td>
         <td><code>'#999'</code></td>
         <td>No</td>
-        <td>輸入環境光顏色字串，須為非空字串，未給或無效取預設'#999'</td>
+        <td>輸入環境光顏色字串，須為可解析之顏色，未給或無效取預設'#999'</td>
     </tr><tr>
         <td><code>opt.useLightPoint</code></td>
         <td>Boolean</td>
@@ -973,7 +993,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入點光源顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入點光源顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.lightPointIntensity</code></td>
         <td>Number</td>
@@ -1003,7 +1023,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入平行光顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入平行光顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.lightDirectionIntensity</code></td>
         <td>Number</td>
@@ -1057,7 +1077,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入X軸線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXLineWidth</code></td>
         <td>Number</td>
@@ -1069,7 +1089,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入X軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入X軸刻度線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisXTickLineWidth</code></td>
         <td>Number</td>
@@ -1123,7 +1143,7 @@
         <td>String</td>
         <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入X軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
+        <td>輸入X軸網格線顏色字串，須為可解析之顏色，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisXGridLineWidth</code></td>
         <td>Number</td>
@@ -1165,7 +1185,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入Y軸線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYLineWidth</code></td>
         <td>Number</td>
@@ -1177,7 +1197,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Y軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入Y軸刻度線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisYTickLineWidth</code></td>
         <td>Number</td>
@@ -1231,7 +1251,7 @@
         <td>String</td>
         <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入Y軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
+        <td>輸入Y軸網格線顏色字串，須為可解析之顏色，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisYGridLineWidth</code></td>
         <td>Number</td>
@@ -1273,7 +1293,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入Z軸線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZLineWidth</code></td>
         <td>Number</td>
@@ -1285,7 +1305,7 @@
         <td>String</td>
         <td><code>'#fff'</code></td>
         <td>No</td>
-        <td>輸入Z軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'</td>
+        <td>輸入Z軸刻度線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'</td>
     </tr><tr>
         <td><code>opt.axisZTickLineWidth</code></td>
         <td>Number</td>
@@ -1339,7 +1359,7 @@
         <td>String</td>
         <td><code>'transparent'</code></td>
         <td>No</td>
-        <td>輸入Z軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'</td>
+        <td>輸入Z軸網格線顏色字串，須為可解析之顏色，未給或無效取預設'transparent'</td>
     </tr><tr>
         <td><code>opt.axisZGridLineWidth</code></td>
         <td>Number</td>
@@ -1423,7 +1443,7 @@
         <td>Boolean</td>
         <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否顯示設定選單布林值，預設true</td>
+        <td>輸入是否顯示設定選單布林值，預設true；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況</td>
     </tr><tr>
         <td><code>opt.menuSettingIcon</code></td>
         <td>String</td>
@@ -1585,7 +1605,7 @@
         <td>Boolean</td>
         <td><code>true</code></td>
         <td>No</td>
-        <td>輸入是否顯示圖例布林值，預設true</td>
+        <td>輸入是否顯示圖例布林值，預設true；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況</td>
     </tr><tr>
         <td><code>opt.useMenuItemLegend</code></td>
         <td>Boolean</td>
@@ -1609,7 +1629,7 @@
         <td>String</td>
         <td><code>'rgba(90,90,90,0.5)'</code></td>
         <td>No</td>
-        <td>輸入圖例區域背景色字串，預設'rgba(90,90,90,0.5)'</td>
+        <td>輸入圖例區域背景色字串，須為可解析之顏色，未給或無效取預設'rgba(90,90,90,0.5)'</td>
     </tr><tr>
         <td><code>opt.legendHeight</code></td>
         <td>Number</td>
@@ -1631,6 +1651,26 @@
 
 
 
+
+<h3 class="subsection-title" style="margin-top: 1em" data-jsdoc-vuejs="section-event">Events</h3>
+<table data-jsdoc-vuejs="table-event">
+    <thead>
+    <tr>
+        <th>Name</th>
+        <th>Payload Type</th>
+        <th>Description</th>
+    </tr>
+    </thead>
+    <tbody><tr>
+        <td><code>error</code></td>
+        <td>Error</td>
+        <td>初始化或模型載入失敗時發出；模型載入失敗者每檔發出一次，其餘模型照常顯示，並另帶itemIndex(該檔於opt.items之索引)與itemName(該檔之名稱)</td>
+    </tr><tr>
+        <td><code>warn</code></td>
+        <td>Object</td>
+        <td>發生不影響使用之狀況時發出，內容為{code,index,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫</td>
+    </tr></tbody>
+</table>
 
 
 <div class="container-overview"><div><p> 
@@ -1737,7 +1777,7 @@
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 24 2026 00:05:44 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Sat Dec 26 2026 17:49:08 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>
