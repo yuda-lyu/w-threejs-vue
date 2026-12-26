@@ -1,10 +1,11 @@
 import get from 'lodash-es/get.js'
 import isenum from 'wsemi/src/isenum.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
-// import genPm from 'wsemi/src/genPm.mjs'
 import oc from 'wsemi/src/color.mjs'
 import * as THREE from 'three'
-import { STLLoader } from 'three/addons/loaders/STLLoader.js'
+import arraysToGeometry from './arraysToGeometry.mjs'
+import loadArrayBuffer from './loadArrayBuffer.mjs'
+import parseStl from './parseStl.mjs'
 
 
 let addStl = async(ev, url, opt = {}) => {
@@ -24,46 +25,17 @@ let addStl = async(ev, url, opt = {}) => {
     //transparent
     let transparent = opacity < 1
 
-    //loader
-    let loader = new STLLoader()
-    let geometry = await loader.loadAsync(url, (xhr) => {
-        let loaded = xhr.loaded || 0
-        let total = xhr.total || 0
-        let prog = total > 0 ? (loaded / total) * 100 : null
-        ev.emit('prog', {
-            url,
-            loaded,
-            total,
-            prog,
-        })
+    //buffer
+    let buffer = await loadArrayBuffer(url, {
+        onProgress: (msg) => {
+            ev.emit('prog', msg)
+        },
+        signal: get(opt, 'signal'),
+        genErr: (res) => Object.assign(new Error(`fetch for "${res.url}" responded with ${res.status}: ${res.statusText}`), { response: res }),
     })
-    // let lad = (url) => {
-    //     let pm = genPm()
-    //     let onLoad = (res) => {
-    //         console.log('onLoad', res)
-    //         pm.resolve(res)
-    //     }
-    //     let onProgress = (xhr) => {
-    //         console.log('onProgress', xhr)
-    //         let prog = (xhr.loaded / xhr.total) * 100
-    //         ev.emit('loading', {
-    //             url,
-    //             prog,
-    //         })
-    //     }
-    //     let onError = (err) => {
-    //         console.log('onError', err)
-    //         pm.reject(err)
-    //     }
-    //     loader.load(url, onLoad, onProgress, onError)
-    //     return pm
-    // }
-    // let geometry = await lad(url)
-    // console.log('geometry', geometry)
 
-    // STLLoader 不保證後續流程需要的 bounding 資訊已存在，這裡先補齊。
-    geometry.computeBoundingBox()
-    geometry.computeBoundingSphere()
+    //geometry, 只取頂點; STL內附之法線可能為0或反向, 故不採用, 由材質以面法線上色
+    let geometry = arraysToGeometry(parseStl(new Uint8Array(buffer)), null, { onWarn: get(opt, 'onWarn') })
 
     //material, MeshLambertMaterial, MeshPhysicalMaterial
     let material = new THREE.MeshLambertMaterial({
@@ -80,6 +52,7 @@ let addStl = async(ev, url, opt = {}) => {
         opacity,
 
         side: THREE.DoubleSide,
+        flatShading: true, //以面法線上色
 
         // polygonOffset: true,
         // polygonOffsetFactor: 1, // positive value pushes polygon further away

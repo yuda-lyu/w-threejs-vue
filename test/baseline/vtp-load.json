@@ -1,0 +1,507 @@
+{
+ "純文字三角": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "純文字三角 12x12格 Int64索引 換行與tab分隔": {
+  "n": 288,
+  "sha": "cd431cf83b1dd66b"
+ },
+ "點為Float64 大座標": {
+  "n": 2,
+  "sha": "17327cc57d72c8b1",
+  "faces": [
+   "250000.125,2650001,-31.25,250001.5,2650000,-31,250001.703125,2650001.25,-30.5",
+   "250000.125,2650001,-31.25,250001.703125,2650001.25,-30.5,250000.09375,2650002,-30"
+  ]
+ },
+ "四邊形": {
+  "n": 2,
+  "sha": "0af943c993847c02",
+  "faces": [
+   "0,1,0.5,0,0,0,1,1,0",
+   "1,1,0,0,0,0,1,0,0"
+  ]
+ },
+ "三角與四邊形混合": {
+  "n": 3,
+  "sha": "aa662e1564f9614b",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,1,0.5,0,0,0,1,1,0",
+   "1,1,0,0,0,0,1,0,0"
+  ]
+ },
+ "四邊形與二點面, offsets末值恰為6": {
+  "n": 2,
+  "sha": "0af943c993847c02",
+  "faces": [
+   "0,1,0.5,0,0,0,1,1,0",
+   "1,1,0,0,0,0,1,0,0"
+  ]
+ },
+ "凹五邊形": {
+  "n": 3,
+  "sha": "b53fa627437a2b72",
+  "faces": [
+   "4,4,0,2,1,0,4,0,0",
+   "0,4,0,0,0,0,2,1,0",
+   "2,1,0,0,0,0,4,0,0"
+  ]
+ },
+ "條帶與三角": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "只有條帶": {
+  "err": "vtp has no points data"
+ },
+ "線與點混入": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "只有線": {
+  "err": "vtp has no points data"
+ },
+ "點在面之後": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "兩個Piece皆有面": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "首個Piece為空 次個有面": {
+  "err": "vtp has no points data"
+ },
+ "含PointData與CellData": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "含InformationKey(數值在前)": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "含InformationKey(數值在後)": {
+  "err": "Cannot read properties of null (reading 'split')"
+ },
+ "科學記號": {
+  "n": 2,
+  "sha": "d93a274bb9fe616a",
+  "faces": [
+   "0,0,0,1.5,-0.0024999999441206455,100,1.0000001192092896,1,1.401298464324817e-45",
+   "0,0,0,1.0000001192092896,1,1.401298464324817e-45,0.5,1,0"
+  ]
+ },
+ "17位以上有效數字": {
+  "n": 2,
+  "sha": "f229784459cbeacb",
+  "faces": [
+   "0.12345679104328156,0,0,9007199254740992,0,0,1,1,0",
+   "0.12345679104328156,0,0,1,1,0,0.10000000149011612,123456792,1.0000000272452012e-27"
+  ]
+ },
+ "nan": {
+  "n": 2,
+  "sha": "b7f7c6a34f9351e0",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,NaN,1,0.5"
+  ]
+ },
+ "1.#QNAN與inf": {
+  "n": 2,
+  "sha": "84e5476d8ef10edb",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,NaN,NaN,0.5"
+  ]
+ },
+ "Infinity": {
+  "n": 2,
+  "sha": "2b067da0c0fe1aa5",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,Infinity,1,0.5"
+  ]
+ },
+ "未引用之點為nan": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "未引用之遠點": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "逗號分隔": {
+  "n": 2,
+  "sha": "9de0455805a21537",
+  "faces": [
+   "NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN",
+   "NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,0.5"
+  ]
+ },
+ "大端 純文字": {
+  "err": "Cannot read properties of undefined (reading 'getPoints')"
+ },
+ "純文字 但標頭寫有壓縮器": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "純文字 LZ4壓縮器": {
+  "err": "Cannot read properties of undefined (reading 'getPoints')"
+ },
+ "XML註解": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "註解在資料內": {
+  "n": 2,
+  "sha": "9dcc7fc6c9ff2b4e",
+  "faces": [
+   "0,0,0,1,0,0,0,0,0",
+   "0,0,0,0,0,0,0,0,0"
+  ]
+ },
+ "單引號與換行屬性": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "BOM": {
+  "err": "The string contains invalid characters. Invalid XML name: ï»¿<?xml version=\"1.0\"?><VTKFile type=\"PolyData\" version=\"0.1\" byte_order=\"LittleEndian\"><PolyData><Piece NumberOfPoints=\"4\" NumberOfVerts=\"0\" NumberOfLines=\"0\" NumberOfStrips=\"0\" NumberOfPolys=\"2\"><Points><DataArray type=\"Float32\" Name=\"Points\" NumberOfComponents=\"3\" format=\"ascii\">0 0 0 1 0 0 1 1 0 0 1 0.5</DataArray></Points><Polys><DataArray type=\"Int32\" Name=\"connectivity\" format=\"ascii\">0 1 2 0 2 3</DataArray><DataArray type=\"Int32\" Name=\"offsets\" format=\"ascii\">3 6</DataArray></Polys></Piece></PolyData></VTKFile>"
+ },
+ "UTF-16": {
+  "err": "The string contains invalid characters. Invalid XML name: ÿþ<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000=\u0000\"\u00001\u0000.\u00000\u0000\"\u0000?\u0000>\u0000<\u0000V\u0000T\u0000K\u0000F\u0000i\u0000l\u0000e\u0000 \u0000t\u0000y\u0000p\u0000e\u0000=\u0000\"\u0000P\u0000o\u0000l\u0000y\u0000D\u0000a\u0000t\u0000a\u0000\"\u0000 \u0000v\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000=\u0000\"\u00000\u0000.\u00001\u0000\"\u0000 \u0000b\u0000y\u0000t\u0000e\u0000_\u0000o\u0000r\u0000d\u0000e\u0000r\u0000=\u0000\"\u0000L\u0000i\u0000t\u0000t\u0000l\u0000e\u0000E\u0000n\u0000d\u0000i\u0000a\u0000n\u0000\"\u0000>\u0000<\u0000P\u0000o\u0000l\u0000y\u0000D\u0000a\u0000t\u0000a\u0000>\u0000<\u0000P\u0000i\u0000e\u0000c\u0000e\u0000 \u0000N\u0000u\u0000m\u0000b\u0000e\u0000r\u0000O\u0000f\u0000P\u0000o\u0000i\u0000n\u0000t\u0000s\u0000=\u0000\"\u00004\u0000\"\u0000 \u0000N\u0000u\u0000m\u0000b\u0000e\u0000r\u0000O\u0000f\u0000V\u0000e\u0000r\u0000t\u0000s\u0000=\u0000\"\u00000\u0000\"\u0000 \u0000N\u0000u\u0000m\u0000b\u0000e\u0000r\u0000O\u0000f\u0000L\u0000i\u0000n\u0000e\u0000s\u0000=\u0000\"\u00000\u0000\"\u0000 \u0000N\u0000u\u0000m\u0000b\u0000e\u0000r\u0000O\u0000f\u0000S\u0000t\u0000r\u0000i\u0000p\u0000s\u0000=\u0000\"\u00000\u0000\"\u0000 \u0000N\u0000u\u0000m\u0000b\u0000e\u0000r\u0000O\u0000f\u0000P\u0000o\u0000l\u0000y\u0000s\u0000=\u0000\"\u00002\u0000\"\u0000>\u0000<\u0000P\u0000o\u0000i\u0000n\u0000t\u0000s\u0000>\u0000<\u0000D\u0000a\u0000t\u0000a\u0000A\u0000r\u0000r\u0000a\u0000y\u0000 \u0000t\u0000y\u0000p\u0000e\u0000=\u0000\"\u0000F\u0000l\u0000o\u0000a\u0000t\u00003\u00002\u0000\"\u0000 \u0000N\u0000a\u0000m\u0000e\u0000=\u0000\"\u0000P\u0000o\u0000i\u0000n\u0000t\u0000s\u0000\"\u0000 \u0000N\u0000u\u0000m\u0000b\u0000e\u0000r\u0000O\u0000f\u0000C\u0000o\u0000m\u0000p\u0000o\u0000n\u0000e\u0000n\u0000t\u0000s\u0000=\u0000\"\u00003\u0000\"\u0000 \u0000f\u0000o\u0000r\u0000m\u0000a\u0000t\u0000=\u0000\"\u0000a\u0000s\u0000c\u0000i\u0000i\u0000\"\u0000>\u00000\u0000 \u00000\u0000 \u00000\u0000 \u00001\u0000 \u00000\u0000 \u00000\u0000 \u00001\u0000 \u00001\u0000 \u00000\u0000 \u00000\u0000 \u00001\u0000 \u00000\u0000.\u00005\u0000<\u0000/\u0000D\u0000a\u0000t\u0000a\u0000A\u0000r\u0000r\u0000a\u0000y\u0000>\u0000<\u0000/\u0000P\u0000o\u0000i\u0000n\u0000t\u0000s\u0000>\u0000<\u0000P\u0000o\u0000l\u0000y\u0000s\u0000>\u0000<\u0000D\u0000a\u0000t\u0000a\u0000A\u0000r\u0000r\u0000a\u0000y\u0000 \u0000t\u0000y\u0000p\u0000e\u0000=\u0000\"\u0000I\u0000n\u0000t\u00003\u00002\u0000\"\u0000 \u0000N\u0000a\u0000m\u0000e\u0000=\u0000\"\u0000c\u0000o\u0000n\u0000n\u0000e\u0000c\u0000t\u0000i\u0000v\u0000i\u0000t\u0000y\u0000\"\u0000 \u0000f\u0000o\u0000r\u0000m\u0000a\u0000t\u0000=\u0000\"\u0000a\u0000s\u0000c\u0000i\u0000i\u0000\"\u0000>\u00000\u0000 \u00001\u0000 \u00002\u0000 \u00000\u0000 \u00002\u0000 \u00003\u0000<\u0000/\u0000D\u0000a\u0000t\u0000a\u0000A\u0000r\u0000r\u0000a\u0000y\u0000>\u0000<\u0000D\u0000a\u0000t\u0000a\u0000A\u0000r\u0000r\u0000a\u0000y\u0000 \u0000t\u0000y\u0000p\u0000e\u0000=\u0000\"\u0000I\u0000n\u0000t\u00003\u00002\u0000\"\u0000 \u0000N\u0000a\u0000m\u0000e\u0000=\u0000\"\u0000o\u0000f\u0000f\u0000s\u0000e\u0000t\u0000s\u0000\"\u0000 \u0000f\u0000o\u0000r\u0000m\u0000a\u0000t\u0000=\u0000\"\u0000a\u0000s\u0000c\u0000i\u0000i\u0000\"\u0000>\u00003\u0000 \u00006\u0000<\u0000/\u0000D\u0000a\u0000t\u0000a\u0000A\u0000r\u0000r\u0000a\u0000y\u0000>\u0000<\u0000/\u0000P\u0000o\u0000l\u0000y\u0000s\u0000>\u0000<\u0000/\u0000P\u0000i\u0000e\u0000c\u0000e\u0000>\u0000<\u0000/\u0000P\u0000o\u0000l\u0000y\u0000D\u0000a\u0000t\u0000a\u0000>\u0000<\u0000/\u0000V\u0000T\u0000K\u0000F\u0000i\u0000l\u0000e\u0000>\u0000"
+ },
+ "format大寫": {
+  "err": "Array must be a TypedArray"
+ },
+ "缺format": {
+  "err": "Array must be a TypedArray"
+ },
+ "點缺NumberOfComponents": {
+  "n": 2,
+  "sha": "227255e05f7bbe37",
+  "faces": [
+   "0,0,0,1,NaN,NaN,NaN,NaN,NaN",
+   "0,0,0,NaN,NaN,NaN,NaN,NaN,NaN"
+  ]
+ },
+ "缺NumberOfPolys": {
+  "err": "vtp has no points data"
+ },
+ "缺NumberOfPoints": {
+  "n": 2,
+  "sha": "727505dfcc7c3b79",
+  "faces": [
+   "NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN",
+   "NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN"
+  ]
+ },
+ "缺NumberOfStrips": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "缺offsets": {
+  "err": "Cannot read properties of undefined (reading 'getAttribute')"
+ },
+ "缺connectivity": {
+  "err": "Cannot read properties of undefined (reading 'getAttribute')"
+ },
+ "缺Points": {
+  "err": "Cannot read properties of undefined (reading 'getElementsByTagName')"
+ },
+ "Points自閉合": {
+  "err": "Cannot read properties of undefined (reading 'getAttribute')"
+ },
+ "點數宣告多於實際": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "點數宣告少於實際": {
+  "n": 1,
+  "sha": "ba5afe2a4f666f73",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0"
+  ]
+ },
+ "面數宣告多於實際": {
+  "n": 1,
+  "sha": "7649cabbae3e7f49",
+  "faces": [
+   "0,0,0,0,0,0,NaN,NaN,NaN"
+  ]
+ },
+ "面數宣告少於實際": {
+  "n": 1,
+  "sha": "ba5afe2a4f666f73",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0"
+  ]
+ },
+ "索引超出範圍": {
+  "n": 2,
+  "sha": "707a13f934df750d",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,NaN,NaN,NaN"
+  ]
+ },
+ "索引為負": {
+  "n": 2,
+  "sha": "707a13f934df750d",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,NaN,NaN,NaN"
+  ]
+ },
+ "索引為非數值": {
+  "n": 1,
+  "sha": "ba5afe2a4f666f73",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0"
+  ]
+ },
+ "索引為小數": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "退化三角(a a b)": {
+  "n": 2,
+  "sha": "5862626a39f52733",
+  "faces": [
+   "0,0,0,0,0,0,1,0,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "退化三角(a b a)": {
+  "n": 1,
+  "sha": "669213193bc1a629",
+  "faces": [
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "屬性值含大於符號": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "Points內有兩個DataArray": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "點型別Int32含小數": {
+  "n": 2,
+  "sha": "eb5e459001a40555",
+  "faces": [
+   "0,0,0,10,0,0,10,10,0",
+   "0,0,0,10,10,0,0,10,5"
+  ]
+ },
+ "點型別UInt8含負值": {
+  "n": 2,
+  "sha": "c5dbf815c6d1e65b",
+  "faces": [
+   "0,0,0,10,0,0,10,10,0",
+   "0,0,0,10,10,0,0,10,251"
+  ]
+ },
+ "索引型別Int16 441點": {
+  "n": 800,
+  "sha": "296c0808796ad781"
+ },
+ "空檔": {
+  "err": "Cannot read properties of undefined (reading 'getPoints')"
+ },
+ "只有空白": {
+  "err": "The string contains invalid characters. Invalid XML name:    "
+ },
+ "截斷 在點資料中": {
+  "err": "Cannot read properties of undefined (reading 'getElementsByTagName')"
+ },
+ "截斷 在offsets資料中": {
+  "n": 1,
+  "sha": "b601f74f93a636bc",
+  "faces": [
+   "0,0,0,NaN,NaN,NaN,NaN,NaN,NaN"
+  ]
+ },
+ "截斷 offsets末值後無結尾標籤": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "截斷 在Polys結束後": {
+  "n": 2,
+  "sha": "e979cffe9f3b0114",
+  "faces": [
+   "0,0,0,1,0,0,1,1,0",
+   "0,0,0,1,1,0,0,1,0.5"
+  ]
+ },
+ "截斷 結尾標籤只剩半個": {
+  "err": "Missing closing element tag end symbol `>`"
+ },
+ "截斷 在offsets標籤前": {
+  "err": "Cannot read properties of undefined (reading 'getAttribute')"
+ },
+ "HTML頁": {
+  "err": "Cannot read properties of undefined (reading 'getPoints')"
+ },
+ "HTML頁無DOCTYPE": {
+  "err": "Cannot read properties of undefined (reading 'getPoints')"
+ },
+ "JSON": {
+  "err": "The operation would yield an incorrect node tree. Document already has a document element node. Node is msg."
+ },
+ "UnstructuredGrid純文字": {
+  "err": "Cannot read properties of undefined (reading 'getPoints')"
+ },
+ "ImageData": {
+  "err": "Cannot read properties of undefined (reading 'getPoints')"
+ },
+ "svg": {
+  "err": "Cannot read properties of undefined (reading 'getPoints')"
+ },
+ "舊式vtk純文字": {
+  "err": "The string contains invalid characters. Invalid XML name: # vtk DataFile Version 3.0"
+ },
+ "無VTKFile根而有Piece": {
+  "err": "Cannot read properties of undefined (reading 'getPoints')"
+ },
+ "base64 UInt32": {
+  "n": 288,
+  "sha": "cd431cf83b1dd66b"
+ },
+ "base64 UInt64標頭 Int64索引": {
+  "n": 288,
+  "sha": "cd431cf83b1dd66b"
+ },
+ "base64 UInt32標頭 Int64索引": {
+  "n": 288,
+  "sha": "cd431cf83b1dd66b"
+ },
+ "base64 zlib UInt32": {
+  "n": 7200,
+  "sha": "560103f58838ac18"
+ },
+ "base64 zlib UInt64標頭 Int64索引": {
+  "n": 7200,
+  "sha": "560103f58838ac18"
+ },
+ "base64 點為Float64": {
+  "n": 288,
+  "sha": "cd431cf83b1dd66b"
+ },
+ "base64 四邊形": {
+  "n": 288,
+  "sha": "5fc5581940791f89"
+ },
+ "appended raw UInt32": {
+  "n": 288,
+  "sha": "cd431cf83b1dd66b"
+ },
+ "appended raw UInt64標頭 Int64索引": {
+  "n": 288,
+  "sha": "cd431cf83b1dd66b"
+ },
+ "appended raw zlib": {
+  "n": 7200,
+  "sha": "560103f58838ac18"
+ },
+ "appended raw zlib UInt64標頭 Int64索引": {
+  "n": 7200,
+  "sha": "560103f58838ac18"
+ },
+ "appended base64": {
+  "n": 288,
+  "sha": "cd431cf83b1dd66b"
+ },
+ "appended base64 zlib": {
+  "n": 7200,
+  "sha": "560103f58838ac18"
+ },
+ "appended raw 四邊形": {
+  "n": 288,
+  "sha": "5fc5581940791f89"
+ },
+ "大端 base64": {
+  "err": "Cannot read properties of undefined (reading 'getPoints')"
+ },
+ "LZ4壓縮器 base64": {
+  "err": "Cannot read properties of undefined (reading 'getPoints')"
+ },
+ "appended raw 截斷末200位元組": {
+  "err": "invalid vtp: must have as many values as declared"
+ }
+}

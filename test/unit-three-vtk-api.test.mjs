@@ -4,7 +4,6 @@ import http from 'http'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import * as THREE from 'three'
-import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js'
 import CameraControls from 'camera-controls'
 import { createScene, disposeScene } from '../src/js/atScene.mjs'
@@ -16,26 +15,10 @@ import { createHelperAxes, disposeHelperAxes } from '../src/js/atHelperAxes.mjs'
 import { createHelperGrid, disposeHelperGrid } from '../src/js/atHelperGrid.mjs'
 import { createLine, disposeLine } from '../src/js/atLine.mjs'
 import addStl from '../src/js/addStl.mjs'
-import {
-    parseVtpArrayBuffer,
-    vtkPolyDataToBufferGeometry,
-    vtkCellArrayToIndices
-} from '../src/js/vtkPolyDataToBufferGeometry.mjs'
+import loadVtpAsGeometry from '../src/js/loadVtpAsGeometry.mjs'
 
 
 //規則帳本對應: sgud/rule/rulebook.md 之 R01~R06(three與@kitware/vtk.js之版本相關規則)
-
-//three之FileLoader於回報進度時使用瀏覽器全域ProgressEvent, Node無此全域, 測試環境補最小墊片(僅測試用, 不屬套件行為)
-if (typeof globalThis.ProgressEvent === 'undefined') {
-    globalThis.ProgressEvent = class ProgressEvent extends Event {
-        constructor(type, init = {}) {
-            super(type)
-            this.lengthComputable = !!init.lengthComputable
-            this.loaded = init.loaded || 0
-            this.total = init.total || 0
-        }
-    }
-}
 
 let dirTest = path.dirname(fileURLToPath(import.meta.url))
 let dirRoot = path.resolve(dirTest, '..')
@@ -186,11 +169,10 @@ describe('unit-three-vtk-api', function() {
             assert.ok(THREE.MOUSE && 'ROTATE' in THREE.MOUSE && 'DOLLY' in THREE.MOUSE && 'PAN' in THREE.MOUSE)
         })
 
-        it('CameraControls.install({THREE})可執行, CSS2DObject與STLLoader可由three/addons載入', function() {
+        it('CameraControls.install({THREE})可執行, CSS2DObject可由three/addons載入', function() {
             CameraControls.install({ THREE })
             assert.strictEqual(typeof CameraControls, 'function')
             assert.strictEqual(typeof CSS2DObject, 'function')
-            assert.strictEqual(typeof STLLoader, 'function')
         })
 
     })
@@ -315,7 +297,7 @@ describe('unit-three-vtk-api', function() {
 
     })
 
-    describe('R05 STL載入: addStl(three STLLoader)', function() {
+    describe('R05 STL載入: addStl', function() {
 
         //二進位STL: 80位元組標頭 + uint32三角形數 + 每三角形(法向3f + 頂點9f + uint16屬性)=50位元組; 兩個三角形組成XY平面上之2x3方形
         let makeStl = () => {
@@ -339,6 +321,11 @@ describe('unit-three-vtk-api', function() {
         before(async function() {
             let buf = makeStl()
             server = http.createServer((req, res) => {
+                if (!req.url.endsWith('/x.stl')) {
+                    res.statusCode = 404
+                    res.end()
+                    return
+                }
                 res.setHeader('content-type', 'application/octet-stream')
                 res.end(buf)
             })
@@ -348,14 +335,6 @@ describe('unit-three-vtk-api', function() {
 
         after(async function() {
             await new Promise((resolve) => server.close(resolve))
-        })
-
-        it('STLLoader.parse解析二進位STL: 6個頂點、包圍盒為2x3x0', function() {
-            let geometry = new STLLoader().parse(makeStl().buffer.slice(0))
-            assert.strictEqual(geometry.getAttribute('position').count, 6)
-            geometry.computeBoundingBox()
-            assert.deepStrictEqual(geometry.boundingBox.max.toArray(), [2, 3, 0])
-            assert.deepStrictEqual(geometry.boundingBox.min.toArray(), [0, 0, 0])
         })
 
         it('addStl: 由URL載入, 回傳雙面MeshLambertMaterial之Mesh, 顏色依rgba字串, 補齊包圍盒', async function() {
@@ -368,10 +347,23 @@ describe('unit-three-vtk-api', function() {
             assert.strictEqual(mesh.material.color.getHex(), 0xd65c5c)
             assert.strictEqual(mesh.material.transparent, false)
             assert.strictEqual(mesh.material.opacity, 1)
-            assert.strictEqual(mesh.geometry.getAttribute('position').count, 6)
+            assert.strictEqual(mesh.material.flatShading, true)
+            assert.strictEqual(mesh.geometry.getAttribute('position').count, 4) //座標相同之頂點合併
+            assert.strictEqual(mesh.geometry.getIndex().count, 6)
+            assert.strictEqual(mesh.geometry.getAttribute('normal'), undefined)
             assert.deepStrictEqual(mesh.geometry.boundingBox.max.toArray(), [2, 3, 0])
             assert.ok(mesh.geometry.boundingSphere.radius > 0)
-            assert.ok(evs.every(([name]) => name === 'prog'))
+            assert.ok(evs.length > 0 && evs.every(([name]) => name === 'prog'))
+            assert.deepStrictEqual(evs.at(-1)[1], { url, loaded: 184, total: 184, prog: 100 }) //80 + 4 + 50 x 2
+        })
+
+        it('addStl: 狀態碼非2xx時之訊息與three之FileLoader相同, 並附回應物件', async function() {
+            let u = url.replace('x.stl', 'none.stl')
+            await assert.rejects(addStl({ emit: () => {} }, u, {}), (err) => {
+                assert.strictEqual(err.message, `fetch for "${u}" responded with 404: Not Found`)
+                assert.strictEqual(err.response.status, 404)
+                return true
+            })
         })
 
         it('addStl: opacity<1時transparent為true', async function() {
@@ -429,8 +421,14 @@ describe('unit-three-vtk-api', function() {
 </VTKFile>
 `
 
-        let toAb = (s) => {
-            return new TextEncoder().encode(s).buffer
+        let load = async(s) => {
+            let url = URL.createObjectURL(new Blob([s]))
+            try {
+                return await loadVtpAsGeometry(url)
+            }
+            finally {
+                URL.revokeObjectURL(url)
+            }
         }
 
         let verify = (geometry) => {
@@ -438,47 +436,35 @@ describe('unit-three-vtk-api', function() {
             let idx = geometry.getIndex()
             assert.strictEqual(idx.count, 9, '四邊形+三角形應三角化為3個三角形')
             assert.ok(Array.from(idx.array).every((i) => i >= 0 && i < pos.count), '索引須在頂點範圍內')
-            assert.strictEqual(geometry.getAttribute('normal').count, pos.count)
+            assert.strictEqual(pos.count, 5)
+            assert.strictEqual(geometry.getAttribute('normal'), undefined)
             assert.deepStrictEqual(geometry.boundingBox.min.toArray(), [0, 0, 0])
             assert.deepStrictEqual(geometry.boundingBox.max.toArray(), [1, 1, 1])
             assert.ok(geometry.boundingSphere.radius > 0)
         }
 
-        it('ASCII VTP: 解析並三角化', function() {
-            let polyData = parseVtpArrayBuffer(toAb(asciiVtp))
-            assert.deepStrictEqual(Array.from(polyData.getPoints().getData()), pts)
-            assert.deepStrictEqual(Array.from(polyData.getPolys().getData()), [4, 0, 1, 2, 3, 3, 0, 1, 4])
-            verify(vtkPolyDataToBufferGeometry(polyData))
+        it('ASCII VTP: 解析並三角化', async function() {
+            verify(await load(asciiVtp))
         })
 
-        it('binary(base64) VTP: 解析結果與ASCII相同', function() {
-            let polyData = parseVtpArrayBuffer(toAb(binaryVtp))
-            assert.deepStrictEqual(Array.from(polyData.getPoints().getData()), pts)
-            assert.deepStrictEqual(Array.from(polyData.getPolys().getData()), [4, 0, 1, 2, 3, 3, 0, 1, 4])
-            verify(vtkPolyDataToBufferGeometry(polyData))
+        it('binary(base64) VTP: 解析結果與ASCII相同', async function() {
+            let a = await load(asciiVtp)
+            let b = await load(binaryVtp)
+            verify(b)
+            assert.deepStrictEqual(Array.from(b.getAttribute('position').array), Array.from(a.getAttribute('position').array))
+            assert.deepStrictEqual(Array.from(b.getIndex().array), Array.from(a.getIndex().array))
         })
 
-        it('parseVtpArrayBuffer接受TypedArray視圖', function() {
-            let u8 = new TextEncoder().encode(asciiVtp)
-            let polyData = parseVtpArrayBuffer(u8)
-            verify(vtkPolyDataToBufferGeometry(polyData))
+        it('少於3點之面略過', async function() {
+            let s = asciiVtp.replace(conn.join(' '), '0 1 0 1 2').replace(offs.join(' '), '2 5')
+            assert.strictEqual((await load(s)).getIndex().count, 3)
         })
 
-        it('vtkCellArrayToIndices: 三角形直接輸出, 多邊形扇形展開, 少於3點之cell略過', function() {
-            assert.deepStrictEqual(vtkCellArrayToIndices([3, 0, 1, 2]), [0, 1, 2])
-            assert.deepStrictEqual(vtkCellArrayToIndices([4, 0, 1, 2, 3]), [0, 1, 2, 0, 2, 3])
-            assert.deepStrictEqual(vtkCellArrayToIndices([2, 7, 8, 3, 0, 1, 2]), [0, 1, 2])
-        })
-
-        it('無點或無多邊形之VTP: 拋出明確錯誤', function() {
+        it('無多邊形之VTP: 拋出明確錯誤', async function() {
             let noPoly = asciiVtp
                 .replace('NumberOfPolys="2"', 'NumberOfPolys="0"')
                 .replace(/<Polys>[\s\S]*<\/Polys>/, '')
-            assert.throws(() => vtkPolyDataToBufferGeometry(parseVtpArrayBuffer(toAb(noPoly))), /^Error: vtp has no (points|polygon) data$/)
-        })
-
-        it('非ArrayBuffer/TypedArray輸入: 拋出明確錯誤', function() {
-            assert.throws(() => parseVtpArrayBuffer('x'), /invalid vtp data/)
+            await assert.rejects(load(noPoly), /^Error: vtp has no points data$/)
         })
 
     })

@@ -55,6 +55,9 @@ let disposeLabel = (scene, objLabel) => {
 
 let createLabels = (scene, vs, opt = {}) => {
     let arrLabels = map(vs, (v) => {
+        if (v === null) { //無須標註者仍占位, 使索引對齊
+            return { cso: null, ele: null }
+        }
         let text = get(v, 'text', '')
         let x = get(v, 'x', 0)
         let y = get(v, 'y', 0)

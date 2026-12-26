@@ -3,10 +3,7 @@ import isenum from 'wsemi/src/isenum.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import oc from 'wsemi/src/color.mjs'
 import * as THREE from 'three'
-import {
-    loadVtpAsPolyData,
-    vtkPolyDataToBufferGeometry
-} from './vtkPolyDataToBufferGeometry.mjs'
+import loadVtpAsGeometry from './loadVtpAsGeometry.mjs'
 
 
 let addVtp = async(ev, url, opt = {}) => {
@@ -25,13 +22,13 @@ let addVtp = async(ev, url, opt = {}) => {
     //transparent
     let transparent = opacity < 1
 
-    let polyData = await loadVtpAsPolyData(url, {
+    let geometry = await loadVtpAsGeometry(url, {
         onProgress: (msg) => {
             ev.emit('prog', msg)
         },
+        onWarn: get(opt, 'onWarn'),
+        signal: get(opt, 'signal'),
     })
-
-    let geometry = vtkPolyDataToBufferGeometry(polyData)
 
     let material = new THREE.MeshLambertMaterial({
         color: new THREE.Color(color),
@@ -40,6 +37,7 @@ let addVtp = async(ev, url, opt = {}) => {
         transparent,
         opacity,
         side: THREE.DoubleSide,
+        flatShading: true, //以面法線上色
     })
 
     let mesh = new THREE.Mesh(geometry, material)

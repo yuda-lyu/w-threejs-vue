@@ -9,6 +9,9 @@ export * from 'three'
 export class WebGLRenderer {
 
     constructor() {
+        if (globalThis.__plot3dFakes.errWebgl) {
+            throw globalThis.__plot3dFakes.errWebgl //模擬無法建立WebGL
+        }
         this.domElement = new FakeElement('canvas')
         this.scene = null
         this.camera = null
@@ -26,6 +29,9 @@ export class WebGLRenderer {
         this.scene = scene
         this.camera = camera
         this.nRender++
+        if (globalThis.__plot3dFakes.onRender) {
+            globalThis.__plot3dFakes.onRender(this, scene, camera)
+        }
     }
 
     dispose() {

@@ -59,11 +59,12 @@ let htmlHarness = `<!doctype html>
 </head>
 <body style="margin:0; padding:0; background:#fff;">
 <div id="app" style="padding:20px;">
-    <w-threejs-vue v-if="show" ref="thr" :opt="opt" @init="onEvt('init')" @error="onErr" @dispose="onEvt('dispose')" @click-mesh="onEvt('click-mesh')"></w-threejs-vue>
+    <w-threejs-vue v-if="show" ref="thr" :opt="opt" @init="onEvt('init')" @error="onErr" @dispose="onEvt('dispose')" @click-mesh="onEvt('click-mesh')" @warn="onWarn"></w-threejs-vue>
 </div>
 <script>
 window.__events = []
 window.__errors = []
+window.__warns = []
 Vue.component('w-threejs-vue', window['w-threejs-vue'])
 window.vm = new Vue({
     el: '#app',
@@ -85,6 +86,9 @@ window.vm = new Vue({
         },
         onErr: function(err) {
             window.__errors.push(String(err && err.message || err))
+        },
+        onWarn: function(msg) {
+            window.__warns.push(msg)
         },
     },
 })
@@ -144,6 +148,7 @@ describe('e2e-render-smoke', function() {
     let server = null
     let baseUrl = ''
     let browser = null
+    let closed = false //after是否已執行
     let ctx = null
     let page = null
     let errs = []
@@ -169,8 +174,8 @@ describe('e2e-render-smoke', function() {
         return r.nDiff
     }
 
-    //opt: 併入harness之opt; initScript: 於頁面任何腳本之前執行
-    let open = async(dpr, { opt = null, initScript = null } = {}) => {
+    //opt: 併入harness之opt; initScript: 於頁面任何腳本之前執行; onPage: 開啟網址之前執行, 供攔截請求
+    let open = async(dpr, { opt = null, initScript = null, onPage = null } = {}) => {
         errs = []
         ctx = await browser.newContext({ viewport: { width: 800, height: 600 }, deviceScaleFactor: dpr })
         if (opt) {
@@ -188,11 +193,14 @@ describe('e2e-render-smoke', function() {
                 errs.push('[console.error] ' + m.text())
             }
         })
+        if (onPage) {
+            await onPage()
+        }
         await page.goto(`${baseUrl}/`, { waitUntil: 'load' })
         await page.waitForFunction(() => window.__events.includes('init'), null, { timeout: 60000 })
     }
 
-    before(async function() {
+    let setup = async() => {
 
         //建置UMD(同toolg/gDistRollupComps.mjs設定, 輸出至測試中介資料夾)
         fs.mkdirSync(dirCase, { recursive: true })
@@ -206,13 +214,16 @@ describe('e2e-render-smoke', function() {
             external: [],
             bLog: false,
         })
+        if (closed) {
+            return
+        }
         assert.ok(fs.existsSync(fpDist), 'UMD建置失敗')
 
         //server
         let stl = makeCubeStl()
         let umd = fs.readFileSync(fpDist)
         let vue = fs.readFileSync(fpVue)
-        server = http.createServer((req, res) => {
+        let s = http.createServer((req, res) => {
             let u = req.url.split('?')[0]
             if (u === '/') {
                 res.setHeader('content-type', 'text/html; charset=utf-8')
@@ -235,7 +246,8 @@ describe('e2e-render-smoke', function() {
                 res.end('not found')
             }
         })
-        await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+        await new Promise((resolve) => s.listen(0, '127.0.0.1', resolve))
+        server = s
         baseUrl = `http://127.0.0.1:${server.address().port}`
 
         //browser: 確定性渲染旗標(launchBrowser)另加軟體WebGL旗標, 無頭
@@ -243,6 +255,36 @@ describe('e2e-render-smoke', function() {
             args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
         })
 
+    }
+
+    //cleanup, 關閉已開啟之瀏覽器與伺服器並刪除中介資料, 可重複呼叫
+    let cleanup = async() => {
+        let b = browser
+        let s = server
+        browser = null
+        server = null
+        if (b) {
+            await b.close()
+        }
+        if (s) {
+            await new Promise((resolve) => s.close(resolve))
+        }
+        fs.rmSync(dirCase, { recursive: true, force: true })
+        try {
+            fs.rmdirSync(path.join(dirTest, '_tmp')) //空才刪
+        }
+        catch (err) {}
+    }
+
+    before(async function() {
+        try {
+            await setup()
+        }
+        finally {
+            if (closed) { //本鉤子逾時後mocha即執行after, 而setup仍在執行, 其後所開者由此關閉, 否則mocha不結束
+                await cleanup()
+            }
+        }
     })
 
     afterEach(async function() {
@@ -254,17 +296,8 @@ describe('e2e-render-smoke', function() {
     })
 
     after(async function() {
-        if (browser) {
-            await browser.close()
-        }
-        if (server) {
-            await new Promise((resolve) => server.close(resolve))
-        }
-        fs.rmSync(dirCase, { recursive: true, force: true })
-        try {
-            fs.rmdirSync(path.join(dirTest, '_tmp')) //空才刪
-        }
-        catch (err) {}
+        closed = true
+        await cleanup()
     })
 
     describe('設定更新與點選', function() {
@@ -391,6 +424,196 @@ describe('e2e-render-smoke', function() {
             await touch('touchEnd', [])
             await clickOnce('雙指觸控不應發click-mesh')
 
+            assert.deepStrictEqual(errs, [])
+
+        })
+
+    })
+
+    describe('標註與選單、圖例之疊放', function() {
+
+        //選單與圖例為輔助區內pointer-events為auto之兩個元素(依序為選單、圖例); 標註為圖台內以translate定位之文字元素
+        //對每一組相重疊之標註與選單(或圖例), 取重疊處之中心為取樣點, 暫時令標註可被命中, 取該點最上層元素是否為標註(標註平時為pointer-events:none, 不處理則恆不命中)
+        let sample = () => page.evaluate(() => {
+            let panel = document.querySelector('canvas').parentElement
+            let areas = Array.from(panel.parentElement.querySelectorAll('div')).filter((e) => !panel.contains(e) && e.style.pointerEvents === 'auto').map((e) => e.getBoundingClientRect())
+            let labels = Array.from(panel.querySelectorAll('div')).filter((e) => /translate\(/.test(e.style.transform) && e.children.length === 0 && e.textContent.trim() !== '' && getComputedStyle(e).display !== 'none')
+            let r = { nAreas: areas.length, nLabels: labels.length, inArea: areas.map(() => 0), above: areas.map(() => 0) }
+            for (let e of labels) {
+                let b = e.getBoundingClientRect()
+                for (let [i, a] of areas.entries()) {
+                    let [x0, x1] = [Math.max(a.left, b.left), Math.min(a.right, b.right)]
+                    let [y0, y1] = [Math.max(a.top, b.top), Math.min(a.bottom, b.bottom)]
+                    if (x1 - x0 < 4 || y1 - y0 < 4) { //重疊過窄者不取, 避免落在邊緣之圓角與次像素
+                        continue
+                    }
+                    r.inArea[i]++
+                    let pe = e.style.pointerEvents
+                    let pp = e.parentElement.style.pointerEvents
+                    e.style.pointerEvents = 'auto'
+                    e.parentElement.style.pointerEvents = 'auto'
+                    if (document.elementsFromPoint((x0 + x1) / 2, (y0 + y1) / 2)[0] === e) {
+                        r.above[i]++
+                    }
+                    e.style.pointerEvents = pe
+                    e.parentElement.style.pointerEvents = pp
+                }
+            }
+            return r
+        })
+
+        it('[畫-1] 標註轉到選單與圖例之位置時, 最上層恆為選單或圖例(圖例33個以上、選單10個以上取樣點, 標註在最上層者0個)', async function() {
+
+            //spec: 選單與圖例永遠在標註之上
+            //多個長名稱之模型使圖例寬達圖台中央, 每一視角皆與各模型之標註重疊; 刻度用大字級, 使其常落在選單上
+            let size = '40px'
+            let items = Array.from({ length: 8 }, (v, i) => ({ url: '/cube.stl', name: `Cube ${i + 1} with a long name for legend`, color: 'rgba(214, 92, 92, 1)' }))
+            await open(1, { opt: { items, useAxis: true, axisXTickNum: 31, axisYTickNum: 31, axisZTickNum: 31, axisXTickLabelFontSize: size, axisYTickLabelFontSize: size, axisZTickLabelFontSize: size } })
+            await settle()
+            let box = await page.locator('canvas').first().boundingBox()
+            let cx = box.x + box.width * 0.8 //右下, 不落在圖例上
+            let cy = box.y + box.height * 0.8
+
+            //拉近使刻度標註佈滿圖台, 再逐次旋轉取樣
+            await page.mouse.move(cx, cy)
+            for (let i = 0; i < 3; i++) {
+                await page.mouse.wheel(0, -400)
+            }
+            await settle()
+            let nMenu = 0
+            let nLegend = 0
+            for (let i = 0; i < 60 && (nMenu < 10 || nLegend < 33); i++) {
+                await page.mouse.move(cx, cy)
+                await page.mouse.down()
+                await page.mouse.move(cx + 45, cy + (i % 2 ? 10 : -10), { steps: 3 })
+                await page.mouse.up()
+                await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))) //等標註隨視角移動
+                let r = await sample()
+                assert.strictEqual(r.nAreas, 2, '應有選單與圖例兩個區域')
+                assert.ok(r.nLabels > 0)
+                assert.deepStrictEqual(r.above, [0, 0], `選單、圖例之取樣點${r.inArea}中, 標註在最上層者${r.above}`)
+                nMenu += r.inArea[0]
+                nLegend += r.inArea[1]
+            }
+            assert.ok(nMenu >= 10 && nLegend >= 33, `取樣點不足: 選單${nMenu}、圖例${nLegend}`)
+            assert.deepStrictEqual(errs, [])
+
+        })
+
+    })
+
+    describe('圖台', function() {
+
+        it('圖台之寬高等於opt.width與opt.height; 起始載入期間不顯示, 載入後顯示', async function() {
+            let getStyle = () => page.evaluate(() => {
+                let { opacity, width, height } = window.vm.$refs.thr.$refs.panel.style
+                return { opacity, width, height }
+            })
+
+            //下載模型之當下即為載入期間
+            let during = null
+            await open(1, {
+                onPage: () => page.route('**/cube.stl', async(route) => {
+                    during = await getStyle()
+                    await route.continue()
+                }),
+            })
+            assert.deepStrictEqual(during, { opacity: '0', width: '640px', height: '480px' })
+            await page.waitForFunction(() => window.vm.$refs.thr.loading === false, null, { timeout: 30000 })
+            assert.deepStrictEqual(await getStyle(), { opacity: '1', width: '640px', height: '480px' })
+            assert.deepStrictEqual(errs, [])
+        })
+
+    })
+
+    describe('重繪', function() {
+
+        it('[繪-2] getInst().render()返回時畫布已為最新設定: 一般、批次更新之中', async function() {
+
+            //spec: render()為同步繪製, 於同一段同步程式內讀回畫布像素即得新底色; 批次中呼叫亦立即畫且不結束批次
+            await open(1)
+            await settle()
+            let r = await page.evaluate(() => {
+                let inst = window.vm.$refs.thr.getInst()
+                let cv = document.querySelector('canvas')
+                let read = () => {
+                    let cx = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }).getContext('2d')
+                    cx.drawImage(cv, 0, 0)
+                    return Array.from(cx.getImageData(3, 3, 1, 1).data)
+                }
+                let rs = []
+                inst.setBackgroundColor('#ff0000')
+                inst.render()
+                rs.push(read())
+                inst.beginBatchUpdate()
+                inst.setBackgroundColor('#00ff00')
+                inst.render()
+                rs.push(read())
+                inst.setBackgroundColor('#0000ff')
+                inst.endBatchUpdate()
+                return rs
+            })
+            assert.deepStrictEqual(r, [[255, 0, 0, 255], [0, 255, 0, 255]])
+            let png = await settle()
+            assert.ok(await countColor(png, [0, 0, 255], 5) > 100000, '批次結束後應畫出最後之底色')
+            assert.deepStrictEqual(errs, [])
+
+        })
+
+        it('[繪-4] 首次載入所畫之每一格皆為正規化後之模型', async function() {
+
+            //spec: 模型未正規化前不畫. 立方體(邊長100)正規化前相機在其內部, 四周亦被其面填滿; 正規化後四角為底色
+            let hookFrames = () => {
+                window.__frames = []
+                let C = window.WebGL2RenderingContext
+                let clear = C.prototype.clear
+                let queued = false
+                C.prototype.clear = function(...m) {
+                    let cv = this.canvas
+                    if (!queued) {
+                        queued = true
+                        queueMicrotask(() => { //該格於同一段同步程式畫完後才讀
+                            queued = false
+                            let cx = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }).getContext('2d')
+                            cx.drawImage(cv, 0, 0)
+                            window.__frames.push([[3, 3], [cv.width >> 1, cv.height >> 1]].map(([x, y]) => Array.from(cx.getImageData(x, y, 1, 1).data).slice(0, 3)))
+                        })
+                    }
+                    return clear.apply(this, m)
+                }
+            }
+            await open(1, { opt: { useHelperGrid: false, useHelperAxes: false }, initScript: hookFrames })
+            await settle()
+            let frames = await page.evaluate(() => window.__frames)
+            assert.ok(frames.length > 0)
+            frames.forEach(([corner, center], i) => {
+                assert.deepStrictEqual(corner, [34, 34, 34], `第${i}格之角落應為底色#222: ${JSON.stringify(frames.slice(0, 5))}`)
+                assert.ok(center[0] > center[1] + 20, `第${i}格之中央應為模型之紅色: ${center}`)
+            })
+            assert.deepStrictEqual(errs, [])
+
+        })
+
+        it('[敗-4] WebGL內容遺失發出warn一次; 復原後重畫, 與遺失前0像素差', async function() {
+
+            //spec: 復原後重畫一次, 畫面與遺失前逐像素相同
+            await open(1, { opt: { useAxis: true } })
+            let a = await settle()
+            await page.evaluate(() => {
+                let gl = document.querySelector('canvas').getContext('webgl2')
+                window.__lose = gl.getExtension('WEBGL_lose_context')
+                window.__lose.loseContext()
+            })
+            await page.waitForFunction(() => window.__warns.length > 0, null, { timeout: 30000 })
+            let b = await settle()
+            assert.ok(await countDiff(a, b) > 1000, '遺失期間畫布應為空白(對照)')
+            await page.evaluate(() => {
+                window.__lose.restoreContext()
+            })
+            await page.waitForFunction(() => !document.querySelector('canvas').getContext('webgl2').isContextLost(), null, { timeout: 30000 })
+            let c = await settle()
+            assert.ok(a.equals(c), `復原後與遺失前應逐像素相同, 差>16之像素${await countDiff(a, c)}個`)
+            assert.deepStrictEqual(await page.evaluate(() => window.__warns), [{ code: 'context-lost' }])
             assert.deepStrictEqual(errs, [])
 
         })

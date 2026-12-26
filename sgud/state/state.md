@@ -2,7 +2,7 @@
 
 本檔記當前已開發功能之最新狀態,只記現況不寫過程(過程見 `sgud/exp/experience.md`);藍圖(規則)見 `sgud/rule/rulebook.md`,兩者比對即知尚未做到者.
 
-## 版本與相依(2026-12-12 驗證)
+## 版本與相依(2026-12-26 驗證)
 
 | 項 | 現況 |
 |---|---|
@@ -14,44 +14,55 @@
 
 ## 功能(對外為單一 Vue2 元件 `WThreejsVue`,以 `opt` 設定)
 
-- 載入並顯示三維模型:`opt.items[]`(STL 以 three `STLLoader`;VTP 以 vtk.js `XMLPolyDataReader` 讀入、`TriangleFilter` 三角化後轉為 three `BufferGeometry`);每項可設 `name`、`color`(含透明度);顯示圖例(可開關、可設高度)與各 mesh 之標籤(`CSS2DRenderer`).
+- 載入並顯示三維模型:`opt.items[]`(STL 以自有之 `parseStl` 解析;VTP 之純文字三角形檔以快速解析,其餘由 `readVtpPieces` 讀取各 Piece 之 `Points` 與 `Polys`,其他區段不解析,vtk.js 只用於 zlib 解壓與多邊形三角化;兩者皆合併相同頂點為有索引而無 `normal` 之 `BufferGeometry`,以面法線上色;R13);每項可設 `name`、`color`(含透明度);顯示圖例(可開關、可設高度)與各 mesh 之標籤(`CSS2DRenderer`).
 - 場景:背景色、尺寸(`opt.width/height`,畫布位元尺寸等於設定值,**不乘 `devicePixelRatio`**)、相機(透視/正交,fov/near/far/比例,方位角/極角)、自動旋轉、環境光/點光源(可多個)/平行光、輔助軸(`AxesHelper`)與輔助網格(`GridHelper`)、座標軸(X/Y/Z 之標題、軸線、刻度、刻度標籤、網格線,皆可設色/寬/字型/距離).
 - 互動:`camera-controls` 作用於標籤層(拖曳旋轉、滾輪縮放、平移),左側選單(設定、輔助軸、網格、透視、座標軸、自動旋轉、XY/XZ/YZ 視角、圖例);點擊 mesh 觸發 `click-mesh`.
-- 事件:`init`、`loading`、`prog`、`error`、`resize`、`change-view-angle`、`click-mesh`、`dispose`(見下〈已知缺口〉)等;方法:`getInst`、`resetView`、`getMeshs`、`getMeshColor`、`setMeshColor`、`getParam`、`setParam` 等.
-- 設定鍵(`plot3d` 層 87 鍵與元件層數值鍵)之種類、預設值與範圍只定義於 `src/js/plot3dOpts.mjs`(規則帳本 R10):初始化與更新(`opt` 變更、`set*`)共用同一套檢測,無效、`null`、刪鍵一律回預設;點選只收主要按鍵與主要指標.
-- 對外 props、事件、方法名稱與預設值未改;晚於 1.0.141 之行為改變見 README〈Breaking changes〉.
+- 載入成敗:各檔各自成敗,失敗者略過並各發一次 `error`(`itemIndex`、`itemName`);不完整、個數與宣告不符、索引超出範圍、面不為 3 個頂點(純文字 STL)、沒有面者皆為失敗,訊息固定;含非有限座標之三角形剔除並發 `warn`;再次更新 `items`、再次呼叫 `setMeshs` 或 `init`、銷毀元件時中止前一次之下載(R13).
+- 單一圖台:元件任一時刻只有一個圖台實例,再次呼叫 `init()` 者先釋放前一個(R13);場景恆只有一份座標軸(R12).
+- 繪製:內部只提出要求,同一段同步程式之多次設定於微任務合併畫一次;`getInst().render()` 立即畫;首次載入完成正規化前不畫;WebGL 內容復原後自動重畫(R12).
+- 選單與圖例恆在標註之上;`useSetting`、`useLegend` 只在該鍵本身改變時覆寫使用者之切換(R11).
+- 事件:`init`、`loading`、`prog`、`error`、`warn`、`resize`、`change-view-angle`、`click-mesh`、`dispose`(見下〈已知缺口〉)等;方法:`getInst`、`resetView`、`getMeshs`、`getMeshColor`、`setMeshColor`、`getParam`、`setParam` 等.
+- 設定鍵(`plot3d` 層 87 鍵與元件層數值鍵)之種類、預設值與範圍只定義於 `src/js/plot3dOpts.mjs`(規則帳本 R10):初始化與更新(`opt` 變更、`set*`)共用同一套檢測,無效、`null`、刪鍵一律回預設;會被解析之顏色鍵無法解析時亦取預設,模型之 `color` 取 `'#fff'`;點選只收主要按鍵與主要指標.
+- 對外 props、事件、方法名稱與預設值未改;晚於 1.0.141 與 1.0.142 之行為改變見 README〈Breaking changes〉.
 
 ## 測試(`npm test` = `mocha --parallel "test/*.test.mjs" --timeout 180000`)
 
 | 檔 | 層 | 案數 | 對應規則 |
 |---|---|---|---|
 | `test/all.test.mjs` | 佔位 | 1 | — |
-| `test/unit-three-vtk-api.test.mjs` | unit | 47 | R01–R06 |
-| `test/unit-plot3d-opts.test.mjs` | unit | 102 | R10(表之內容、每鍵初始化=更新、讀取方式) |
-| `test/unit-plot3d-runtime.test.mjs` | unit(假 three/控制器跑真 `plot3d`) | 102 | R10(各 `set*`、點選) |
-| `test/unit-component-opts.test.mjs` | unit | 3 | R10(元件層數值鍵) |
-| `test/unit-mesh-input.test.mjs` | unit | 4 | R10(`opacity`、ArrayBuffer) |
-| `test/e2e-render-smoke.test.mjs` | e2e(語意斷言,無標準圖) | 9(dpr 1、2 各 3;設定更新與點選 3) | R07、R10 |
+| `test/unit-three-vtk-api.test.mjs` | unit | 45 | R01–R06 |
+| `test/unit-plot3d-opts.test.mjs` | unit | 105 | R10(表之內容、每鍵初始化=更新、讀取方式) |
+| `test/unit-plot3d-runtime.test.mjs` | unit(假 three/控制器跑真 `plot3d`) | 138 | R10(各 `set*`、點選)、R12、R13 |
+| `test/unit-component-opts.test.mjs` | unit(多為真 Vue 實例) | 33 | R10(元件層數值鍵與顏色鍵)、R11、R12、R13、選單與事件轉發 |
+| `test/unit-mesh-input.test.mjs` | unit | 9 | R10(`opacity`)、R13(上色、剔除、下載進度與中止) |
+| `test/unit-stl-load.test.mjs` | unit | 25 | R13(STL 二進位與純文字之讀取、檢查、檔尾附資料) |
+| `test/unit-vtp-load.test.mjs` | unit | 139 | R06、R13(91 案對照集、解析、檢查、下載) |
+| `test/unit-weld.test.mjs` | unit | 9 | R13(頂點合併、平移縮放) |
+| `test/e2e-render-smoke.test.mjs` | e2e(語意斷言,無標準圖) | 14(dpr 1、2 各 3;設定更新與點選 3;疊放 1;圖台 1;重繪 3) | R07、R10、R11、R12 |
 
-最近一次驗證:2026-12-22,three 0.187.0 / vtk.js 38.2.20 / wsemi 1.9.122 / `w-package-tools-e2e` 1.0.97,`npm test`(經 `quiet-run --lock`)268 passing、0 failing、0 pending,一次全綠.e2e 以軟體 WebGL(SwiftShader)headless 執行.
+最近一次驗證:2026-12-26,three 0.187.0 / vtk.js 38.2.20 / wsemi 1.9.127 / w-component-vue 2.5.121 / `w-package-tools-e2e` 1.0.101,`npm test`(經測試閘取鎖)518 passing、0 failing、0 pending,一次全綠;主控複驗另以自寫產生器之 1,500 組 VTP(純文字、行內與附加二進位、32 與 64 位元標頭、壓縮與否混用)與 4,000 個 STL 對自算之面數與面積,皆相符,截斷與個數不符者皆為固定訊息.e2e 以軟體 WebGL(SwiftShader)headless 執行.
 
-視覺回歸(R08)2026-12-22(設定表收斂):既有工具拍 16 個範例頁加合成 VTP 頁共 53 張(dpr=1),改前連拍兩輪逐像素相同,改前對改後逐像素相同(差異像素 0).
+視覺回歸(R08)2026-12-26(晚於 1.0.142 之三批改善與其修正):16 個範例頁加合成 VTP 頁共 53 張(dpr=1),改前對改後 47 張有差、共 3242 像素,其中 46 張每通道最大差 1,一張(`AppCmSetCameraViewAngle-02`)有 2 個孤立之邊緣像素差 25、15.差異來自改用面法線上色(單變數對照:改前程式只加 `flatShading: true`,同頁即得相同畫面),已核可;標註疊放、顏色檢測、合併重繪三者本身為 0 像素差.本輪外審修正(th1542c)改前對改後 53 張逐像素相同.
 
 視覺回歸工具(`test/tools/visualShots.mjs`、`visualCompare.mjs`)與 `e2e-render-smoke` 之像素統計、穩定判定自 2026-12-13 起改經 `w-package-tools-e2e` 之共用函數(`compareImageDirs`、`captureStable`、`createCdnLocal`、`launchBrowser`、`pollUntil`),`test/` 下不再匯入未宣告之 `pngjs`(R09);`summary.json` 之鍵與 CLI 參數不變(第 5 參數已移除、全同者不再產並排圖).驗證:新版截圖連拍兩輪 53 張逐像素相同(未穩定 0、違規 0),新舊版同輸入比對 0 差異;比對工具新舊差異測試 17 案 `summary.json` 逐位元相同、並排圖逐位元相同(預期差異只有全同者之並排圖與錯誤訊息文字).
 
 視覺回歸(R08)2026-12-12(vtk.js 38.1.1→38.2.2):16 個範例頁加 1 個合成 VTP 頁(ASCII、base64、appended 未壓縮、appended zlib 四種編碼),共 53 張(dpr=1),升版前後逐像素相同(差異像素 0),同版連拍兩輪亦相同;Node 端 VTP 解析幾何雜湊(四種編碼)升版前後相同;兩發布包之入口 import 閉包 43 檔逐位元組相同;重編之 UMD 與升版前位元組相同.範例頁本身全為 STL、不經 vtk.js,故 VTP 頁、幾何雜湊與閉包比對才是 vtk.js 面向之證據.
 視覺回歸(R08)2026-11-09(three/vtk.js 大版升級):16 個範例頁(共 52 張,dpr=1)與 4 頁(13 張,dpr=2)於升版前後逐像素相同(差異像素 0);升版前同版連拍兩輪亦逐像素相同(基準為決定性).
 
-## 本輪紀錄(th1126,2026-12-22)
+## 本輪紀錄(th1542～th1542c,2026-12-26)
 
-設定表收斂(`plot3d.mjs` 3134→2433 行)、點選按鍵/指標限制、`opacity` 與 ArrayBuffer 判定修正;對拍 273 組輸入 0 差異;R08 範例頁改前改後逐像素比對結果與驗證數字見上〈測試〉.
+依使用端需求分批改善,已完成三批並依外部審查修正(載入檔之檢查、單一圖台、單一座標軸、中止之時機):①既有缺陷(標註不再蓋住圖例、顏色無法解析時取預設、手動切換之現況不被其他設定覆寫);②載入改寫(VTP 快速解析與頂點合併、面法線上色、逐檔成敗、下載中止、載入程式匯入失敗後可重試);③合併重繪與 WebGL 內容復原.剖面(核心與面板)、背景執行緒與精簡繪圖尚未開始.
 
 ## 已知缺口與待辦
 
-- `opt` 為類別實例時,啟動時三維場景設定全取預設,其後改鍵仍經 `set*` 套用;元件層之鍵(寬高、選單、圖例)照舊讀取.處置待主控裁示(甲:維持;乙:交給 `plot3d` 前淺拷成一般物件).
-- 範圍值之取捨待主控審:`helperGridDensity` 收 0～100000 之非整數、`axis*TickNum` 上限 1000、`axis*TitleDistance`／`TickLabelDistance` 任意有限數、`cameraFar` 僅須大於 0、座標陣列之 `null` 元素取 0 且只取前 3 個.
-- 元件銷毀時(`beforeDestroy`)不會向父層發出 `dispose` 事件:`beforeDestroy` 先置 `disposed = true`,隨後 `ev.on('dispose')` 之處理器見 `disposed` 即早退(`src/components/WThreejsVue.vue:394-399`、`:1131-1137`).此為既有行為,與 three/vtk 版本無關;若 JSDoc 與使用端預期銷毀時會收到 `dispose`,須另行裁示是否修正.
+- `opt` 為類別實例時,啟動時三維場景設定全取預設,其後改鍵仍經 `set*` 套用;元件層之鍵(寬高、選單、圖例)照舊讀取.主控 2026-12-26 裁示維持,已寫入 README〈Breaking changes〉.
+- 範圍值之取捨(主控 2026-12-26 同意):`helperGridDensity` 收 0～100000 之非整數、`axis*TickNum` 上限 1000、`axis*TitleDistance`／`TickLabelDistance` 任意有限數、`cameraFar` 僅須大於 0、座標陣列之 `null` 元素取 0 且只取前 3 個.
+- 載入期間更改其他設定鍵時,`items` 會於其後再下載一次(更新比對所用之前值於整次更新結束才存).結果正確,只多一次下載.
+- `addMesh` 與 `setMeshs` 並行時,先後次序取決於下載完成之時刻:`addMesh` 較晚完成者,其模型加在新清單之後.須確定次序者由使用端依序 `await`.
+- 元件銷毀時(`beforeDestroy`)不會向父層發出 `dispose` 事件:`beforeDestroy` 先置 `disposed = true`,隨後 `ev.on('dispose')` 之處理器見 `disposed` 即早退(`src/components/WThreejsVue.vue`).此為既有行為,與 three/vtk 版本無關;若 JSDoc 與使用端預期銷毀時會收到 `dispose`,須另行裁示是否修正.
 - 元件未呼叫 `renderer.setPixelRatio`,高 DPI 螢幕上畫布為 1:1 位元尺寸再由瀏覽器放大(較模糊).此為既有行為;three r187 起 pixelRatio 僅於 `setViewport()`／`setScissor()` 套用,本套件不呼叫此二者,故無影響.
-- VTP 之 `TriangleFilter` 只處理 polys:帶(strips)、線(lines)與頂點(verts)在三角化時被丟棄,頂點亦不共用(合成網格含一條三角帶時,輸出少該帶之 4 個三角形:723 對 727).此為既有行為、與 vtk.js 版本無關(38.1.1 與 38.2.2 相同);若使用端之 VTP 含 strips 而期望顯示,須另行裁示是否於 `buildTrianglePolyData` 前先轉換.
+- VTP 只顯示 polys:帶(strips)、線(lines)與頂點(verts)不顯示(合成網格含一條三角帶時,少該帶之 4 個三角形:723 對 727).此為既有行為、與 vtk.js 版本無關;若使用端之 VTP 含 strips 而期望顯示,須另行裁示是否先轉換.
+- 座標接近單精度上限(約 3e38)之模型不支援:平移縮放時溢位而無法顯示(非工程資料,不處理).
+- 純文字 VTP 之宣告個數與實際不符而未超過整檔位元組數者不拒絕:缺少之點視為不存在(被引用時為索引錯誤),多出之數值不讀;對照集以此為既有行為.主控 2026-12-26 裁示維持:改前可顯示之檔不因此失敗.
 - 無像素標準圖(`test/pics` 不存在);視覺回歸為升版時之一次性並排比對,程序與工具(`test/tools/visual*.mjs`、`vtp*.mjs`、`vtkClosureDiff.mjs`)見規則帳本 R08.
 - `visualShots.mjs` 之 STL 載入同步點仍為自訂(以請求完成數計,無共用函數可取代,R09 刻意不套);`test/` 之 `e2e-render-smoke` 之穩定判定較改前嚴(改前為任一通道差 ≤16 視為相同,現為位元組相同),三次全套、單檔連跑 5 次(共 8 次)與四個變異驗證下無偶發,若日後於負載機器偶發未穩定,先查是否為 SwiftShader 之非決定性再議.

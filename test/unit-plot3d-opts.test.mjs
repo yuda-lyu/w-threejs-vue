@@ -1,12 +1,15 @@
 import assert from 'assert'
 import { isDeepStrictEqual } from 'util'
-import { rowsPlot3d, rowsComp, keysPlot3dAxis, normPlot3dOpt, normCompOpt, readPlot3dOpts } from '../src/js/plot3dOpts.mjs'
+import * as plot3dOpts from '../src/js/plot3dOpts.mjs'
+
+
+let { rowsPlot3d, rowsComp, keysPlot3dAxis, normPlot3dOpt, normCompOpt, normMeshColor, readPlot3dOpts } = plot3dOpts
 
 
 //規則帳本對應: sgud/rule/rulebook.md 之 R10(設定鍵只在設定表定義一次)
 //預期表於此獨立寫出(不自設定表匯入), 為各鍵之規格: [種類, 預設值, 範圍]
 let want = {
-    backgroundColor: ['str', '#222'],
+    backgroundColor: ['color', '#222'],
     useHelperAxes: ['bol', true],
     helperAxesLengthRatio: ['num', 1, { min: 0 }],
     useHelperGrid: ['bol', true],
@@ -14,15 +17,15 @@ let want = {
     helperGridDensity: ['num', 50, { min: 0, max: 100000 }],
     helperGridPositionRatioZ: ['num', -1, {}],
     useLightAmbient: ['bol', true],
-    lightAmbientColor: ['str', '#999'],
+    lightAmbientColor: ['color', '#999'],
     useLightPoint: ['bol', false],
     lightPointPoss: ['poss', [[5, 5, 5], [-5, 5, 5], [5, -5, 5]]],
-    lightPointColor: ['str', '#fff'],
+    lightPointColor: ['color', '#fff'],
     lightPointIntensity: ['num', 100, { min: 0 }],
     lightPointDistance: ['num', 0, { min: 0 }],
     lightPointDecay: ['num', 2, { min: 0 }],
     useLightDirection: ['bol', true],
-    lightDirectionColor: ['str', '#fff'],
+    lightDirectionColor: ['color', '#fff'],
     lightDirectionIntensity: ['num', 3, { min: 0 }],
     lightDirectionPos: ['pos', [10, 10, 10]],
     cameraType: ['enum', 'perspective'],
@@ -47,9 +50,9 @@ for (let A of ['X', 'Y', 'Z']) {
         [`axis${A}TitleFontSize`]: ['str', '1.0rem'],
         [`axis${A}TitleFontFamily`]: ['str', 'Microsoft JhengHei'],
         [`axis${A}TitleDistance`]: ['num', 0.22, {}],
-        [`axis${A}LineColor`]: ['str', '#fff'],
+        [`axis${A}LineColor`]: ['color', '#fff'],
         [`axis${A}LineWidth`]: ['num', 1, { min: 0 }],
-        [`axis${A}TickLineColor`]: ['str', '#fff'],
+        [`axis${A}TickLineColor`]: ['color', '#fff'],
         [`axis${A}TickLineWidth`]: ['num', 1, { min: 0 }],
         [`axis${A}TickLineLength`]: ['num', 0.03, { min: 0 }],
         [`axis${A}TickNum`]: ['int', 11, { min: 1, max: 1000 }],
@@ -58,7 +61,7 @@ for (let A of ['X', 'Y', 'Z']) {
         [`axis${A}TickLabelColor`]: ['str', '#fff'],
         [`axis${A}TickLabelFontSize`]: ['str', '0.7rem'],
         [`axis${A}TickLabelFontFamily`]: ['str', 'Microsoft JhengHei'],
-        [`axis${A}GridLineColor`]: ['str', 'transparent'],
+        [`axis${A}GridLineColor`]: ['color', 'transparent'],
         [`axis${A}GridLineWidth`]: ['num', 1, { min: 0 }],
     })
 }
@@ -68,6 +71,7 @@ let wantComp = {
     menuYShift: ['num', 0, {}],
     legendHeight: ['num', null, { gt: 0 }],
     legendHeightMax: ['num', null, { gt: 0 }],
+    legendBackgroundColor: ['color', 'rgba(90,90,90,0.5)', {}],
 }
 
 
@@ -79,6 +83,10 @@ let revoked = (target) => {
 }
 
 
+//非空字串但無法解析為顏色者
+let badColors = [' ', 'abc', 'not-a-color', '0x10', 'null', '#ggg', '#12345', 'rgb(999, 0, 0)', 'rgba(1, 2, 3, 2)', 'var(--c)', 'currentColor']
+
+
 //casesOf, 依種類與範圍產出[輸入, 預期]; 預期為undefined代表回到預設值
 let casesOf = (kind, range = {}) => {
     let bad = (vs) => vs.map((v) => [v, undefined])
@@ -88,6 +96,12 @@ let casesOf = (kind, range = {}) => {
         return [
             ...same(['abc', ' ', '0x10', 'Infinity', '12abc', 'null', 'rgba(1, 2, 3, 0.5)']),
             ...bad([...commonBad, '', 0, 1, true, false, [], ['a']]),
+        ]
+    }
+    if (kind === 'color') {
+        return [
+            ...same(['#fff', '#1a2b3c', 'red', 'RED', 'transparent', 'rgb(1, 2, 3)', 'rgba(1, 2, 3, 0.5)', 'hsl(120, 50%, 50%)']),
+            ...bad([...commonBad, ...badColors, '', 0, 1, true, false, [], ['#fff'], [1, 2, 3], { r: 1, g: 2, b: 3 }]),
         ]
     }
     if (kind === 'bol') {
@@ -189,10 +203,32 @@ describe('plot3dOpts 設定表', function() {
             }
         })
 
-        it('元件層數值鍵之種類、預設值、範圍與規格一致', function() {
+        it('元件層數值鍵與顏色鍵之種類、預設值、範圍與規格一致', function() {
             assert.deepStrictEqual(rowsComp.map((r) => r[0]).sort(), Object.keys(wantComp).sort())
             for (let [key, kind, def, range] of rowsComp) {
                 assert.deepStrictEqual([kind, def, range || {}], [wantComp[key][0], wantComp[key][1], wantComp[key][2]], key)
+            }
+        })
+
+        it('[介-11] 會被解析之顏色鍵為color種類共14個, 只寫入CSS之顏色鍵維持字串種類', function() {
+            let axis = ['X', 'Y', 'Z'].flatMap((A) => ['LineColor', 'TickLineColor', 'GridLineColor'].map((s) => `axis${A}${s}`))
+            let colors = ['backgroundColor', 'lightAmbientColor', 'lightPointColor', 'lightDirectionColor', ...axis, 'legendBackgroundColor']
+            assert.strictEqual(colors.length, 14)
+            let got = [...rowsPlot3d, ...rowsComp].filter((r) => r[1] === 'color').map((r) => r[0])
+            assert.deepStrictEqual(got.sort(), colors.sort())
+            for (let key of ['labelTextColor', ...['X', 'Y', 'Z'].flatMap((A) => [`axis${A}TitleColor`, `axis${A}TickLabelColor`])]) {
+                assert.strictEqual(normPlot3dOpt(key, 'var(--c)'), 'var(--c)', key)
+            }
+        })
+
+        it('[介-11] 模型顏色: 可解析者照收, 未給或無法解析者取#fff', function() {
+            for (let v of ['#1a2b3c', 'red', 'rgba(1, 2, 3, 0.5)', 'transparent']) {
+                assert.strictEqual(normMeshColor(v), v)
+            }
+            let c = { r: 1, g: 2, b: 3 }
+            assert.strictEqual(normMeshColor(c), c) //既有行為: 模型顏色亦收色彩物件
+            for (let v of [undefined, null, '', ...badColors, 5, true, {}, [], revoked({})]) {
+                assert.strictEqual(normMeshColor(v), '#fff')
             }
         })
 

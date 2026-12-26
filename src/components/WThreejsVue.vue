@@ -5,9 +5,10 @@
     >
 
         <!-- 圖台區 -->
+        <!-- 須使用isolation:isolate自成堆疊層, 標註之z-index才不會越出圖台而蓋住選單與圖例 -->
         <div
             ref="panel"
-            :style="`width:${widthInp}px; height:${heightInp}px; opacity:${loading?0:1};`"
+            :style="`isolation:isolate; width:${widthInp}px; height:${heightInp}px; opacity:${loading?0:1};`"
             v-domresize
             @domresize="resizePanel"
         ></div>
@@ -183,8 +184,8 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Object} [opt={}] 輸入設定物件，預設{}；下列各設定鍵之初始化與其後更新(改值、設null、刪鍵)套用同一套規則，未給或無效值一律回到預設值(cameraPos、labelTextColor、labelTextFontFamily、labelTextFontSize僅於初始化讀取，其後之更新不生效)
  * @vue-prop {Number} [opt.width=0] 輸入元件寬度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0
  * @vue-prop {Number} [opt.height=0] 輸入元件高度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0
- * @vue-prop {Array} [opt.items=[]] 輸入3D場景中要渲染的物件資料陣列，預設[]
- * @vue-prop {String} [opt.backgroundColor='#222'] 輸入場景背景色字串，須為非空字串，未給或無效取預設'#222'
+ * @vue-prop {Array} [opt.items=[]] 輸入3D場景中要渲染的物件資料陣列，預設[]；元素之color未給或無法解析時取'#fff'；載入失敗之元素略過，其餘照常顯示，setMeshColor等方法所用之模型索引依已載入者之順序
+ * @vue-prop {String} [opt.backgroundColor='#222'] 輸入場景背景色字串，須為可解析之顏色，未給或無效取預設'#222'
  * @vue-prop {Boolean} [opt.useAutoRotate=false] 輸入是否啟用自動旋轉布林值，只收true或false，未給或無效取預設false
  * @vue-prop {Number} [opt.autoRotateDeg=20] 輸入自動旋轉角度數字，單位度，須為有限數或數字字串，未給或無效取預設20
  * @vue-prop {Boolean} [opt.useHelperAxes=true] 輸入是否顯示輔助軸線布林值，只收true或false，未給或無效取預設true
@@ -194,15 +195,15 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Number} [opt.helperGridDensity=50] 輸入輔助網格密度數字，須為大於等於0且小於等於100000之有限數或數字字串，未給或無效取預設50
  * @vue-prop {Number} [opt.helperGridPositionRatioZ=-1] 輸入輔助網格Z軸位置比例數字，須為有限數或數字字串，未給或無效取預設-1
  * @vue-prop {Boolean} [opt.useLightAmbient=true] 輸入是否啟用環境光布林值，只收true或false，未給或無效取預設true
- * @vue-prop {String} [opt.lightAmbientColor='#999'] 輸入環境光顏色字串，須為非空字串，未給或無效取預設'#999'
+ * @vue-prop {String} [opt.lightAmbientColor='#999'] 輸入環境光顏色字串，須為可解析之顏色，未給或無效取預設'#999'
  * @vue-prop {Boolean} [opt.useLightPoint=false] 輸入是否啟用點光源布林值，只收true或false，未給或無效取預設false
  * @vue-prop {Array} [opt.lightPointPoss] 輸入點光源位置陣列，須為非空之座標陣列清單[[x,y,z],...]，未給或無效取預設[[5,5,5],[-5,5,5],[5,-5,5]]
- * @vue-prop {String} [opt.lightPointColor='#fff'] 輸入點光源顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.lightPointColor='#fff'] 輸入點光源顏色字串，須為可解析之顏色，未給或無效取預設'#fff'
  * @vue-prop {Number} [opt.lightPointIntensity=100] 輸入點光源強度數字，須為大於等於0之有限數或數字字串，未給或無效取預設100
  * @vue-prop {Number} [opt.lightPointDistance=0] 輸入點光源照射距離數字，須為大於等於0之有限數或數字字串，未給或無效取預設0
  * @vue-prop {Number} [opt.lightPointDecay=2] 輸入點光源衰減率數字，須為大於等於0之有限數或數字字串，未給或無效取預設2
  * @vue-prop {Boolean} [opt.useLightDirection=true] 輸入是否啟用平行光布林值，只收true或false，未給或無效取預設true
- * @vue-prop {String} [opt.lightDirectionColor='#fff'] 輸入平行光顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.lightDirectionColor='#fff'] 輸入平行光顏色字串，須為可解析之顏色，未給或無效取預設'#fff'
  * @vue-prop {Number} [opt.lightDirectionIntensity=3] 輸入平行光強度數字，須為大於等於0之有限數或數字字串，未給或無效取預設3
  * @vue-prop {Array} [opt.lightDirectionPos] 輸入平行光位置物件，須為座標陣列[x,y,z]，元素為有限數或數字字串(未給之元素視為0)，未給或無效取預設[10,10,10]
  * @vue-prop {Boolean} [opt.useAxis=false] 輸入是否顯示座標軸布林值，只收true或false，未給或無效取預設false
@@ -211,9 +212,9 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {String} [opt.axisXTitleFontSize='1.0rem'] 輸入X軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'
  * @vue-prop {String} [opt.axisXTitleFontFamily='Microsoft JhengHei'] 輸入X軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
  * @vue-prop {Number} [opt.axisXTitleDistance=0.22] 輸入X軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22
- * @vue-prop {String} [opt.axisXLineColor='#fff'] 輸入X軸線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisXLineColor='#fff'] 輸入X軸線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'
  * @vue-prop {Number} [opt.axisXLineWidth=1] 輸入X軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
- * @vue-prop {String} [opt.axisXTickLineColor='#fff'] 輸入X軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisXTickLineColor='#fff'] 輸入X軸刻度線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'
  * @vue-prop {Number} [opt.axisXTickLineWidth=1] 輸入X軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
  * @vue-prop {Number} [opt.axisXTickLineLength=0.03] 輸入X軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03
  * @vue-prop {Number} [opt.axisXTickNum=11] 輸入X軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11
@@ -222,16 +223,16 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {String} [opt.axisXTickLabelColor='#fff'] 輸入X軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'
  * @vue-prop {String} [opt.axisXTickLabelFontSize='0.7rem'] 輸入X軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'
  * @vue-prop {String} [opt.axisXTickLabelFontFamily='Microsoft JhengHei'] 輸入X軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
- * @vue-prop {String} [opt.axisXGridLineColor='transparent'] 輸入X軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'
+ * @vue-prop {String} [opt.axisXGridLineColor='transparent'] 輸入X軸網格線顏色字串，須為可解析之顏色，未給或無效取預設'transparent'
  * @vue-prop {Number} [opt.axisXGridLineWidth=1] 輸入X軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
  * @vue-prop {String} [opt.axisYTitle='Y'] 輸入Y軸標題文字字串，須為非空字串，未給或無效取預設'Y'
  * @vue-prop {String} [opt.axisYTitleColor='#fff'] 輸入Y軸標題顏色字串，須為非空字串，未給或無效取預設'#fff'
  * @vue-prop {String} [opt.axisYTitleFontSize='1.0rem'] 輸入Y軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'
  * @vue-prop {String} [opt.axisYTitleFontFamily='Microsoft JhengHei'] 輸入Y軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
  * @vue-prop {Number} [opt.axisYTitleDistance=0.22] 輸入Y軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22
- * @vue-prop {String} [opt.axisYLineColor='#fff'] 輸入Y軸線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisYLineColor='#fff'] 輸入Y軸線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'
  * @vue-prop {Number} [opt.axisYLineWidth=1] 輸入Y軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
- * @vue-prop {String} [opt.axisYTickLineColor='#fff'] 輸入Y軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisYTickLineColor='#fff'] 輸入Y軸刻度線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'
  * @vue-prop {Number} [opt.axisYTickLineWidth=1] 輸入Y軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
  * @vue-prop {Number} [opt.axisYTickLineLength=0.03] 輸入Y軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03
  * @vue-prop {Number} [opt.axisYTickNum=11] 輸入Y軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11
@@ -240,16 +241,16 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {String} [opt.axisYTickLabelColor='#fff'] 輸入Y軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'
  * @vue-prop {String} [opt.axisYTickLabelFontSize='0.7rem'] 輸入Y軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'
  * @vue-prop {String} [opt.axisYTickLabelFontFamily='Microsoft JhengHei'] 輸入Y軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
- * @vue-prop {String} [opt.axisYGridLineColor='transparent'] 輸入Y軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'
+ * @vue-prop {String} [opt.axisYGridLineColor='transparent'] 輸入Y軸網格線顏色字串，須為可解析之顏色，未給或無效取預設'transparent'
  * @vue-prop {Number} [opt.axisYGridLineWidth=1] 輸入Y軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
  * @vue-prop {String} [opt.axisZTitle='Z'] 輸入Z軸標題文字字串，須為非空字串，未給或無效取預設'Z'
  * @vue-prop {String} [opt.axisZTitleColor='#fff'] 輸入Z軸標題顏色字串，須為非空字串，未給或無效取預設'#fff'
  * @vue-prop {String} [opt.axisZTitleFontSize='1.0rem'] 輸入Z軸標題字型大小字串，須為非空字串，未給或無效取預設'1.0rem'
  * @vue-prop {String} [opt.axisZTitleFontFamily='Microsoft JhengHei'] 輸入Z軸標題字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
  * @vue-prop {Number} [opt.axisZTitleDistance=0.22] 輸入Z軸標題與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.22
- * @vue-prop {String} [opt.axisZLineColor='#fff'] 輸入Z軸線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisZLineColor='#fff'] 輸入Z軸線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'
  * @vue-prop {Number} [opt.axisZLineWidth=1] 輸入Z軸線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
- * @vue-prop {String} [opt.axisZTickLineColor='#fff'] 輸入Z軸刻度線顏色字串，須為非空字串，未給或無效取預設'#fff'
+ * @vue-prop {String} [opt.axisZTickLineColor='#fff'] 輸入Z軸刻度線顏色字串，須為可解析之顏色，未給或無效取預設'#fff'
  * @vue-prop {Number} [opt.axisZTickLineWidth=1] 輸入Z軸刻度線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
  * @vue-prop {Number} [opt.axisZTickLineLength=0.03] 輸入Z軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03
  * @vue-prop {Number} [opt.axisZTickNum=11] 輸入Z軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11
@@ -258,7 +259,7 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {String} [opt.axisZTickLabelColor='#fff'] 輸入Z軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'
  * @vue-prop {String} [opt.axisZTickLabelFontSize='0.7rem'] 輸入Z軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'
  * @vue-prop {String} [opt.axisZTickLabelFontFamily='Microsoft JhengHei'] 輸入Z軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
- * @vue-prop {String} [opt.axisZGridLineColor='transparent'] 輸入Z軸網格線顏色字串，須為非空字串，未給或無效取預設'transparent'
+ * @vue-prop {String} [opt.axisZGridLineColor='transparent'] 輸入Z軸網格線顏色字串，須為可解析之顏色，未給或無效取預設'transparent'
  * @vue-prop {Number} [opt.axisZGridLineWidth=1] 輸入Z軸網格線寬度數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
  * @vue-prop {String} [opt.cameraType='perspective'] 輸入相機類型字串，可選'perspective'或'orthographic'，未給或無效取預設'perspective'
  * @vue-prop {Number} [opt.cameraFov=35] 輸入透視相機視野角度數字，須為大於0且小於180之有限數或數字字串，未給或無效取預設35
@@ -272,7 +273,7 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {String} [opt.labelTextFontFamily='Microsoft JhengHei'] 輸入區塊標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
  * @vue-prop {String} [opt.labelTextFontSize='0.8rem'] 輸入區塊標籤字型大小字串，須為非空字串，未給或無效取預設'0.8rem'
  * @vue-prop {Number} [opt.menuYShift=0] 輸入選單區域頂部位移數字，單位px，正值向下移動，須為有限數或數字字串，未給或無效取預設0
- * @vue-prop {Boolean} [opt.useSetting=true] 輸入是否顯示設定選單布林值，預設true
+ * @vue-prop {Boolean} [opt.useSetting=true] 輸入是否顯示設定選單布林值，預設true；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況
  * @vue-prop {String} [opt.menuSettingIcon] 輸入設定選單圖示SVG path字串，預設mdiCogOutline
  * @vue-prop {String} [opt.menuSettingTooltip='Settings'] 輸入設定選單tooltip文字字串，預設'Settings'
  * @vue-prop {Boolean} [opt.useMenuItemHelperAxes=true] 輸入是否顯示輔助軸線選單項目布林值，預設true
@@ -299,13 +300,15 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Boolean} [opt.useMenuItemViewYZ=true] 輸入是否顯示YZ平面視角選單項目布林值，預設true
  * @vue-prop {String} [opt.menuViewYZIcon] 輸入YZ平面視角圖示SVG path字串
  * @vue-prop {String} [opt.menuViewYZTooltip='YZ plane'] 輸入YZ平面視角tooltip文字字串，預設'YZ plane'
- * @vue-prop {Boolean} [opt.useLegend=true] 輸入是否顯示圖例布林值，預設true
+ * @vue-prop {Boolean} [opt.useLegend=true] 輸入是否顯示圖例布林值，預設true；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況
  * @vue-prop {Boolean} [opt.useMenuItemLegend=true] 輸入是否顯示圖例選單項目布林值，預設true
  * @vue-prop {String} [opt.menuLegendIcon] 輸入圖例圖示SVG path字串，預設mdiListBoxOutline
  * @vue-prop {String} [opt.menuLegendTooltip='Legend'] 輸入圖例tooltip文字字串，預設'Legend'
- * @vue-prop {String} [opt.legendBackgroundColor='rgba(90,90,90,0.5)'] 輸入圖例區域背景色字串，預設'rgba(90,90,90,0.5)'
+ * @vue-prop {String} [opt.legendBackgroundColor='rgba(90,90,90,0.5)'] 輸入圖例區域背景色字串，須為可解析之顏色，未給或無效取預設'rgba(90,90,90,0.5)'
  * @vue-prop {Number} [opt.legendHeight] 輸入圖例區域固定高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
  * @vue-prop {Number} [opt.legendHeightMax] 輸入圖例區域最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
+ * @vue-event {Error} error 初始化或模型載入失敗時發出；模型載入失敗者每檔發出一次，其餘模型照常顯示，並另帶itemIndex(該檔於opt.items之索引)與itemName(該檔之名稱)
+ * @vue-event {Object} warn 發生不影響使用之狀況時發出，內容為{code,index,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫
  */
 export default {
     directives: {
@@ -351,6 +354,9 @@ export default {
             nidInit: 0,
             nidRefresh: 0,
             optTemp: null,
+            optSwitch: {}, //最近一次套用之opt.useSetting與opt.useLegend
+            loadItems: null, //進行中之opt.items載入, 為{ items, ac }
+            creating: null, //最近一次建立圖台之結束通知(Promise), 不會拒絕
 
             meshs: [],
 
@@ -400,6 +406,8 @@ export default {
         vo.disposed = true
         vo.syncPending = false
         clearInterval(vo.timer)
+        vo.dbcRefresh.cancel() //尚未執行之更新不再執行
+        vo.abortLoadItems() //起始載入期間尚無ev可供銷毀, 故須由此中止
         vo.dispose(true)
     },
     watch: {
@@ -408,6 +416,11 @@ export default {
                 // console.log('watch opt handler', cloneDeep(value))
 
                 let vo = this
+
+                //items於載入中再次變更, 即中止前一次, 不等更新輪到
+                if (vo.loadItems !== null && !isEqual(vo.toItems(get(vo, 'opt.items')), vo.loadItems.items)) {
+                    vo.abortLoadItems()
+                }
 
                 //refreshDebounce
                 vo.refreshDebounce()
@@ -813,15 +826,15 @@ export default {
         updateMenus: function() {
             let vo = this
 
-            let useSetting = get(vo, 'opt.useSetting', null)
-            if (!isbol(useSetting)) {
-                useSetting = true
-            }
-
-            let useLegend = get(vo, 'opt.useLegend', null)
-            if (!isbol(useLegend)) {
-                useLegend = true
-            }
+            //useSetting, useLegend為起始值與變更指令, 只在該鍵本身之值改變時寫入, 其他鍵改變時保留使用者手動切換之現況
+            each(['useSetting', 'useLegend'], (k) => {
+                let v = get(vo, `opt.${k}`, null)
+                if (haskey(vo.optSwitch, k) && isEqual(vo.optSwitch[k], v)) {
+                    return
+                }
+                vo.optSwitch[k] = v
+                vo[k] = isbol(v) ? v : true
+            })
 
             let menuSettingIcon = get(vo, 'opt.menuSettingIcon', '')
             if (!isestr(menuSettingIcon)) {
@@ -924,8 +937,6 @@ export default {
             }
 
             //save
-            vo.useSetting = useSetting
-            vo.useLegend = useLegend
             vo.menuSettingIcon = menuSettingIcon
             vo.menuSettingTooltip = menuSettingTooltip
             vo.menuHelperAxesIcon = menuHelperAxesIcon
@@ -957,11 +968,8 @@ export default {
         refreshLegend: function() {
             let vo = this
 
-            //legendBackgroundColor
-            let legendBackgroundColor = get(vo, 'opt.legendBackgroundColor', '')
-            if (!isestr(legendBackgroundColor)) {
-                legendBackgroundColor = 'rgba(90,90,90,0.5)'
-            }
+            //legendBackgroundColor, 未給或無法解析者取預設
+            let legendBackgroundColor = normCompOpt('legendBackgroundColor', get(vo, 'opt.legendBackgroundColor', null))
 
             vo.useLegendBackgroundColor = oc.toRgbaString(legendBackgroundColor)
             // console.log('useLegendBackgroundColor', vo.useLegendBackgroundColor)
@@ -985,6 +993,25 @@ export default {
 
         },
 
+        toItems: function(v) {
+            return Array.isArray(v) ? v : []
+        },
+
+        startLoadItems: function(items) {
+            let vo = this
+            let ac = new AbortController()
+            vo.loadItems = Object.freeze({ items, ac }) //凍結者不被轉為響應式
+            return ac.signal
+        },
+
+        abortLoadItems: function() {
+            let vo = this
+            if (vo.loadItems !== null) {
+                vo.loadItems.ac.abort()
+            }
+            vo.loadItems = null
+        },
+
         init: async function(nid) {
             let vo = this
 
@@ -996,6 +1023,12 @@ export default {
             //nid
             if (!isnum(nid)) {
                 nid = ++vo.nidInit
+            }
+
+            //release, 任一時刻只有一個圖台: 先中止前一次之載入並釋放前一個圖台
+            if (nid === vo.nidInit) {
+                vo.abortLoadItems()
+                vo.dispose(true)
             }
 
             let core = async () => {
@@ -1013,24 +1046,58 @@ export default {
                 vo.loading = true
                 vo.$emit('loading', true)
 
-                //optPlot3d
-                let optUsed = cloneDeep(vo.opt)
-                let optPlot3d = cloneDeep(optUsed)
-                optPlot3d.domPanel = vo.$refs.panel
+                //creating
+                let creatingPre = vo.creating
+                let endCreating
+                vo.creating = new Promise((resolve) => {
+                    endCreating = resolve
+                })
 
-                //items
-                let items = get(optPlot3d, 'items', [])
-                // console.log('items', items)
+                let optUsed
+                let ev
+                let signal
+                try {
 
-                //plot3d
-                let ev = await plot3d(items, optPlot3d)
-                if (vo.disposed || nid !== vo.nidInit) {
-                    ev.dispose()
-                    return
+                    //前一次之建立尚未返回者, 等其返回並釋放後才建立
+                    await creatingPre
+                    if (vo.disposed || nid !== vo.nidInit) {
+                        return
+                    }
+
+                    do {
+
+                        //optPlot3d
+                        optUsed = cloneDeep(vo.opt)
+                        let optPlot3d = cloneDeep(optUsed)
+                        optPlot3d.domPanel = vo.$refs.panel
+
+                        //items
+                        let items = vo.toItems(get(optPlot3d, 'items'))
+                        // console.log('items', items)
+
+                        //signal
+                        signal = vo.startLoadItems(vo.toItems(get(optUsed, 'items')))
+                        optPlot3d.signal = signal
+
+                        //plot3d
+                        ev = await plot3d(items, optPlot3d)
+                        if (vo.disposed || nid !== vo.nidInit || signal.aborted) {
+                            ev.dispose()
+                        }
+                        if (vo.disposed || nid !== vo.nidInit) {
+                            return
+                        }
+
+                    } while (signal.aborted) //items於載入中再次變更者, 以最新之opt重新開始
+                    vo.loadItems = null
+
+                    //save
+                    vo.ev = ev
+
                 }
-
-                //save
-                vo.ev = ev
+                finally {
+                    endCreating()
+                }
 
                 //resolveInit
                 let resolveInit = () => {}
@@ -1088,9 +1155,11 @@ export default {
                     }
                     // console.log('error', err)
 
-                    //reset and emit loading
-                    vo.loading = false
-                    vo.$emit('loading', false)
+                    //init尚未發出者為初始化失敗, 須結束loading; 其後者為個別操作之錯誤(例如某檔載入失敗), 只轉發
+                    if (!initHandled) {
+                        vo.loading = false
+                        vo.$emit('loading', false)
+                    }
 
                     //emit
                     vo.$emit('error', err)
@@ -1110,6 +1179,13 @@ export default {
                     vo.$emit('prog', msg)
                 })
                 ev.on('error', handleError)
+                ev.on('warn', (msg) => {
+                    if (vo.disposed || nid !== vo.nidInit) {
+                        return
+                    }
+                    // console.log('warn', msg)
+                    vo.$emit('warn', msg)
+                })
                 ev.on('dispose', () => {
                     if (vo.disposed || nid !== vo.nidInit) {
                         resolveInit()
@@ -1423,13 +1499,13 @@ export default {
                             }
                             else if (cf === 'reloadItems') {
                                 needReloadItems = true
-                                itemsToReload = Array.isArray(v.vNew) ? cloneDeep(v.vNew) : []
+                                itemsToReload = cloneDeep(vo.toItems(v.vNew))
                             }
                             else {
                                 let fun = get(vo, cf)
                                 if (isfun(fun)) {
                                     try {
-                                        await fun(v.vNew)
+                                        fun(v.vNew)
                                     }
                                     catch (err) {
                                         console.log(err)
@@ -1441,16 +1517,22 @@ export default {
                             console.log(`尚未建置 ${k} 之 set 函數`)
                         }
                     }
-                    if (needReloadItems) {
-                        let setMeshs = get(vo, 'ev.setMeshs')
-                        if (isfun(setMeshs)) {
-                            await setMeshs(itemsToReload)
-                        }
-                    }
                 }
                 finally {
                     if (isfun(endBatchUpdate)) {
                         endBatchUpdate()
+                    }
+                }
+
+                //reloadItems, 批次只包同步套用設定之段落, 下載期間視角改變照常重繪
+                if (needReloadItems) {
+                    let setMeshs = get(vo, 'ev.setMeshs')
+                    if (isfun(setMeshs)) {
+                        let signal = vo.startLoadItems(itemsToReload)
+                        await setMeshs(itemsToReload, { signal })
+                        if (!signal.aborted) {
+                            vo.loadItems = null
+                        }
                     }
                 }
 

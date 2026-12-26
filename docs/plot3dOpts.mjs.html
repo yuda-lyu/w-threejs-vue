@@ -29,7 +29,7 @@
 <nav >
     
     
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li></ul>
     
 </nav>
 
@@ -50,11 +50,12 @@ import iseint from 'wsemi/src/iseint.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import isbol from 'wsemi/src/isbol.mjs'
 import isearr from 'wsemi/src/isearr.mjs'
+import oc from 'wsemi/src/color.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 
 
 //設定表: 每鍵一列[鍵名, 種類, 預設值, 範圍]. 初始化(readPlot3dOpts)與各set*函數(normPlot3dOpt)共用本表, 未給(undefined、null)、讀取拋錯、種類不符或超出範圍者一律回到預設值
-//種類: str非空字串; bol布林(只收true、false); num有限數或數字字串(isenum, 範圍為gt、min、lt、max); int整數或整數字串(iseint, 範圍為use、min、max);
+//種類: str非空字串; color可由wsemi之color解析之顏色字串(解析拋錯者無效); bol布林(只收true、false); num有限數或數字字串(isenum, 範圍為gt、min、lt、max); int整數或整數字串(iseint, 範圍為use、min、max);
 //      enum列舉(範圍為允許值, 嚴格相等); pos座標[x,y,z](非空陣列, 前3元素為有限數或數字字串, 未給之元素視為0); poss座標清單(非空陣列, 各元素為座標陣列)
 
 
@@ -65,9 +66,9 @@ let rowsAxis = (A) => [
     [`axis${A}TitleFontSize`, 'str', '1.0rem'],
     [`axis${A}TitleFontFamily`, 'str', 'Microsoft JhengHei'],
     [`axis${A}TitleDistance`, 'num', 0.22],
-    [`axis${A}LineColor`, 'str', '#fff'],
+    [`axis${A}LineColor`, 'color', '#fff'],
     [`axis${A}LineWidth`, 'num', 1, { min: 0 }], //WebGL限制只能為1
-    [`axis${A}TickLineColor`, 'str', '#fff'],
+    [`axis${A}TickLineColor`, 'color', '#fff'],
     [`axis${A}TickLineWidth`, 'num', 1, { min: 0 }], //WebGL限制只能為1
     [`axis${A}TickLineLength`, 'num', 0.03, { min: 0 }],
     [`axis${A}TickNum`, 'int', 11, { min: 1, max: 1000 }], //上限避免極大值卡死頁面
@@ -76,14 +77,14 @@ let rowsAxis = (A) => [
     [`axis${A}TickLabelColor`, 'str', '#fff'],
     [`axis${A}TickLabelFontSize`, 'str', '0.7rem'],
     [`axis${A}TickLabelFontFamily`, 'str', 'Microsoft JhengHei'],
-    [`axis${A}GridLineColor`, 'str', 'transparent'],
+    [`axis${A}GridLineColor`, 'color', 'transparent'],
     [`axis${A}GridLineWidth`, 'num', 1, { min: 0 }], //WebGL限制只能為1
 ]
 
 
 //plot3d之設定鍵(座標軸鍵另由rowsAxis產生)
 let rowsBase = [
-    ['backgroundColor', 'str', '#222'],
+    ['backgroundColor', 'color', '#222'],
     ['useHelperAxes', 'bol', true],
     ['helperAxesLengthRatio', 'num', 1, { min: 0 }],
     ['useHelperGrid', 'bol', true],
@@ -91,15 +92,15 @@ let rowsBase = [
     ['helperGridDensity', 'num', 50, { min: 0, max: 100000 }], //上限避免極大值卡死頁面
     ['helperGridPositionRatioZ', 'num', -1],
     ['useLightAmbient', 'bol', true],
-    ['lightAmbientColor', 'str', '#999'],
+    ['lightAmbientColor', 'color', '#999'],
     ['useLightPoint', 'bol', false],
     ['lightPointPoss', 'poss', [[5, 5, 5], [-5, 5, 5], [5, -5, 5]]],
-    ['lightPointColor', 'str', '#fff'],
+    ['lightPointColor', 'color', '#fff'],
     ['lightPointIntensity', 'num', 100, { min: 0 }],
     ['lightPointDistance', 'num', 0, { min: 0 }], //0為無限遠
     ['lightPointDecay', 'num', 2, { min: 0 }],
     ['useLightDirection', 'bol', true],
-    ['lightDirectionColor', 'str', '#fff'],
+    ['lightDirectionColor', 'color', '#fff'],
     ['lightDirectionIntensity', 'num', 3, { min: 0 }],
     ['lightDirectionPos', 'pos', [10, 10, 10]],
     ['cameraType', 'enum', 'perspective', ['perspective', 'orthographic']],
@@ -126,14 +127,19 @@ let rowsPlot3d = [...rowsBase, ...rowsAxis('X'), ...rowsAxis('Y'), ...rowsAxis('
 let keysPlot3dAxis = ['X', 'Y', 'Z'].flatMap((A) => rowsAxis(A).map((row) => row[0]))
 
 
-//元件層之數值鍵(布林與字串鍵只於元件之單一讀取處判定)
+//元件層之數值鍵與顏色鍵(布林與字串鍵只於元件之單一讀取處判定)
 let rowsComp = [
     ['width', 'num', 0, { min: 0 }],
     ['height', 'num', 0, { min: 0 }],
     ['menuYShift', 'num', 0],
     ['legendHeight', 'num', null, { gt: 0 }], //null代表不套用樣式
     ['legendHeightMax', 'num', null, { gt: 0 }],
+    ['legendBackgroundColor', 'color', 'rgba(90,90,90,0.5)'],
 ]
+
+
+//模型顏色未給或無效時之預設
+let defMeshColor = '#fff'
 
 
 //-0正規化為0; 字串之前後空白由Number略過
@@ -179,9 +185,22 @@ let toPoss = (v) => {
 }
 
 
+//是否為可解析之顏色, 解析拋錯者視為無效
+let isColor = (v) => {
+    try {
+        oc.toRgba(v)
+        return true
+    }
+    catch (err) {
+        return false
+    }
+}
+
+
 //各種類之判定與轉換, 不合格回傳undefined
 let kinds = {
     str: (v) => isestr(v) ? v : undefined,
+    color: (v) => isestr(v) &amp;&amp; isColor(v) ? v : undefined,
     bol: (v) => isbol(v) ? v : undefined,
     num: (v, spec = {}) => isenum(v, spec) ? toNum(v) : undefined,
     int: (v, spec) => iseint(v, spec) ? toNum(v) : undefined,
@@ -226,13 +245,22 @@ let normPlot3dOpt = (key, v) => normRow(mapPlot3d.get(key), v)
 
 
 /**
- * 依設定表正規化元件層之單一數值設定
+ * 依設定表正規化元件層之單一設定
  *
- * @param {String} key 輸入設定鍵名字串, 須為width、height、menuYShift、legendHeight、legendHeightMax之一
+ * @param {String} key 輸入設定鍵名字串, 須為width、height、menuYShift、legendHeight、legendHeightMax、legendBackgroundColor之一
  * @param {*} v 輸入值, 未給或無效回傳預設值
- * @returns {Number|null} 回傳正規化後之數字, 或預設值
+ * @returns {Number|String|null} 回傳正規化後之值, 或預設值
  */
 let normCompOpt = (key, v) => normRow(mapComp.get(key), v)
+
+
+/**
+ * 正規化模型顏色(items[].color)
+ *
+ * @param {*} v 輸入顏色, 未給或無法解析者回傳預設顏色'#fff'
+ * @returns {String|Object} 回傳可解析之顏色
+ */
+let normMeshColor = (v) => isColor(v) ? v : defMeshColor
 
 
 /**
@@ -257,6 +285,7 @@ export {
     keysPlot3dAxis,
     normPlot3dOpt,
     normCompOpt,
+    normMeshColor,
     readPlot3dOpts
 }
 </code></pre>
@@ -273,7 +302,7 @@ export {
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 24 2026 00:05:44 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Sat Dec 26 2026 17:49:08 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

@@ -1,4 +1,4 @@
-//以本套件實際使用之vtkPolyDataToBufferGeometry(@kitware/vtk.js XMLPolyDataReader + TriangleFilter)解析四種編碼之合成VTP, 輸出各階段雜湊(升版前後比對用, 規則帳本R08)
+//以本套件實際使用之loadVtpAsGeometry載入四種編碼之合成VTP, 輸出vtk.js解析結果與geometry之雜湊(升版前後比對用, 規則帳本R08)
 //用法: node test/tools/vtpGeomHash.mjs <輸出json>   (升版前、後各跑一次, 兩份json應逐位相同, 僅vtkVer不同)
 import fs from 'fs'
 import path from 'path'
@@ -13,7 +13,8 @@ if (typeof globalThis.Node === 'undefined') {
 let here = path.dirname(fileURLToPath(import.meta.url))
 let root = path.resolve(here, '..', '..')
 let { genMesh, variants } = await import(pathToFileURL(path.join(here, 'vtpGen.mjs')).href)
-let { parseVtpArrayBuffer, buildTrianglePolyData, vtkPolyDataToBufferGeometry } = await import(pathToFileURL(path.join(root, 'src', 'js', 'vtkPolyDataToBufferGeometry.mjs')).href)
+let { default: loadVtpAsGeometry } = await import(pathToFileURL(path.join(root, 'src', 'js', 'loadVtpAsGeometry.mjs')).href)
+let { default: vtkXMLPolyDataReader } = await import('@kitware/vtk.js/IO/XML/XMLPolyDataReader.js')
 
 let fpOut = process.argv[2]
 if (!fpOut) {
@@ -29,7 +30,9 @@ let out = { vtkVer, meshes: {} }
 let m = genMesh({})
 for (let [name, fn] of Object.entries(variants)) {
     let buf = fn(m)
-    let polyData = parseVtpArrayBuffer(toAb(buf))
+    let reader = vtkXMLPolyDataReader.newInstance()
+    reader.parseAsArrayBuffer(toAb(buf))
+    let polyData = reader.getOutputData(0)
     let raw = {
         points: sha(polyData.getPoints().getData()),
         nPoints: polyData.getPoints().getNumberOfPoints(),
@@ -37,23 +40,16 @@ for (let [name, fn] of Object.entries(variants)) {
         nPolysRaw: polyData.getPolys().getData().length,
         strips: sha(polyData.getStrips().getData()),
     }
-    let tri = buildTrianglePolyData(polyData)
-    let triInfo = {
-        points: sha(tri.getPoints().getData()),
-        polys: sha(tri.getPolys().getData()),
-        nPolys: tri.getPolys().getData().length,
-        strips: tri.getStrips() ? tri.getStrips().getData().length : 0,
-    }
-    let g = vtkPolyDataToBufferGeometry(polyData)
+    let url = URL.createObjectURL(new Blob([buf]))
+    let g = await loadVtpAsGeometry(url)
+    URL.revokeObjectURL(url)
     let bb = g.boundingBox
     out.meshes[name] = {
         bytes: buf.length,
         raw,
-        tri: triInfo,
         geom: {
             pos: sha(g.getAttribute('position').array),
             idx: sha(g.getIndex().array),
-            nrm: sha(g.getAttribute('normal').array),
             nIdx: g.getIndex().count,
             bbMin: bb.min.toArray(),
             bbMax: bb.max.toArray(),

@@ -1,6 +1,15 @@
+import filter from 'lodash-es/filter.js'
 import map from 'lodash-es/map.js'
 import min from 'lodash-es/min.js'
 import max from 'lodash-es/max.js'
+
+
+//isEmptyMesh, 是否為空模型(沒有任何三角形)
+let isEmptyMesh = (mesh) => {
+    let geometry = mesh.geometry
+    let n = geometry.index ? geometry.index.count : geometry.attributes.position.count
+    return n < 3
+}
 
 
 let getCsrdFromMesh = (mesh) => {
@@ -64,7 +73,9 @@ let getBoxFromMeshs = (meshs) => {
 }
 
 
+//getCsrdFromMeshs, 空模型不計入
 let getCsrdFromMeshs = (meshs) => {
+    meshs = filter(meshs, (mesh) => !isEmptyMesh(mesh))
     if (meshs.length === 0) {
         return {
             xc: 0,
@@ -103,5 +114,9 @@ let getCsrdFromMeshs = (meshs) => {
     }
 }
 
+
+export {
+    isEmptyMesh
+}
 
 export default getCsrdFromMeshs

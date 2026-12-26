@@ -6,6 +6,9 @@ export class CSS2DRenderer {
 
     constructor() {
         this.domElement = new FakeElement('div')
+        this.scene = null
+        this.camera = null
+        this.nRender = 0
         globalThis.__plot3dFakes.css2d.push(this)
     }
 
@@ -14,6 +17,10 @@ export class CSS2DRenderer {
         this.domElement.clientHeight = h
     }
 
-    render() {}
+    render(scene, camera) {
+        this.scene = scene
+        this.camera = camera
+        this.nRender++
+    }
 
 }

@@ -63,7 +63,11 @@ class FakeElement {
         }
     }
 
+    //countListeners, 某事件之監聽數; 未給type為全部事件之合計
     countListeners(type) {
+        if (type === undefined) {
+            return [...this.listeners.values()].reduce((n, v) => n + v.size, 0)
+        }
         return (this.listeners.get(type) || new Set()).size
     }
 
@@ -108,7 +112,8 @@ let installFakeDom = () => {
 
 //登記表: 各替身之實例
 if (!globalThis.__plot3dFakes) {
-    globalThis.__plot3dFakes = { webgl: [], css2d: [], controls: [], raf: [] }
+    //errWebgl: 有值時建立WebGLRenderer即拋出該錯誤; onRender: 每次實際繪製時呼叫(renderer, scene, camera)
+    globalThis.__plot3dFakes = { webgl: [], css2d: [], controls: [], raf: [], errWebgl: null, onRender: null }
 }
 
 

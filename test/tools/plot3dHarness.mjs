@@ -4,6 +4,7 @@ import { installFakeDom, FakeElement } from './plot3dFakeDom.mjs'
 
 
 let urlPlot3d = new URL('../../src/js/plot3d.mjs', import.meta.url).href
+let urlPlot3dHarness = `${urlPlot3d}?harness`
 
 let fakes = new Map([
     ['three', new URL('./plot3dFakeThree.mjs', import.meta.url).href],
@@ -13,8 +14,16 @@ let fakes = new Map([
 
 let targets = new Set()
 
+//importFails, 「匯入者網址 匯入字串」對應尚須失敗之次數
+let importFails = new Map()
+
 registerHooks({
     resolve(specifier, context, nextResolve) {
+        let key = `${context.parentURL} ${specifier}`
+        if (importFails.get(key) > 0) {
+            importFails.set(key, importFails.get(key) - 1)
+            throw new Error(`import failed: ${specifier}`)
+        }
         if (context.parentURL && targets.has(context.parentURL) && fakes.has(specifier)) {
             return { url: fakes.get(specifier), shortCircuit: true }
         }
@@ -32,7 +41,25 @@ let loadPlot3d = async (url = urlPlot3d) => {
 }
 
 
-//genStl, 邊長2之立方體(12個三角面)之ASCII STL, 以data網址供STLLoader載入
+//failImport, 令url之plot3d(同loadPlot3d之url)匯入specifier時失敗n次, 模擬載入程式之區塊下載失敗
+let failImport = (url, specifier, n = 1) => {
+    importFails.set(`${url}?harness ${specifier}`, n)
+}
+
+
+//until, 等條件成立(輪詢真計時器), 逾時拋錯
+let until = async (fun, label = '', ms = 20000) => {
+    let t0 = Date.now()
+    while (!fun()) {
+        if (Date.now() - t0 > ms) {
+            throw new Error(`until timeout: ${label || fun}`)
+        }
+        await new Promise((resolve) => setTimeout(resolve, 5))
+    }
+}
+
+
+//genStl, 邊長2之立方體(12個三角面)之ASCII STL, 以data網址供addStl載入
 let genStlUrl = () => {
     let v = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]
     let fs = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6], [1, 2, 6], [1, 6, 5], [0, 4, 7], [0, 7, 3]]
@@ -82,13 +109,20 @@ let sigObject = (o) => {
 }
 
 
-//createPlot, 以給定之opt與items建立plot3d, 回傳操作與觀察用之物件
-let createPlot = async (opt = {}, { items = [cube()], url } = {}) => {
-    let plot3d = await loadPlot3d(url)
-    let reg = globalThis.__plot3dFakes
+//genPanel, 圖台之替身元素
+let genPanel = () => {
     let panel = new FakeElement('div')
     panel.clientWidth = 800
     panel.clientHeight = 600
+    return panel
+}
+
+
+//createPlot, 以給定之opt與items建立plot3d, 回傳操作與觀察用之物件; on為取得ev後立即掛上之監聽({ 事件名: 函數 })
+let createPlot = async (opt = {}, { items = [cube()], url, on = {} } = {}) => {
+    let plot3d = await loadPlot3d(url)
+    let reg = globalThis.__plot3dFakes
+    let panel = genPanel()
 
     //以屬性描述子複製opt, 不觸發存取器, 且保留原型
     let o = Object.create(Object.getPrototypeOf(opt), Object.getOwnPropertyDescriptors(opt))
@@ -99,6 +133,9 @@ let createPlot = async (opt = {}, { items = [cube()], url } = {}) => {
     let nControls = reg.controls.length
     let nRaf = reg.raf.length
     let ev = await plot3d(items, o)
+    for (let [name, fun] of Object.entries(on)) {
+        ev.on(name, fun)
+    }
     let renderer = reg.webgl[nWebgl]
     let rendererLabels = reg.css2d[nCss2d]
     let controls = () => reg.controls[reg.controls.length - 1]
@@ -106,11 +143,17 @@ let createPlot = async (opt = {}, { items = [cube()], url } = {}) => {
         throw new Error('controls not created')
     }
 
+    let nRenderAtInit = null
     if (!ev.getReady()) {
+        let timer
         await new Promise((resolve, reject) => {
-            ev.on('init', resolve)
+            timer = setTimeout(() => reject(new Error('init not emitted')), 15000) //未發init者於此明確失敗, 不等測試逾時
+            ev.on('init', () => {
+                nRenderAtInit = renderer.nRender
+                resolve()
+            })
             ev.on('error', reject)
-        })
+        }).finally(() => clearTimeout(timer))
     }
 
     let clicks = []
@@ -120,6 +163,7 @@ let createPlot = async (opt = {}, { items = [cube()], url } = {}) => {
 
     //signature, 場景、相機、控制器之可觀察狀態(與建立順序無關)
     let signature = () => {
+        ev.render() //設定之套用於微任務才重繪, 讀取前先同步繪製
         let camera = renderer.camera
         let scene = renderer.scene
         let objs = []
@@ -136,6 +180,17 @@ let createPlot = async (opt = {}, { items = [cube()], url } = {}) => {
             controls: [rnd(c.azimuthAngle), rnd(c.polarAngle)],
             objects: objs,
         }
+    }
+
+    //meshs, 場景內之模型(以name辨識)
+    let meshs = () => {
+        let r = []
+        renderer.scene.traverse((x) => {
+            if (x.isMesh && x.name) {
+                r.push(x)
+            }
+        })
+        return r
     }
 
     //lookAtMesh, 替身控制器不移動相機, 拾取前令相機看向原點
@@ -156,12 +211,17 @@ let createPlot = async (opt = {}, { items = [cube()], url } = {}) => {
         animate()
     }
 
-    return { ev, panel, renderer, rendererLabels, controls, signature, lookAtMesh, pointer, frame, clicks, configs }
+    return { ev, panel, renderer, rendererLabels, controls, signature, meshs, lookAtMesh, pointer, frame, clicks, configs, nRenderAtInit }
 }
 
 
 export {
+    urlPlot3d,
+    urlPlot3dHarness,
     loadPlot3d,
+    failImport,
+    until,
     createPlot,
+    genPanel,
     cube
 }
