@@ -2,31 +2,35 @@
 
 本檔記當前已開發功能之最新狀態,只記現況不寫過程(過程見 `sgud/exp/experience.md`);藍圖(規則)見 `sgud/rule/rulebook.md`,兩者比對即知尚未做到者.
 
-## 版本與相依(2026-12-26 驗證)
+## 版本與相依(2026-12-27 驗證)
 
 | 項 | 現況 |
 |---|---|
 | 套件版號 | 以 `package.json` 為準(版號、發布與 `dist/`、`docs/` 之產製不屬本檔,由發布流程處理) |
 | three | `^0.187.0`(已安裝 0.187.0) |
 | @kitware/vtk.js | `^38.2.20`(已安裝 38.2.20) |
-| w-gis | `^1.1.84`(已安裝 1.1.84);剖面只用 `calcMeshSection`、`buildCalcMeshSection` |
+| w-gis | `^1.1.85`(已安裝 1.1.85);剖面只用 `calcMeshSection`、`buildCalcMeshSection` |
 | camera-controls | `^3.1.2`(peer `three >=0.126.1`,與 three 0.187.0 共用同一份) |
 | Vue / 工具鏈 | Vue 2.7 與 `@vue/cli-service` 5,維持現狀 |
 
 ## 功能(對外為單一 Vue2 元件 `WThreejsVue`,以 `opt` 設定)
 
 - 載入並顯示三維模型:`opt.items[]`(STL 以自有之 `parseStl` 解析;VTP 之純文字三角形檔以快速解析,其餘由 `readVtpPieces` 讀取各 Piece 之 `Points` 與 `Polys`,其他區段不解析,vtk.js 只用於 zlib 解壓與多邊形三角化;兩者皆合併相同頂點為有索引而無 `normal` 之 `BufferGeometry`,以面法線上色;R13);每項可設 `name`、`color`(含透明度);顯示圖例(可開關、可設高度)與各 mesh 之標籤(`CSS2DRenderer`).
-- 場景:背景色、尺寸(`opt.width/height`,畫布位元尺寸等於設定值,**不乘 `devicePixelRatio`**)、相機(透視/正交,fov/near/far/比例,方位角/極角)、自動旋轉、環境光/點光源(可多個)/平行光、輔助軸(`AxesHelper`)與輔助網格(`GridHelper`)、座標軸(X/Y/Z 之標題、軸線、刻度、刻度標籤、網格線,皆可設色/寬/字型/距離).
-- 互動:`camera-controls` 作用於標籤層(拖曳旋轉、滾輪縮放、平移),左側選單(設定、輔助軸、網格、透視、座標軸、自動旋轉、XY/XZ/YZ 視角、圖例);點擊 mesh 觸發 `click-mesh`.
+- 場景:背景色、尺寸(`opt.width/height`,畫布位元尺寸等於設定值,**不乘 `devicePixelRatio`**)、相機(透視/正交,fov/near/far/比例,方位角/極角)、自動旋轉、環境光/點光源(可多個)/平行光、輔助軸(`AxesHelper`)與輔助網格(`GridHelper`)、座標軸(X/Y/Z 之標題、軸線、刻度、刻度標籤、網格線,皆可設色/寬/字型/距離).刻度標籤為該刻度位置所對應之模型原始座標,首尾刻度恰為外框兩端;三軸範圍不同者各依自己之方向(R17).
+- 各模型之個別設定:以 `setMeshLabelText`、`setMeshLabelVisible`、`setMeshLabelTextColor`、`setMeshLabelTextFontSize`、`setMeshLabelTextFontFamily` 設定之標註文字、顯隱與樣式跟著模型保存,重設視角、增減模型後沿用;`setMeshVisible` 與 `setMeshLabelVisible` 以後設定者為準;顯隱旗標只收布林值,其他值沿用原值(R18).
+- 互動:`camera-controls` 作用於標籤層(拖曳旋轉、滾輪縮放、平移),左側選單(設定、輔助軸、網格、透視、座標軸、自動旋轉、XY/XZ/YZ 視角、圖例);點擊 mesh 觸發 `click-mesh`,其 `point` 為原始座標(R17).對外沒有場景座標;只供輸入之場景座標鍵列於 README〈座標〉.
 - 載入成敗:各檔各自成敗,失敗者略過並各發一次 `error`(`itemIndex`、`itemName`);不完整、個數與宣告不符、索引超出範圍、面不為 3 個頂點(純文字 STL)、沒有面者皆為失敗,訊息固定;含非有限座標之三角形剔除並發 `warn`;再次更新 `items`、再次呼叫 `setMeshs` 或 `init`、銷毀元件時中止前一次之下載(R13).
+- 模型之顯示座標一律由另存之原始頂點算出,任何次數之增減、顯隱、重設視角後與單獨載入時逐位相同;首次正規化之前呼叫 `resetView` 等方法不損壞模型(R12、R13).
+- 進度:首次載入期間之 `prog` 亦送達使用端(R13);`opt.debug`、`opt.funLog` 於執行期改變即生效(R10).
+- 事件之監聽者(`getInst().on`)拋錯時,該操作先做完再拋出第一個錯誤;`dispose` 仍釋放全部資源(R12).
 - 單一圖台:元件任一時刻只有一個圖台實例,再次呼叫 `init()` 者先釋放前一個(R13);場景恆只有一份座標軸(R12).
 - 繪製:內部只提出要求,同一段同步程式之多次設定於微任務合併畫一次;`getInst().render()` 立即畫;首次載入完成正規化前不畫;WebGL 內容復原後自動重畫(R12).
-- 選單與圖例恆在標註之上;`useSetting`、`useLegend` 只在該鍵本身改變時覆寫使用者之切換(R11).
-- 剖面核心(晚於 1.0.143;R14、R15、R16):`opt.slices`、`opt.sliceStyle` 與 `getInst()` 之 `getSlices`、`setSlices`、`addSlice`、`updateSlice`、`removeSlice`、`getSliceBounds`,事件 `change-slices`.可設垂直 X、垂直 Y、斜剖面三種,各可單一或等分 1～100 片;畫切面(封閉而填滿,取模型現色,可設不透明度)、交線、外框、名稱;單一剖面可切除模型之一側,點選略過被切除者;網格不封閉、有重複面、填滿不符者發 `warn`.算得之位置不是有限數之片視為在模型範圍外;單一剖面更新拋錯時只略過該剖面.重疊處之上下層以填滿之區域判定是否包住,穿過或蓋住孔洞者依模型順序.沒有剖面時畫面與行為不變.
+- 選單與圖例恆在標註之上;`useSetting`、`useLegend` 只在該鍵本身改變時覆寫使用者之切換;圖例各列以模型之識別為鍵,更換模型後不留前一個模型未確認之顏色(R11).
+- 剖面核心(1.0.144;R14、R15、R16):`opt.slices`、`opt.sliceStyle` 與 `getInst()` 之 `getSlices`、`setSlices`、`addSlice`、`updateSlice`、`removeSlice`、`getSliceBounds`,事件 `change-slices`.可設垂直 X、垂直 Y、斜剖面三種,各可單一或等分 1～100 片;畫切面(封閉而填滿,取模型現色,可設不透明度)、交線、外框、名稱;單一剖面可切除模型之一側,點選略過被切除者;網格不封閉、有重複面、填滿不符者發 `warn`.算得之位置不是有限數之片視為在模型範圍外;單一剖面更新拋錯時只略過該剖面.重疊處之上下層以填滿之區域判定是否包住,穿過或蓋住孔洞者依模型順序.沒有剖面時畫面與行為不變.
 - 元件只讀 `opt` 之副本(`copyOpt`,R10):讀取拋錯之鍵視為未給,不使初始化失敗.剖面兩鍵一律先樣式後剖面套用,首次下載期間所改者於 `init` 之前生效,載入被使用端之 `setMeshs` 取代者仍套用(R14).
 - 事件:`init`、`loading`、`prog`、`error`、`warn`、`resize`、`change-view-angle`、`click-mesh`、`dispose`(見下〈已知缺口〉)等;方法:`getInst`、`resetView`、`getMeshs`、`getMeshColor`、`setMeshColor`、`getParam`、`setParam` 等.
 - 設定鍵(`plot3d` 層 89 鍵與元件層數值鍵)之種類、預設值與範圍只定義於 `src/js/plot3dOpts.mjs`(規則帳本 R10):初始化與更新(`opt` 變更、`set*`)共用同一套檢測,無效、`null`、刪鍵一律回預設;會被解析之顏色鍵無法解析時亦取預設,模型之 `color` 取 `'#fff'`;點選只收主要按鍵與主要指標.
-- 對外 props、事件、方法名稱與預設值未改;晚於 1.0.141 與 1.0.142 之行為改變見 README〈Breaking changes〉.
+- 對外 props、事件、方法名稱與預設值未改;晚於 1.0.141 之各版行為改變見 README〈Breaking changes〉.
 
 ## 測試(`npm test` = `mocha --parallel "test/*.test.mjs" --timeout 180000`)
 
@@ -35,20 +39,25 @@
 | `test/all.test.mjs` | 佔位 | 1 | — |
 | `test/unit-three-vtk-api.test.mjs` | unit | 45 | R01–R06 |
 | `test/unit-plot3d-opts.test.mjs` | unit | 107 | R10(表之內容、每鍵初始化=更新、讀取方式) |
-| `test/unit-plot3d-runtime.test.mjs` | unit(假 three/控制器跑真 `plot3d`) | 138 | R10(各 `set*`、點選)、R12、R13 |
-| `test/unit-component-opts.test.mjs` | unit(多為真 Vue 實例) | 33 | R10(元件層數值鍵與顏色鍵)、R11、R12、R13、選單與事件轉發 |
+| `test/unit-plot3d-runtime.test.mjs` | unit(假 three/控制器跑真 `plot3d`) | 166 | R10(各 `set*`、點選)、R12(含動畫排程、首次正規化之前)、R13、R18(各模型之個別設定) |
+| `test/unit-plot3d-listener.test.mjs` | unit(同上) | 124 | R12(事件 × 監聽者拋錯、銷毀、再呼叫公開方法) |
+| `test/unit-plot3d-original.test.mjs` | unit(同上) | 7 | R13(原始頂點不失真,隨機 200 組操作) |
+| `test/unit-plot3d-axis.test.mjs` | unit(同上) | 13 | R17(刻度標籤之數值、刻度數 2～200) |
+| `test/unit-component-opts.test.mjs` | unit(多為真 Vue 實例) | 37 | R10(元件層數值鍵與顏色鍵、`debug`)、R11、R12、R13(含首次載入之進度)、選單與事件轉發 |
 | `test/unit-mesh-input.test.mjs` | unit | 9 | R10(`opacity`)、R13(上色、剔除、下載進度與中止) |
 | `test/unit-stl-load.test.mjs` | unit | 25 | R13(STL 二進位與純文字之讀取、檢查、檔尾附資料) |
-| `test/unit-vtp-load.test.mjs` | unit | 139 | R06、R13(91 案對照集、解析、檢查、下載) |
+| `test/unit-vtp-load.test.mjs` | unit | 140 | R06、R13(91 案對照集、解析、檢查、下載) |
 | `test/unit-weld.test.mjs` | unit | 9 | R13(頂點合併、平移縮放) |
 | `test/unit-copy-opt.test.mjs` | unit | 5 | R10(`opt` 之逐鍵複製、讀取拋錯、循環) |
 | `test/unit-slice-opts.test.mjs` | unit | 49 | R14(元素各鍵、`patch`、名稱、樣式) |
 | `test/unit-slice-mesh.test.mjs` | unit | 103 | R15(平面、容許值、55 個對照案之面積、順序無關、等於聯集、上下層) |
-| `test/unit-slice-runtime.test.mjs` | unit(假 three 之渲染器,真 `plot3d` 與真 Vue 元件) | 74 | R14、R15、R16(事件、切除、點選、外觀、重算範圍、釋放、元件套用) |
+| `test/unit-slice-runtime.test.mjs` | unit(假 three 之渲染器,真 `plot3d` 與真 Vue 元件) | 76 | R14、R15、R16(事件、切除、點選、外觀、重算範圍、釋放、元件套用)、R17(剖面位置、點選座標與刻度標籤一致) |
 | `test/e2e-slice.test.mjs` | e2e(像素之語意斷言,無標準圖) | 12 | R15、R16(切除、重疊、半透明、共面、點選、標註、50 輪釋放、內容復原) |
-| `test/e2e-render-smoke.test.mjs` | e2e(語意斷言,無標準圖) | 14(dpr 1、2 各 3;設定更新與點選 3;疊放 1;圖台 1;重繪 3) | R07、R10、R11、R12 |
+| `test/e2e-render-smoke.test.mjs` | e2e(語意斷言,無標準圖) | 16(dpr 1、2 各 3;設定更新與點選 4;疊放 1;圖例 1;圖台 1;重繪 3) | R07、R10、R11、R12、R17、R18 |
 
-最近一次驗證:2026-12-27,three 0.187.0 / vtk.js 38.2.20 / w-gis 1.1.84 / wsemi 1.9.127 / w-component-vue 2.5.121 / `w-package-tools-e2e` 1.0.101,`npm test`(經測試閘取鎖)763 passing、0 failing、0 pending.e2e 以軟體 WebGL(SwiftShader)headless 執行.視覺回歸(R08)本輪改前對改後 53 張(皆未用剖面)逐像素相同.
+最近一次驗證:2026-12-27,three 0.187.0 / vtk.js 38.2.20 / w-gis 1.1.85 / wsemi 1.9.128 / w-component-vue 2.5.122 / `w-package-tools-e2e` 1.0.102,`npm test`(經測試閘取鎖)944 passing、0 failing、0 pending.e2e 以軟體 WebGL(SwiftShader)headless 執行.
+
+視覺回歸(R08)2026-12-27(th1677b,頂點改由原始頂點正規化):改前對改後 118 張(範例頁與 VTP 頁 53、三軸範圍不同而開啟座標軸 6,各加一輪隱藏標註層者)中 116 張逐像素相同;`vtp-03-add.png` 差 60 像素(有無標註層各 1 張),為加入與既有模型完全重疊之模型時,改前因捨入誤差而穿插之像素,改後消失.有剖面之畫面由 `e2e-slice` 驗,不在上列張數之內.
 
 視覺回歸(R08)2026-12-26(晚於 1.0.142 之三批改善與其修正):16 個範例頁加合成 VTP 頁共 53 張(dpr=1),改前對改後 47 張有差、共 3242 像素,其中 46 張每通道最大差 1,一張(`AppCmSetCameraViewAngle-02`)有 2 個孤立之邊緣像素差 25、15.差異來自改用面法線上色(單變數對照:改前程式只加 `flatShading: true`,同頁即得相同畫面),已核可;標註疊放、顏色檢測、合併重繪三者本身為 0 像素差.本輪外審修正(th1542c)改前對改後 53 張逐像素相同.
 
@@ -57,12 +66,20 @@
 視覺回歸(R08)2026-12-12(vtk.js 38.1.1→38.2.2):16 個範例頁加 1 個合成 VTP 頁(ASCII、base64、appended 未壓縮、appended zlib 四種編碼),共 53 張(dpr=1),升版前後逐像素相同(差異像素 0),同版連拍兩輪亦相同;Node 端 VTP 解析幾何雜湊(四種編碼)升版前後相同;兩發布包之入口 import 閉包 43 檔逐位元組相同;重編之 UMD 與升版前位元組相同.範例頁本身全為 STL、不經 vtk.js,故 VTP 頁、幾何雜湊與閉包比對才是 vtk.js 面向之證據.
 視覺回歸(R08)2026-11-09(three/vtk.js 大版升級):16 個範例頁(共 52 張,dpr=1)與 4 頁(13 張,dpr=2)於升版前後逐像素相同(差異像素 0);升版前同版連拍兩輪亦逐像素相同(基準為決定性).
 
-## 本輪紀錄(th1542～th1542e,2026-12-26)
+## 本輪紀錄(th1677b,2026-12-27)
+
+收尾十二項:點選座標改為原始座標、刻度兩端與進位(R17);標註文字與顯隱跟著模型(R18);由原始頂點正規化、首次正規化前之呼叫、無法寫入之錯誤物件、首次載入之進度(R12、R13);監聽者拋錯時先做完(R12);圖例之鍵(R11);`debug` 讀現值(R10).行為改變見 README〈Breaking changes〉之晚於 1.0.144 一節.
+
+## 剖面需求之進度(th1542～th1542e,2026-12-26)
 
 依使用端需求分批改善,前三批(既有缺陷、載入改寫、合併重繪)已發布於 1.0.143;第四批剖面核心及其外審修正已完成(功能見上),有剖面之畫面以真瀏覽器取像素驗.剖面面板、背景執行緒計算與精簡繪圖尚未開始:現行切割於主執行緒進行,名稱之文字尚不可由設定更換.
 
 ## 已知缺口與待辦
 
+- 事件之監聽者於首次初始化時銷毀圖台者,同一段之其餘事件(`init`)仍會發出;不影響釋放.
+- 同一事件掛有多個監聽者而前一個拋錯時,其後之監聽者收不到該次事件(eventemitter3 之行為).
+- 沒有移除單一模型之方法;須以 `setMeshs` 整批更換,或以 `setMeshVisible` 隱藏.
+- 標註之文字與樣式須於 `init` 之後設定;首次正規化之前標註尚未建立,呼叫者不動作.
 - 剖面之設計事實(已寫入 README 或 JSDoc):模型內有封閉面與外框接觸於一點且面方向相同者視為實體;兩實體穿插且共面而其中一個面方向全部相反者,重疊之一部分可能不填;厚度小於模型最大邊長約 2e-5 倍之層可能不填滿.
 - 剖面 1～100 片等分於大模型時,每次改變位置皆於主執行緒計算,片數多者操作不順;背景計算屬尚未開始之批次.
 - 元件更新設定時,`items` 下載期間某設定改為中間值又改回原值者,中間值會留在畫面(以整次更新前之值比對差異所致);剖面兩鍵已另以最近一次套用者比對而不受影響,其餘鍵為既有行為.

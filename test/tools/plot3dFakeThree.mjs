@@ -51,10 +51,14 @@ export class WebGLRenderer {
 
 export class Timer {
 
-    update() {}
+    delta = 0 //同真Timer, 未更新過者為0
+
+    update() {
+        this.delta = 0.1
+    }
 
     getDelta() {
-        return 0.1
+        return this.delta
     }
 
     dispose() {}

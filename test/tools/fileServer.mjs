@@ -1,4 +1,4 @@
-//測試用之本機檔案伺服器: 只聽127.0.0.1, 可指定狀態碼, 可扣住回應(hold)至release才送出; 記錄各檔之請求數、已送完數與中斷數
+//測試用之本機檔案伺服器: 只聽127.0.0.1, 可指定狀態碼, 可扣住回應(hold)至release才送出, 其間可先送出前段(drip); 記錄各檔之請求數、已送完數與中斷數
 import http from 'http'
 
 
@@ -8,10 +8,18 @@ let createFileServer = async() => {
     let waits = new Map() //name => 已收到而扣住之回應
     let logs = []
 
-    let send = (res, f) => {
+    let open = (res, f) => {
         res.statusCode = f.status || 200
         res.setHeader('content-type', 'application/octet-stream')
         res.setHeader('access-control-allow-origin', '*')
+        res.setHeader('content-length', Buffer.byteLength(f.body))
+    }
+    let send = (res, f, sent = 0) => {
+        if (sent > 0) {
+            res.end(f.body.subarray(sent))
+            return
+        }
+        open(res, f)
         res.end(f.body)
     }
 
@@ -53,9 +61,21 @@ let createFileServer = async() => {
             f.hold = false
         }
         for (let w of waits.get(name) || []) {
-            send(w.res, w.f)
+            send(w.res, w.f, w.sent)
         }
         waits.delete(name)
+    }
+
+    //drip, 對扣住中之各回應送出接續之n個位元組, 其餘仍扣住
+    let drip = (name, n) => {
+        for (let w of waits.get(name) || []) {
+            let sent = w.sent || 0
+            if (sent === 0) {
+                open(w.res, w.f)
+            }
+            w.res.write(w.f.body.subarray(sent, sent + n))
+            w.sent = sent + n
+        }
     }
 
     //count, 某檔之請求數; 給state時只計該狀態(open進行中, done已送完, aborted由用戶端中斷)
@@ -68,7 +88,7 @@ let createFileServer = async() => {
         await new Promise((resolve) => server.close(resolve))
     }
 
-    return { base, set, release, count, close }
+    return { base, set, release, drip, count, close }
 }
 
 

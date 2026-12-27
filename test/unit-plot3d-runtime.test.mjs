@@ -1,12 +1,28 @@
 import assert from 'assert'
-import { BufferGeometry } from 'three'
+import { BufferGeometry, Float32BufferAttribute, Mesh, Raycaster, Vector2 } from 'three'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import { createPlot, cube, failImport, genPanel, loadPlot3d, until, urlPlot3d } from './tools/plot3dHarness.mjs'
 import { genDoc, genPolys, daPts } from './tools/cmpVtpLoad.mjs'
 import createFileServer from './tools/fileServer.mjs'
 
 
 //於Node內執行真plot3d(只換掉須WebGL與DOM版面之部分, 見test/tools/plot3dHarness.mjs), 驗各set*函數之接線與點擊偵測
-//規則帳本對應: sgud/rule/rulebook.md 之 R10(設定鍵)、R12(重繪出口)、R13(載入)
+//規則帳本對應: sgud/rule/rulebook.md 之 R10(設定鍵)、R12(重繪出口、動畫)、R13(載入)、R18(各模型之個別設定)
+
+
+//logOf, 執行fun期間印於主控台之內容
+let logOf = async(fun) => {
+    let logs = []
+    let logOld = console.log
+    console.log = (...a) => logs.push(a)
+    try {
+        await fun()
+    }
+    finally {
+        console.log = logOld
+    }
+    return logs
+}
 
 
 //改前版ev物件之鍵集合(於1.0.141之原始碼上以同一harness取得)
@@ -209,8 +225,11 @@ describe('plot3d 執行期接線(Node替身)', function() {
             let p = await createPlot()
             let deg = () => p.controls().azimuthAngle * 180 / Math.PI
             let pol = () => p.controls().polarAngle * 180 / Math.PI
+            let angles = []
+            p.ev.on('change-view-angle', (v) => angles.push([v.azimuthAngle, v.polarAngle].map((a) => Math.round(a * 1e6) / 1e6)))
             p.ev.setCameraViewAngle(35, '65')
             assert.ok(Math.abs(deg() - 35) < 1e-9 && Math.abs(pol() - 65) < 1e-9, `${deg()},${pol()}`)
+            assert.deepStrictEqual(angles, [[35, 65]]) //事件帶改變後之角度
             p.ev.setCameraViewAngle(null, 'x')
             assert.ok(Math.abs(deg() - 130) < 1e-9 && Math.abs(pol() - 50) < 1e-9, `${deg()},${pol()}`)
             p.ev.setCameraViewAngle(0, 0) //0為有效值, 不可當未給
@@ -487,7 +506,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
             assert.strictEqual((await last(() => p.ev.setMeshColor(0, '#00ff00')))[0].color, '#00ff00')
             assert.strictEqual((await last(() => p.ev.setMeshVisible(0, false)))[0].visible, false)
             assert.strictEqual((await last(() => p.ev.setMeshLabelText(0, 'T')))[0].labelText, 'T')
-            assert.deepStrictEqual((await last(() => p.ev.addMesh({ ...cube(), name: 'b' }))).map((v) => v.labelText), ['cube-a', 'b'])
+            assert.deepStrictEqual((await last(() => p.ev.addMesh({ ...cube(), name: 'b' }))).map((v) => v.labelText), ['T', 'b'])
             assert.deepStrictEqual((await last(() => p.ev.setMeshs([{ ...cube(), name: 'c' }]))).map((v) => v.labelText), ['c'])
             assert.deepStrictEqual(await last(() => p.ev.cleanMeshs()), [])
             p.ev.dispose()
@@ -608,6 +627,430 @@ describe('plot3d 執行期接線(Node替身)', function() {
             assert.strictEqual(globalThis.__plot3dFakes.raf.length, nRaf)
             assert.strictEqual(p.renderer.nRender, n)
             assert.deepStrictEqual(warns, [])
+        })
+
+    })
+
+    describe('動畫', function() {
+
+        let tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+        let reg = globalThis.__plot3dFakes
+
+        afterEach(function() {
+            reg.onRender = null
+        })
+
+        it('[R12] 更新拋錯之格仍已排定下一格; 同一錯誤連續重複只印一次, 不同之錯誤各印一次; 恢復後照常繪製', async function() {
+            let p = await createPlot()
+            let controls = p.controls()
+            let update = controls.update
+            let errs = [new Error('boom'), new Error('boom'), new Error('boom'), new Error('other'), new Error('other')]
+            let n = reg.raf.length
+            let ns = []
+            let logs = await logOf(() => {
+                for (let err of errs) {
+                    controls.update = () => {
+                        throw err
+                    }
+                    p.frame()
+                    ns.push(reg.raf.length - n)
+                }
+            })
+            assert.deepStrictEqual(ns, [1, 2, 3, 4, 5])
+            assert.deepStrictEqual(logs.map((a) => a.map((err) => errs.indexOf(err))), [[0], [3]])
+            controls.update = () => true
+            let nRender = p.renderer.nRender
+            p.frame()
+            await tick()
+            assert.strictEqual(p.renderer.nRender, nRender + 1)
+            assert.strictEqual(reg.raf.length - n, 6)
+            controls.update = update
+            p.ev.dispose()
+        })
+
+        it('[R12] 下一格於更新之前排定, 每格恰排一次', async function() {
+            let p = await createPlot()
+            let n = reg.raf.length
+            let nAtUpdate = null
+            p.controls().update = () => {
+                nAtUpdate = reg.raf.length - n
+                return false
+            }
+            p.frame()
+            assert.deepStrictEqual([nAtUpdate, reg.raf.length - n], [1, 1])
+            assert.ok(reg.raf.at(-1) === reg.raf[n - 1])
+            p.ev.dispose()
+        })
+
+        it('[R12] 每格更新計時器, 其經過時間交給控制器, 自動旋轉依之轉動', async function() {
+            let p = await createPlot({ useAutoRotate: true, autoRotateDeg: 40 })
+            let controls = p.controls()
+            let deltas = []
+            controls.update = (delta) => {
+                deltas.push(delta)
+                return false
+            }
+            let azimuthAngle = controls.azimuthAngle
+            p.frame()
+            p.frame()
+            assert.deepStrictEqual(deltas, [0.1, 0.1]) //替身之計時器每格0.1秒
+            assert.ok(Math.abs(controls.azimuthAngle - azimuthAngle + 2 * 0.1 * 40 * Math.PI / 180) < 1e-12)
+            p.ev.dispose()
+        })
+
+        it('[R12] 自動旋轉時每格之繪製皆拋同一錯誤者只印一次, 動畫持續', async function() {
+            let p = await createPlot({ useAutoRotate: true })
+            let nDraw = 0
+            reg.onRender = () => {
+                nDraw++
+                throw new Error('draw')
+            }
+            let n = reg.raf.length
+            let logs = await logOf(async() => {
+                for (let i = 0; i < 4; i++) {
+                    p.frame()
+                    await tick()
+                }
+            })
+            assert.deepStrictEqual([nDraw, reg.raf.length - n], [4, 4])
+            assert.deepStrictEqual(logs.map(([err]) => err.message), ['draw'])
+            reg.onRender = null
+            p.ev.dispose()
+        })
+
+        it('[R12] 銷毀時取消已排定之下一格; 於一格之更新中銷毀者亦同, 該格不再旋轉、不重繪、不拋錯', async function() {
+            let p = await createPlot()
+            let n = reg.raf.length
+            p.frame()
+            p.ev.dispose()
+            assert.strictEqual(reg.raf.length, n + 1)
+            assert.strictEqual(reg.rafCanceled.at(-1), n + 1) //替身之編號為登記之次序
+
+            p = await createPlot({ useAutoRotate: true })
+            let controls = p.controls()
+            n = reg.raf.length
+            controls.update = () => { //控制器更新時發出change-view-angle, 監聽者於其中銷毀圖台
+                p.ev.dispose()
+                return true
+            }
+            let nRender = p.renderer.nRender
+            let azimuthAngle = controls.azimuthAngle
+            let logs = await logOf(async() => {
+                p.frame()
+                await tick()
+                p.frame()
+            })
+            assert.deepStrictEqual(logs, [])
+            assert.deepStrictEqual([reg.raf.length, reg.rafCanceled.at(-1)], [n + 1, n + 1])
+            assert.deepStrictEqual([p.renderer.nRender, controls.azimuthAngle], [nRender, azimuthAngle])
+        })
+
+    })
+
+    describe('各模型之個別設定', function() {
+
+        let item = (name) => ({ ...cube(), name })
+
+        //readLabels, 各模型標註之[文字, 顏色, 字級, 字型, 顯隱], 由場景讀出; 標註依模型之次序加入場景
+        let readLabels = (p) => {
+            let rs = []
+            p.renderer.scene.traverse((o) => {
+                if (o.isCSS2DObject) {
+                    let { color, fontSize, fontFamily, visibility } = o.element.style
+                    rs.push([o.element.textContent, color, fontSize, fontFamily, visibility])
+                }
+            })
+            return rs
+        }
+        let def = (name) => [name, '#fff', '0.8rem', 'Microsoft JhengHei', 'visible']
+        let countEvents = (p) => {
+            let n = 0
+            p.ev.on('mesh-change', () => n++)
+            return () => n
+        }
+
+        it('[R18] 個別設定之標註顏色、字級、字型, 於重設視角與加入模型後仍屬同一模型, 其他模型不受影響', async function() {
+            let p = await createPlot({}, { items: [item('a'), item('b'), item('c')] })
+            assert.deepStrictEqual(readLabels(p), [def('a'), def('b'), def('c')])
+            p.ev.setMeshLabelTextColor(1, 'red')
+            p.ev.setMeshLabelTextFontSize(1, '3rem')
+            p.ev.setMeshLabelTextFontFamily(1, 'serif')
+            p.ev.setMeshLabelTextColor(2, 'blue')
+            let want = [def('a'), ['b', 'red', '3rem', 'serif', 'visible'], ['c', 'blue', ...def('c').slice(2)]]
+            assert.deepStrictEqual(readLabels(p), want)
+            p.ev.resetView()
+            assert.deepStrictEqual(readLabels(p), want)
+            await p.ev.addMesh(item('d'))
+            assert.deepStrictEqual(readLabels(p), [...want, def('d')])
+            await p.ev.addMeshs([item('e')])
+            p.ev.resetView({ onlyVisible: false, resetCamera: false })
+            assert.deepStrictEqual(readLabels(p), [...want, def('d'), def('e')])
+            assert.deepStrictEqual(p.ev.getMeshsInfor().map((m) => [m.labelText, m.labelTextColor, m.labelTextFontSize, m.labelTextFontFamily])[1], ['b', 'red', '3rem', 'serif'])
+
+            //重建後再改者以後者為準, 其餘各項不變; 改為空字串者亦保存
+            p.ev.setMeshLabelTextColor(1, 'green')
+            p.ev.setMeshLabelTextFontFamily(1, '')
+            p.ev.resetView()
+            assert.deepStrictEqual(readLabels(p)[1], ['b', 'green', '3rem', '', 'visible'])
+            p.ev.dispose()
+        })
+
+        it('[R18] 模型移除時個別設定之樣式一併移除: 更換為同名同網址之模型, 或清空後再加入者, 皆為預設', async function() {
+            let p = await createPlot({}, { items: [item('a'), item('b')] })
+            let change = () => {
+                p.ev.setMeshLabelTextColor(0, 'red')
+                p.ev.setMeshLabelTextFontSize(0, '3rem')
+                p.ev.setMeshLabelTextFontFamily(0, 'serif')
+                assert.deepStrictEqual(readLabels(p)[0], ['a', 'red', '3rem', 'serif', 'visible'])
+            }
+            change()
+            await p.ev.setMeshs([item('a'), item('b')])
+            assert.deepStrictEqual(readLabels(p), [def('a'), def('b')])
+            change()
+            p.ev.cleanMeshs()
+            await p.ev.addMesh(item('a'))
+            assert.deepStrictEqual(readLabels(p), [def('a')])
+            p.ev.dispose()
+        })
+
+        it('[R18] 模型與標註之顯隱: 後設定者為準; 隱藏之模型於重設視角後標註仍隱藏, 樣式不影響顯隱', async function() {
+            let p = await createPlot({}, { items: [item('a'), item('b')] })
+            p.ev.setMeshLabelTextColor(0, 'red')
+            let read = () => [p.ev.getMeshsInfor()[0].visible, readLabels(p)[0].at(-1)]
+            for (let [fun, b, want] of [['setMeshLabelVisible', false, [true, 'hidden']], ['setMeshLabelVisible', true, [true, 'visible']], ['setMeshVisible', false, [false, 'hidden']]]) {
+                p.ev[fun](0, b)
+                assert.deepStrictEqual(read(), want)
+            }
+            p.ev.resetView()
+            assert.deepStrictEqual(read(), [false, 'hidden'])
+            p.ev.setMeshVisible(0, true)
+            p.ev.resetView()
+            assert.deepStrictEqual(read(), [true, 'visible'])
+            p.ev.dispose()
+        })
+
+        it('[R18] 個別設定之標註文字與顯隱, 於重設視角與加入模型後仍屬同一模型, 其他模型不受影響; 模型資訊一致', async function() {
+            let p = await createPlot({}, { items: [item('a'), item('b'), item('c')] })
+            let read = () => readLabels(p).map((v) => [v[0], v.at(-1)])
+            let texts = () => p.ev.getMeshsInfor().map((m) => m.labelText)
+            p.ev.setMeshLabelText(1, 'T')
+            p.ev.setMeshLabelVisible(2, false)
+            let want = [['a', 'visible'], ['T', 'visible'], ['c', 'hidden']]
+            assert.deepStrictEqual(read(), want)
+            p.ev.resetView()
+            assert.deepStrictEqual(read(), want)
+            await p.ev.addMesh(item('d'))
+            want.push(['d', 'visible'])
+            assert.deepStrictEqual(read(), want)
+            await p.ev.addMeshs([item('e')])
+            want.push(['e', 'visible'])
+            p.ev.resetView({ onlyVisible: false, resetCamera: false })
+            assert.deepStrictEqual(read(), want)
+            assert.deepStrictEqual(texts(), ['a', 'T', 'c', 'd', 'e'])
+            assert.deepStrictEqual(p.meshs().map((m) => m.name), ['a', 'b', 'c', 'd', 'e']) //只改標註, 模型之名稱不變
+
+            //重建後再改者以後者為準; 改為空字串者亦保存
+            p.ev.setMeshLabelText(1, '')
+            p.ev.setMeshLabelVisible(2, true)
+            p.ev.resetView()
+            assert.deepStrictEqual(read().slice(1, 3), [['', 'visible'], ['c', 'visible']])
+            assert.strictEqual(texts()[1], '')
+            p.ev.dispose()
+        })
+
+        it('[R18] 模型移除時個別設定之文字與顯隱一併移除: 更換為同名同網址之模型, 或清空後再加入者, 皆為預設', async function() {
+            let p = await createPlot({}, { items: [item('a'), item('b')] })
+            let change = () => {
+                p.ev.setMeshLabelText(0, 'T')
+                p.ev.setMeshLabelVisible(0, false)
+                assert.deepStrictEqual(readLabels(p)[0], ['T', ...def('a').slice(1, 4), 'hidden'])
+            }
+            change()
+            await p.ev.setMeshs([item('a'), item('b')])
+            assert.deepStrictEqual(readLabels(p), [def('a'), def('b')])
+            change()
+            p.ev.cleanMeshs()
+            await p.ev.addMesh(item('a'))
+            assert.deepStrictEqual(readLabels(p), [def('a')])
+            p.ev.dispose()
+        })
+
+        it('[R18] 模型與標註之顯隱依序設定後, 以後設定者為準, 重設視角與加入模型後仍同', async function() {
+            let rows = [
+                [['setMeshVisible', false], ['setMeshLabelVisible', true], [false, 'visible']],
+                [['setMeshLabelVisible', false], ['setMeshVisible', true], [true, 'visible']],
+                [['setMeshLabelVisible', true], ['setMeshVisible', false], [false, 'hidden']],
+                [['setMeshVisible', true], ['setMeshLabelVisible', false], [true, 'hidden']],
+            ]
+            for (let [a, b, want] of rows) {
+                let p = await createPlot({}, { items: [item('a'), item('b')] })
+                let read = () => [p.ev.getMeshsInfor()[0].visible, readLabels(p)[0].at(-1)]
+                for (let [fun, visible] of [a, b]) {
+                    p.ev[fun](0, visible)
+                }
+                assert.deepStrictEqual(read(), want)
+                p.ev.resetView()
+                assert.deepStrictEqual(read(), want)
+                await p.ev.addMesh(item('c'))
+                assert.deepStrictEqual(read(), want)
+                p.ev.dispose()
+            }
+        })
+
+        it('[R18] 設定標註文字時拋錯者只印出該錯誤, 不拋出亦不保存', async function() {
+            let err = new Error('bad text')
+            let p = await createPlot({}, { items: [item('a')] })
+            p.ev.setMeshLabelText(0, 'T')
+            p.renderer.scene.traverse((o) => {
+                if (o.isCSS2DObject) {
+                    Object.defineProperty(o.element, 'textContent', {
+                        get: () => 'T',
+                        set: () => {
+                            throw err
+                        },
+                    })
+                }
+            })
+            let logs = await logOf(() => p.ev.setMeshLabelText(0, 'U'))
+            assert.deepStrictEqual(logs.map((a) => a[0] === err), [true])
+            p.ev.resetView()
+            assert.strictEqual(readLabels(p)[0][0], 'T')
+            p.ev.dispose()
+        })
+
+        it('[R18] 初始化完成前隱藏之標註, 建立後即為隱藏, 模型仍顯示', async function() {
+            let plot3d = await loadPlot3d()
+            let ev = await plot3d([item('a'), item('b')], { domPanel: genPanel() })
+            let renderer = globalThis.__plot3dFakes.webgl.at(-1)
+            ev.setMeshLabelVisible(0, false) //標註尚未建立
+            await until(() => ev.getReady(), 'ready')
+            ev.render()
+            assert.deepStrictEqual(readLabels({ renderer }).map((v) => v.at(-1)), ['hidden', 'visible'])
+            assert.deepStrictEqual(ev.getMeshsInfor().map((m) => m.visible), [true, true])
+            ev.dispose()
+        })
+
+        it('[R18] 初始化完成前隱藏之模型, 建立標註後標註亦隱藏', async function() {
+            let plot3d = await loadPlot3d()
+            let ev = await plot3d([item('a'), item('b')], { domPanel: genPanel() })
+            let renderer = globalThis.__plot3dFakes.webgl.at(-1)
+            ev.setMeshVisible(0, false) //標註尚未建立
+            await until(() => ev.getReady(), 'ready')
+            ev.render()
+            assert.deepStrictEqual(readLabels({ renderer }).map((v) => v.at(-1)), ['hidden', 'visible'])
+            ev.dispose()
+        })
+
+        it('[R18] 瀏覽器不採用之樣式值不保存, 重建後仍為原值; 設定時拋錯者只印出該錯誤, 不拋出亦不保存', async function() {
+            let err = new Error('bad style')
+            let sets = [
+                [() => {}, []], //如同瀏覽器忽略無效之值
+                [() => {
+                    throw err
+                }, [true]],
+            ]
+            for (let [set, wantLogs] of sets) {
+                let p = await createPlot({}, { items: [item('a')] })
+                p.ev.setMeshLabelTextColor(0, 'red')
+                let style = null
+                p.renderer.scene.traverse((o) => {
+                    style = o.isCSS2DObject ? o.element.style : style
+                })
+                Object.defineProperty(style, 'color', { get: () => 'red', set, enumerable: true })
+                let logs = await logOf(() => p.ev.setMeshLabelTextColor(0, 'not-a-color'))
+                assert.deepStrictEqual(logs.map((a) => a[0] === err), wantLogs)
+                p.ev.resetView()
+                assert.strictEqual(readLabels(p)[0][1], 'red')
+                p.ev.dispose()
+            }
+        })
+
+        it('[R18] 設定標註顯隱時拋錯者只印出該錯誤而不拋出, 重建標註後依所設者', async function() {
+            let err = new Error('bad visibility')
+            for (let fun of ['setMeshVisible', 'setMeshLabelVisible']) {
+                let p = await createPlot({}, { items: [item('a')] })
+                let style = null
+                p.renderer.scene.traverse((o) => {
+                    style = o.isCSS2DObject ? o.element.style : style
+                })
+                Object.defineProperty(style, 'visibility', {
+                    get: () => 'visible',
+                    set: () => {
+                        throw err
+                    },
+                    enumerable: true,
+                })
+                let logs = await logOf(() => p.ev[fun](0, false))
+                assert.deepStrictEqual(logs.map((a) => a[0] === err), [true], fun)
+                assert.strictEqual(p.meshs()[0].visible, fun === 'setMeshLabelVisible', fun)
+                p.ev.resetView()
+                assert.strictEqual(readLabels(p)[0].at(-1), 'hidden', fun)
+                p.ev.dispose()
+            }
+        })
+
+        it('設定標註: 每次發一次mesh-change並重繪一次; 沒有該模型者不發', async function() {
+            let p = await createPlot({}, { items: [item('a')] })
+            let count = countEvents(p)
+            let nRender = p.renderer.nRender
+            let funs = ['setMeshLabelText', 'setMeshLabelTextColor', 'setMeshLabelTextFontSize', 'setMeshLabelTextFontFamily']
+            for (let [i, fun] of funs.entries()) {
+                assert.strictEqual(p.ev[fun](9, 'x'), null)
+                assert.strictEqual(count(), i)
+                p.ev[fun](0, 'x')
+                assert.strictEqual(count(), i + 1)
+                await new Promise((resolve) => setTimeout(resolve, 0))
+                assert.strictEqual(p.renderer.nRender, nRender + i + 1)
+            }
+            p.ev.dispose()
+        })
+
+        it('[R18] 顯隱旗標不為布林值者不採用而沿用原值, 模型、標註、範圍、點擊一致; 仍發一次mesh-change', async function() {
+            let bads = [0, 1, 'false', 'true', '', null, undefined, NaN, {}]
+            for (let visible of [true, false]) {
+                let p = await createPlot({}, { items: [item('a'), item('b')] })
+                p.ev.setMeshVisible(0, visible)
+                let count = countEvents(p)
+                let read = () => [p.ev.getMeshsInfor()[0].visible, p.meshs()[0].visible, readLabels(p)[0].at(-1)]
+                let want = [visible, visible, visible ? 'visible' : 'hidden']
+                assert.deepStrictEqual(read(), want)
+                for (let [i, bad] of bads.entries()) {
+                    p.ev.setMeshVisible(0, bad)
+                    assert.deepStrictEqual(read(), want)
+                    p.ev.setMeshLabelVisible(0, bad)
+                    assert.deepStrictEqual(read(), want)
+                    assert.strictEqual(count(), 2 * (i + 1))
+                }
+                p.ev.resetView()
+                assert.deepStrictEqual(read(), want)
+                p.lookAtMesh()
+                p.pointer('pointerdown')
+                p.pointer('pointerup')
+                assert.deepStrictEqual(p.clicks.map((c) => [c.index, c.visible]), [[visible ? 0 : 1, true]]) //兩個模型同位置, 隱藏者不被點到
+                p.ev.dispose()
+            }
+        })
+
+        it('[R18] 模型之顯隱預設為true; items[].visible不為設定項, 給任何值皆不影響', async function() {
+            let p = await createPlot({}, { items: [item('a'), { ...item('b'), visible: 0 }, { ...item('c'), visible: 'false' }] })
+            assert.deepStrictEqual(p.ev.getMeshsInfor().map((m) => m.visible), [true, true, true])
+            p.ev.dispose()
+        })
+
+        it('[R18] 顯隱旗標不為布林值時, debug為true者提示函數名稱而不含輸入值, 預設不提示', async function() {
+            for (let [debug, want] of [[undefined, []], [true, ['setMeshVisible', 'setMeshLabelVisible'].map((fun) => `[w-threejs-vue plot3d] invalid opt.${fun}.visible: must be a boolean, ignored`)]]) {
+                getOptReader.resetWarned()
+                let msgs = []
+                let p = await createPlot({ debug, funLog: (msg) => msgs.push(msg) })
+                p.ev.setMeshVisible(0, false)
+                p.ev.setMeshLabelVisible(0, true)
+                assert.deepStrictEqual(msgs, [])
+                p.ev.setMeshVisible(0, 'secret')
+                p.ev.setMeshLabelVisible(0, 'secret')
+                assert.deepStrictEqual(msgs, want)
+                p.ev.dispose()
+            }
+            getOptReader.resetWarned()
         })
 
     })
@@ -764,6 +1207,8 @@ describe('plot3d 執行期接線(Node替身)', function() {
             //原錯誤物件直接加上屬性, 其既有之response仍在
             await assert.rejects(p.ev.addMesh({ type: 'stl', url: `${server.base}/none.stl`, name: 'n' }), (err) => {
                 assert.deepStrictEqual([err.response.status, err.itemIndex, err.itemName, err.cause], [404, 0, 'n', undefined])
+                let own = (value) => ({ value, writable: true, enumerable: true, configurable: true }) //同一般賦值所得, 使用端可改寫或移除
+                assert.deepStrictEqual(['itemIndex', 'itemName'].map((k) => Object.getOwnPropertyDescriptor(err, k)), [own(0), own('n')])
                 return true
             })
             assert.deepStrictEqual(labels(p), ['cube-a'])
@@ -793,6 +1238,115 @@ describe('plot3d 執行期接線(Node替身)', function() {
             finally {
                 globalThis.fetch = fetchOld
             }
+        })
+
+        it('[R13] 失敗之原因不為錯誤物件者, 訊息取其可讀之內容, 沒有訊息者為固定文字; 建立圖台與其餘模型照常, addMesh亦發一次error並reject', async function() {
+            let noText = 'load mesh failed'
+            let secret = Object.create(null)
+            let reasons = [
+                [undefined, noText], [null, noText], ['', noText], [Object.freeze(new Error('')), noText],
+                [{ message: 'from message' }, 'from message'], [{ code: 'E1' }, '{"code":"E1"}'], [secret, '{}'], [404, '404'],
+            ]
+            for (let [reason, message] of reasons) {
+                globalThis.fetch = async(url, opt) => {
+                    if (url === 'bad') {
+                        throw reason
+                    }
+                    return fetchOrg(url, opt)
+                }
+                let { evs, on } = track()
+                let causes = []
+                let error = (err) => {
+                    causes.push(err.cause === reason)
+                    on.error(err)
+                }
+                let p = await createPlot({}, { items: [{ type: 'stl', url: 'bad', name: 'a' }, good('b')], on: { ...on, error } })
+                assert.deepStrictEqual(evs, [['init'], ['error', message, 0, 'a']])
+                assert.deepStrictEqual(labels(p), ['b'])
+                evs.length = 0
+                let errAdd = await p.ev.addMesh({ type: 'stl', url: 'bad', name: 'c' }).then(() => null, (err) => err)
+                assert.ok(errAdd instanceof Error)
+                assert.deepStrictEqual([errAdd.message, errAdd.itemIndex, errAdd.itemName], [message, 0, 'c'])
+                assert.deepStrictEqual(evs, [['error', message, 0, 'c']])
+                assert.deepStrictEqual(causes, [true, true])
+                assert.deepStrictEqual(labels(p), ['b'])
+                p.ev.dispose()
+            }
+        })
+
+        it('[R13] 失敗之原因為無法加上或讀取屬性之錯誤物件者, 另產生錯誤; 其餘模型與初始化照常, addMesh亦發一次error並reject', async function() {
+            let boom = () => {
+                throw new Error('no access')
+            }
+            let def = (key, desc) => Object.defineProperty(new Error('org'), key, desc)
+            let revoked = () => {
+                let r = Proxy.revocable(new Error('org'), {})
+                r.revoke()
+                return r.proxy
+            }
+            let ignore = (key) => new Proxy(new Error('org'), { defineProperty: (t, k, desc) => k === key || Reflect.defineProperty(t, k, desc) })
+            let noText = 'load mesh failed'
+            let rows = {
+                '凍結': [Object.freeze(new Error('org')), 'org'],
+                '不可擴充': [Object.preventExtensions(new Error('org')), 'org'],
+                '已有不可寫之itemName': [def('itemName', { value: 'old' }), 'org'],
+                '已有不可寫之itemIndex': [def('itemIndex', { value: 9 }), 'org'],
+                'itemName寫入即拋錯而不可重設': [def('itemName', { get: () => 'old', set: boom }), 'org'],
+                'message讀取即拋錯': [def('message', { get: boom }), '[object Error]'],
+                'stack讀取即拋錯': [def('stack', { get: boom }), 'org'],
+                '已撤銷之Proxy': [revoked(), noText],
+                '任何讀取皆拋錯之Proxy': [new Proxy(new Error('org'), { get: boom }), noText],
+                '寫入無效果之Proxy': [new Proxy(new Error('org'), { defineProperty: () => true }), 'org'],
+                '只有itemIndex寫入無效果之Proxy': [ignore('itemIndex'), 'org'],
+                '只有itemName寫入無效果之Proxy': [ignore('itemName'), 'org'],
+                '取原型即拋錯之Proxy': [new Proxy(new Error('org'), { getPrototypeOf: boom }), null],
+            }
+            for (let [name, [reason, message]] of Object.entries(rows)) {
+                globalThis.fetch = async(url, opt) => {
+                    if (url === 'bad') {
+                        throw reason
+                    }
+                    return fetchOrg(url, opt)
+                }
+                let errs = []
+                let evs = []
+                let on = {
+                    init: () => evs.push('init'),
+                    error: (err) => {
+                        evs.push('error')
+                        errs.push(err)
+                    },
+                }
+                let p = await createPlot({}, { items: [{ type: 'stl', url: 'bad', name: 'a' }, good('b')], on })
+                let errAdd = await p.ev.addMesh({ type: 'stl', url: 'bad', name: 'c' }).then(() => null, (err) => err)
+                assert.deepStrictEqual(evs, ['init', 'error', 'error'], name)
+                assert.ok(errAdd === errs[1], name)
+                for (let [i, [err, itemName]] of [[errs[0], 'a'], [errs[1], 'c']].entries()) {
+                    assert.ok(err !== reason && err instanceof Error, `${name} ${i}`)
+                    assert.deepStrictEqual([err.itemIndex, err.itemName, typeof err.stack], [0, itemName, 'string'], name)
+                    if (message !== null) {
+                        assert.strictEqual(err.message, message, name)
+                    }
+                }
+                assert.deepStrictEqual(labels(p), ['b'], name)
+                p.ev.dispose()
+            }
+        })
+
+        it('[R13] 名稱讀取即拋錯之檔: 該檔發error而itemName為空字串, 其餘模型與初始化照常', async function() {
+            let genBad = () => Object.defineProperty({ ...good('') }, 'name', {
+                get: () => {
+                    throw new Error('no name')
+                },
+            })
+            let { evs, on } = track()
+            let p = await createPlot({}, { items: [genBad(), good('b')], on })
+            assert.deepStrictEqual(evs, [['init'], ['error', 'no name', 0, '']])
+            await assert.rejects(p.ev.addMesh(genBad()), { message: 'no name', itemIndex: 0, itemName: '' })
+            await p.ev.addMeshs([good('c'), genBad()])
+            assert.deepStrictEqual(evs.slice(2), [['error', 'no name', 0, ''], ['error', 'no name', 1, '']])
+            assert.deepStrictEqual(labels(p), ['b', 'c'])
+            p.ev.dispose()
         })
 
         it('[R13] 載入程式匯入失敗者不保留: 該次之檔發error, 下一次載入重新匯入而成功', async function() {
@@ -1173,6 +1727,223 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 assert.deepStrictEqual(labels(p), ['n'])
             }
             p.ev.dispose()
+        })
+
+    })
+
+    describe('首次正規化之前', function() {
+
+        //大小與位置不同之二個模型, 使範圍是否只計顯示中者之結果不同
+        let genItem = (name, [x, y, z], r) => {
+            let pts = [[x - r, y - r, z - r], [x + r, y - r, z - r], [x + r, y + r, z + r], [x - r, y + r, z]]
+            return { type: 'vtp', name, color: '#ff0000', url: `data:application/xml;base64,${Buffer.from(genDoc({ pts: daPts(pts.flat().join(' ')) })).toString('base64')}` }
+        }
+        let items = () => [genItem('a', [10, 20, 30], 1), genItem('b', [300, 20, 30], 40)]
+
+        //open, 於首次正規化之前執行before, 完成初始化後回傳各模型之頂點、範圍球、標註與刻度之文字
+        let open = async(before = () => {}, { opt = {}, after = () => {} } = {}) => {
+            let plot3d = await loadPlot3d()
+            let reg = globalThis.__plot3dFakes
+            let errs = []
+            let ev = await plot3d(items(), { domPanel: genPanel(), useAxis: true, ...opt })
+            ev.on('error', (err) => errs.push(err.message))
+            assert.strictEqual(ev.getReady(), false)
+            let renderer = reg.webgl.at(-1)
+            let rendererLabels = reg.css2d.at(-1)
+            await before(ev, rendererLabels.domElement)
+            await until(() => ev.getReady() || ev.getReadyError() !== null, 'ready')
+            assert.deepStrictEqual([ev.getReadyError(), errs], [null, []])
+            after(ev)
+            ev.render()
+            let meshs = []
+            let texts = []
+            renderer.scene.traverse((o) => {
+                if (o.isMesh && o.name) {
+                    meshs.push([o.name, [...o.geometry.attributes.position.array], o.geometry.boundingSphere.radius])
+                }
+                if (o.isCSS2DObject) {
+                    texts.push(o.element.textContent)
+                }
+            })
+            ev.dispose()
+            return { meshs, texts: texts.sort() }
+        }
+
+        let ref = null
+        before(async function() {
+            ref = await open()
+            assert.ok(ref.meshs.flatMap((m) => m[1]).every((v) => Number.isFinite(v) && Math.abs(v) <= 0.5 + 1e-6))
+            assert.ok(ref.meshs.every((m) => m[2] > 0.001 && m[2] <= 0.5 + 1e-6), JSON.stringify(ref.meshs.map((m) => m[2])))
+        })
+
+        it('[R12] 呼叫resetView不損壞模型: 不論幾次與引數, 完成初始化後與未呼叫者相同', async function() {
+            for (let before of [
+                (ev) => ev.resetView(),
+                (ev) => ev.resetView({ resetCamera: false }),
+                (ev) => {
+                    ev.resetView()
+                    ev.resetView({ onlyVisible: true })
+                    ev.resetView()
+                },
+            ]) {
+                assert.deepStrictEqual(await open(before), ref)
+            }
+        })
+
+        it('[R12] resetView之onlyVisible於首次正規化時採用: 結果同初始化後以相同引數重設者, 最後一次之要求為準', async function() {
+            let hide = (ev) => ev.setMeshVisible(1, false)
+            let genAfter = (onlyVisible) => open(hide, { after: (ev) => ev.resetView({ onlyVisible }) })
+            let [all, vis] = [await genAfter(false), await genAfter(true)]
+            assert.notDeepStrictEqual(all, vis) //對照: 二種範圍之結果不同
+            assert.deepStrictEqual(await open(hide), vis)
+            for (let [calls, want] of [[[false], all], [[true], vis], [[true, false], all], [[false, true], vis], [[false, undefined], vis]]) {
+                let got = await open((ev) => {
+                    hide(ev)
+                    calls.forEach((onlyVisible) => ev.resetView({ onlyVisible }))
+                })
+                assert.deepStrictEqual(got, want, JSON.stringify(calls))
+            }
+
+            //只用於首次, 其後加入模型時仍只計顯示中者
+            let add = async(ev) => {
+                await ev.addMesh(genItem('c', [10, 20, 30], 2))
+            }
+            let run = async(before) => {
+                let p = await createPlot({}, { items: items() })
+                before(p.ev)
+                await add(p.ev)
+                let r = p.meshs().map((m) => [...m.geometry.attributes.position.array])
+                p.ev.dispose()
+                return r
+            }
+            let plot3d = await loadPlot3d()
+            let ev = await plot3d(items(), { domPanel: genPanel() })
+            let renderer = globalThis.__plot3dFakes.webgl.at(-1)
+            hide(ev)
+            ev.resetView({ onlyVisible: false })
+            await until(() => ev.getReady(), 'ready')
+            await add(ev)
+            let got = []
+            renderer.scene.traverse((o) => {
+                if (o.isMesh && o.name) {
+                    got.push([...o.geometry.attributes.position.array])
+                }
+            })
+            ev.dispose()
+            assert.deepStrictEqual(got, await run(hide))
+        })
+
+        it('[R12] 每一個公開方法於首次正規化之前呼叫者, 不拋錯且不損壞模型: 頂點與標註皆與未呼叫者相同', async function() {
+            let args = {
+                addSlice: [{ type: 'x' }],
+                updateSlice: ['s', { pos: 1 }],
+                removeSlice: ['s'],
+                setSlices: [[{ type: 'line' }]],
+                setOptSlices: [[{ type: 'y' }]],
+                setSliceStyle: [{}],
+                setCameraViewAngle: [10, 20],
+                setMeshVisible: [1, true],
+                setMeshColor: [1, '#00ff00'],
+                setMeshLabelVisible: [1, true],
+                setMeshLabelText: [1, 'T'],
+                setMeshLabelTextColor: [1, 'red'],
+                setMeshLabelTextFontFamily: [1, 'serif'],
+                setMeshLabelTextFontSize: [1, '2rem'],
+            }
+            let skips = ['_events', '_eventsCount', 'dispose', 'addMesh', 'addMeshs', 'setMeshs', 'cleanMeshs'] //會改變模型者見下列各案
+            let names = [...evKeys, ...evKeysSlice].filter((name) => !skips.includes(name))
+            let n = 0
+            for (let name of names) {
+                let key = name.slice(3, 4).toLowerCase() + name.slice(4)
+                let got = await open((ev) => {
+                    n++
+                    if (name === 'beginBatchUpdate' || name === 'endBatchUpdate') {
+                        ev.beginBatchUpdate()
+                        ev.endBatchUpdate()
+                        return
+                    }
+                    ev[name](...(args[name] || (name.startsWith('set') ? [alt[key]] : [])))
+                })
+                assert.deepStrictEqual(got.meshs, ref.meshs, name)
+                assert.deepStrictEqual(got.texts.filter((s) => ['a', 'b'].includes(s)), ['a', 'b'], name) //標註各一份, 文字於標註建立前不可設定
+                assert.ok(got.texts.every((s) => s !== 'NaN' && s !== 'Infinity'), `${name} ${got.texts}`)
+            }
+            assert.strictEqual(n, evKeys.length + evKeysSlice.length - skips.length)
+        })
+
+        it('[R12] 點選於首次正規化之前不發click-mesh: 座標尚無從換算', async function() {
+            let clicks = []
+            let nHit = 0
+            let got = await open((ev, dom) => {
+                ev.on('click-mesh', (msg) => clicks.push(msg))
+
+                //相機看向模型b之原始座標, 使點選落在尚未正規化之模型上
+                let { camera } = globalThis.__plot3dFakes.controls.at(-1)
+                camera.position.set(300, 20, 230)
+                camera.lookAt(300, 20, 30)
+                camera.updateMatrixWorld(true)
+                let geometry = new BufferGeometry()
+                geometry.setAttribute('position', new Float32BufferAttribute([260, -20, -10, 340, -20, -10, 340, 60, 70, 260, 60, 30], 3))
+                geometry.setIndex([0, 1, 2, 0, 2, 3])
+                let raycaster = new Raycaster()
+                raycaster.setFromCamera(new Vector2(0, 0), camera)
+                nHit = raycaster.intersectObject(new Mesh(geometry)).length
+
+                for (let type of ['pointerdown', 'pointerup']) {
+                    dom.dispatch(type, { button: 0, isPrimary: true, pointerId: 1, clientX: 400, clientY: 300 })
+                }
+            })
+            assert.ok(nHit > 0) //對照: 該處確有模型
+            assert.deepStrictEqual(clicks, [])
+            assert.deepStrictEqual(got, ref)
+        })
+
+        it('[R12] 模型之增刪於首次正規化之前完成者: 標註與座標軸只有一份, 結果同一次載入相同模型', async function() {
+            let plot3d = await loadPlot3d()
+            let reg = globalThis.__plot3dFakes
+            let org = globalThis.setTimeout
+            let more = genItem('c', [10, 20, 90], 5)
+            for (let [change, want] of [
+                [(ev) => ev.addMesh(more), [...items(), more]],
+                [(ev) => ev.addMeshs([more]), [...items(), more]],
+                [(ev) => ev.setMeshs([more]), [more]],
+                [(ev) => ev.setMeshs([]), []],
+                [(ev) => ev.cleanMeshs(), []],
+            ]) {
+                let read = (renderer) => {
+                    let r = []
+                    renderer.scene.traverse((o) => {
+                        if (o.isMesh && o.name) {
+                            r.push([o.name, ...o.geometry.attributes.position.array])
+                        }
+                        if (o.isCSS2DObject) {
+                            r.push([o.element.textContent, ...o.position.toArray()])
+                        }
+                    })
+                    return r.sort()
+                }
+
+                //首次正規化由0毫秒之計時器啟動, 於建立期間扣住, 使增刪先完成
+                let held = []
+                globalThis.setTimeout = (fun, ms, ...a) => ms === 0 ? held.push(() => fun(...a)) : org(fun, ms, ...a)
+                let ev = null
+                try {
+                    ev = await plot3d(items(), { domPanel: genPanel(), useAxis: true })
+                }
+                finally {
+                    globalThis.setTimeout = org
+                }
+                let renderer = reg.webgl.at(-1)
+                assert.ok(held.length > 0)
+                await change(ev)
+                assert.strictEqual(ev.getReady(), false)
+                held.forEach((fun) => fun())
+                await until(() => ev.getReady(), 'ready')
+                let p = await createPlot({ useAxis: true }, { items: want })
+                assert.deepStrictEqual(read(renderer), read(p.renderer))
+                ev.dispose()
+                p.ev.dispose()
+            }
         })
 
     })

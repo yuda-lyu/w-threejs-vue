@@ -61,7 +61,7 @@
 
                             <div
                                 :style="``"
-                                :key="'km-'+km"
+                                :key="'km-'+meshKeys[km]"
                                 v-for="(m,km) in meshs"
                             >
 
@@ -171,7 +171,7 @@ import WPanelScrolly from 'w-component-vue/src/components/WPanelScrolly.vue'
 import WGroupIconCheck from 'w-component-vue/src/components/WGroupIconCheck.vue'
 import WIcon from 'w-component-vue/src/components/WIcon.vue'
 import WColorSelect from 'w-component-vue/src/components/WColorSelect.vue'
-import plot3d from '../js/plot3d.mjs'
+import plot3d, { getMeshKeys } from '../js/plot3d.mjs'
 import copyOpt from '../js/copyOpt.mjs'
 import { normCompOpt } from '../js/plot3dOpts.mjs'
 
@@ -220,7 +220,7 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Number} [opt.axisXTickLineLength=0.03] 輸入X軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03
  * @vue-prop {Number} [opt.axisXTickNum=11] 輸入X軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11
  * @vue-prop {Number} [opt.axisXTickLabelDistance=0.11] 輸入X軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11
- * @vue-prop {Number} [opt.axisXTickLabelDig=0] 輸入X軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0
+ * @vue-prop {Number} [opt.axisXTickLabelDig=0] 輸入X軸刻度標籤小數位數數字，標籤為該刻度位置所對應之模型原始座標，須為0至100之整數或整數字串，未給或無效取預設0
  * @vue-prop {String} [opt.axisXTickLabelColor='#fff'] 輸入X軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'
  * @vue-prop {String} [opt.axisXTickLabelFontSize='0.7rem'] 輸入X軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'
  * @vue-prop {String} [opt.axisXTickLabelFontFamily='Microsoft JhengHei'] 輸入X軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
@@ -238,7 +238,7 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Number} [opt.axisYTickLineLength=0.03] 輸入Y軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03
  * @vue-prop {Number} [opt.axisYTickNum=11] 輸入Y軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11
  * @vue-prop {Number} [opt.axisYTickLabelDistance=0.11] 輸入Y軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11
- * @vue-prop {Number} [opt.axisYTickLabelDig=0] 輸入Y軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0
+ * @vue-prop {Number} [opt.axisYTickLabelDig=0] 輸入Y軸刻度標籤小數位數數字，標籤為該刻度位置所對應之模型原始座標，須為0至100之整數或整數字串，未給或無效取預設0
  * @vue-prop {String} [opt.axisYTickLabelColor='#fff'] 輸入Y軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'
  * @vue-prop {String} [opt.axisYTickLabelFontSize='0.7rem'] 輸入Y軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'
  * @vue-prop {String} [opt.axisYTickLabelFontFamily='Microsoft JhengHei'] 輸入Y軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
@@ -256,7 +256,7 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Number} [opt.axisZTickLineLength=0.03] 輸入Z軸刻度線長度數字，須為大於等於0之有限數或數字字串，未給或無效取預設0.03
  * @vue-prop {Number} [opt.axisZTickNum=11] 輸入Z軸刻度數量數字，須為1至1000之整數或整數字串，未給或無效取預設11
  * @vue-prop {Number} [opt.axisZTickLabelDistance=0.11] 輸入Z軸刻度標籤與軸線距離數字，須為有限數或數字字串，未給或無效取預設0.11
- * @vue-prop {Number} [opt.axisZTickLabelDig=0] 輸入Z軸刻度標籤小數位數數字，須為0至100之整數或整數字串，未給或無效取預設0
+ * @vue-prop {Number} [opt.axisZTickLabelDig=0] 輸入Z軸刻度標籤小數位數數字，標籤為該刻度位置所對應之模型原始座標，須為0至100之整數或整數字串，未給或無效取預設0
  * @vue-prop {String} [opt.axisZTickLabelColor='#fff'] 輸入Z軸刻度標籤顏色字串，須為非空字串，未給或無效取預設'#fff'
  * @vue-prop {String} [opt.axisZTickLabelFontSize='0.7rem'] 輸入Z軸刻度標籤字型大小字串，須為非空字串，未給或無效取預設'0.7rem'
  * @vue-prop {String} [opt.axisZTickLabelFontFamily='Microsoft JhengHei'] 輸入Z軸刻度標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
@@ -331,6 +331,8 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Number} [opt.legendHeightMax] 輸入圖例區域最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
  * @vue-event {Error} error 初始化或模型載入失敗時發出；模型載入失敗者每檔發出一次，其餘模型照常顯示，並另帶itemIndex(該檔於opt.items之索引)與itemName(該檔之名稱)
  * @vue-event {Object} warn 發生不影響使用之狀況時發出，內容為{code,index,sliceId,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫；以下三者index為模型索引，sliceId為剖面之id，同一剖面於同一模型之同一情形在消失前只發一次：'slice-open-mesh'為模型不封閉，該處只畫交線而不填滿，'slice-repeated-face'為模型有部分重複或缺少之面，切面可能缺塊或多填，'slice-fill-mismatch'為切面填滿失敗，該塊只畫交線
+ * @vue-event {Object} prog 下載模型檔期間發出(含首次載入)，內容為{url,prog,loaded,total}，prog為0至100之百分比，總長度未知時為null，loaded與total為位元組數
+ * @vue-event {Object} click-mesh 點擊模型時發出，內容為{index,name,color,visible,point}，index為模型索引，point為點擊處之原始座標{x,y,z}(與模型檔、座標軸之刻度標籤、剖面之座標一致)
  * @vue-event {Array} change-slices 以getInst()之addSlice、updateSlice、removeSlice、setSlices改動剖面且內容確有變更時發出，第一個引數為剖面陣列(同getSlices)，第二個引數為{done:true}；opt.slices之套用不發出
  */
 export default {
@@ -383,6 +385,7 @@ export default {
             creating: null, //最近一次建立圖台之結束通知(Promise), 不會拒絕
 
             meshs: [],
+            meshKeys: [],
 
             ev: null,
 
@@ -850,6 +853,12 @@ export default {
                 // console.log('meshs', vo.meshs)
             }
 
+            //meshKeys, 圖例各列以模型之識別為鍵, 更換模型後各列重建, 前一個模型未確認之顏色與開啟中之選色器不留給新模型
+            let meshKeys = getMeshKeys(vo.ev)
+            if (!isEqual(vo.meshKeys, meshKeys)) {
+                vo.meshKeys = meshKeys
+            }
+
         },
 
         updateMenus: function() {
@@ -1060,6 +1069,15 @@ export default {
                 vo.dispose(true)
             }
 
+            //emitProg
+            let emitProg = (msg) => {
+                if (vo.disposed || nid !== vo.nidInit) {
+                    return
+                }
+                // console.log('prog', msg)
+                vo.$emit('prog', msg)
+            }
+
             let core = async () => {
 
                 //waitFun
@@ -1107,6 +1125,14 @@ export default {
                         //signal
                         signal = vo.startLoadItems(vo.toItems(get(optUsed, 'items')))
                         optPlot3d.signal = signal
+
+                        //onProg, 首次載入期間之進度; 圖台此時尚未返回而無從監聽
+                        optPlot3d.onProg = emitProg
+
+                        //debug, funLog, 圖台每次提示時讀取, 故交給現值
+                        each(['debug', 'funLog'], (k) => {
+                            Object.defineProperty(optPlot3d, k, { get: () => get(vo, `optNow.${k}`) })
+                        })
 
                         //plot3d
                         ev = await plot3d(items, optPlot3d)
@@ -1207,13 +1233,7 @@ export default {
 
                 //on
                 ev.on('init', handleInit)
-                ev.on('prog', (msg) => {
-                    if (vo.disposed || nid !== vo.nidInit) {
-                        return
-                    }
-                    // console.log('prog', msg)
-                    vo.$emit('prog', msg)
-                })
+                ev.on('prog', emitProg)
                 ev.on('error', handleError)
                 ev.on('warn', (msg) => {
                     if (vo.disposed || nid !== vo.nidInit) {
@@ -1400,6 +1420,9 @@ export default {
                     slices: 'applyOptSlice',
                     sliceStyle: 'applyOptSlice',
 
+                    debug: 'live',
+                    funLog: 'live',
+
                     width: 'resize',
                     height: 'resize',
 
@@ -1570,6 +1593,9 @@ export default {
                             else if (cf === 'applyOptSlice') {
                                 //剖面樣式已於迴圈前套用, 剖面於模型更換後套用, 不隨鍵之列舉順序
                             }
+                            else if (cf === 'live') {
+                                //圖台每次使用時讀取現值, 不須另外套用
+                            }
                             else {
                                 let fun = get(vo, cf)
                                 if (isfun(fun)) {
@@ -1599,7 +1625,12 @@ export default {
                     let setMeshs = get(vo, 'ev.setMeshs')
                     if (isfun(setMeshs)) {
                         let signal = vo.startLoadItems(itemsToReload)
-                        await setMeshs(itemsToReload, { signal, onMeshs: vo.applySlices })
+                        try {
+                            await setMeshs(itemsToReload, { signal, onMeshs: vo.applySlices })
+                        }
+                        catch (err) { //圖台事件之監聽者拋錯者, 模型仍已更換, 其後之步驟照常
+                            console.log(err)
+                        }
                         if (!signal.aborted) {
                             vo.loadItems = null
                             vo.applySlices() //載入由使用端之setMeshs取代者, 不會呼叫onMeshs
@@ -1727,7 +1758,12 @@ export default {
             let disposeCore = () => {
                 let fun = get(ev, 'dispose')
                 if (isfun(fun)) {
-                    ev.dispose()
+                    try {
+                        ev.dispose()
+                    }
+                    catch (err) { //dispose之監聽者拋錯者, 圖台仍已釋放, 其後之步驟照常
+                        console.log(err)
+                    }
                     if (vo.ev === ev) {
                         vo.ev = null
                     }

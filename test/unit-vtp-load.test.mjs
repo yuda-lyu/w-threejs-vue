@@ -952,6 +952,32 @@ describe('unit-vtp-load', function() {
             }
         })
 
+        it('[R13] 收到之量大於總長度(壓縮傳輸)時prog停在100, loaded與total照實回報; fetch與XMLHttpRequest皆同', async function() {
+            let want = [[50, 100, 50], [100, 100, 100], [250, 100, 100]]
+
+            globalThis.fetch = async() => new Response(new ReadableStream({
+                start: (c) => {
+                    [50, 50, 150].forEach((n) => c.enqueue(new Uint8Array(n)))
+                    c.close()
+                },
+            }), { headers: { 'Content-Length': '100', 'Content-Encoding': 'gzip' } })
+            let msgs = []
+            let buffer = await loadArrayBuffer('u7', { onProgress: (msg) => msgs.push(msg) })
+            assert.equal(buffer.byteLength, 250)
+            assert.deepEqual(msgs, want.map(([loaded, total, prog]) => ({ url: 'u7', loaded, total, prog })))
+
+            globalThis.XMLHttpRequest = FakeXhr
+            msgs = []
+            let pm = loadArrayBuffer('u8', { useXhr: true, onProgress: (msg) => msgs.push(msg) })
+            for (let [loaded, total] of [...want, [-1, 100], [250, 0], [1, 1]]) {
+                FakeXhr.last.onprogress({ loaded, total })
+            }
+            FakeXhr.last.response = new ArrayBuffer(250)
+            FakeXhr.last.onload()
+            await pm
+            assert.deepEqual(msgs, [...want, [-1, 100, 0], [250, 0, null], [1, 1, 100]].map(([loaded, total, prog]) => ({ url: 'u8', loaded, total, prog })))
+        })
+
     })
 
 })

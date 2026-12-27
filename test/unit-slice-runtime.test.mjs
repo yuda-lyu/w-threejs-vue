@@ -975,7 +975,7 @@ describe('剖面之執行期', function() {
             p.clicks.length = 0
             p.pointer('pointerdown', at)
             p.pointer('pointerup', at)
-            return p.clicks.map((c) => [c.index, Math.round(p.conv().toModel([c.point.x, c.point.y, c.point.z])[2])])
+            return p.clicks.map((c) => [c.index, Math.round(c.point.z)])
         }
 
         it('略過被切除之部分, 取其後第一個可見者; 切面、外框、交線不參與亦不遮擋', async function() {
@@ -998,6 +998,45 @@ describe('剖面之執行期', function() {
             p.ev.setSlices([{ type: 'line', a: [50, 0], b: [50, 40], dip: 1, z: 10, clip: 'positive' }])
             p.ev.render()
             assert.deepEqual(look(p, [50, 10, 20]), [[0, 0]])
+            p.ev.dispose()
+        })
+
+        it('[R17] click-mesh之point為原始座標, 與該處之刻度標籤、剖面座標一致; 重設視角、隱藏部分模型、加入模型後亦同', async function() {
+            let nears3 = (got, want, label) => nears(got, want, 2e-3, label)
+            let opt = { useAxis: true, ...Object.fromEntries(['X', 'Y', 'Z'].flatMap((k, i) => [[`axis${k}TickNum`, 2], [`axis${k}TickLabelDig`, 6], [`axis${k}TickLabelColor`, `tick-${k}`]])) }
+            let p = await open([cubeA, box(5000, 5100, -900, -800, 300, 400)], opt)
+
+            //ticks, 以各軸首尾兩刻度之標籤, 內插出世界座標w所對應之座標
+            let ticks = (w) => ['X', 'Y', 'Z'].map((k, i) => {
+                let texts = new Set()
+                p.renderer.scene.traverse((o) => {
+                    if (o.isCSS2DObject && o.element.style.color === `tick-${k}`) {
+                        texts.add(o.element.textContent)
+                    }
+                })
+                let [lo, hi] = [...texts].map(Number)
+                return lo + (w[i] + 0.5) * (hi - lo)
+            })
+            let check = (q, label) => {
+                assert.deepEqual(look(p, q), [[0, 20]], label)
+                let { x, y, z } = p.clicks[0].point
+                nears3([x, y, z], q, label)
+                nears3([x, y, z], ticks(p.conv().toWorld(q)), label)
+                p.ev.setSlices([{ type: 'x', pos: x }, { type: 'y', pos: y }])
+                let [[sx], [sy]] = p.slices()
+                near(sx.at[0], x, 2e-3, label)
+                near(sy.at[1], y, 2e-3, label)
+                p.ev.setSlices([])
+                p.ev.render()
+            }
+            check([80, 10, 20], '起始')
+            p.ev.resetView()
+            check([20, 30, 20], '重設視角')
+            p.ev.setMeshVisible(1, false)
+            p.ev.resetView()
+            check([80, 10, 20], '隱藏遠處者並重設視角')
+            await p.ev.addMesh(item(box(-3000, -2900, 0, 40, 0, 20), blue))
+            check([70, 15, 20], '加入模型')
             p.ev.dispose()
         })
 
@@ -1178,6 +1217,42 @@ describe('剖面之執行期', function() {
             let p = await open([cubeA], { slices: [{ type: 'x', pos: 200 }] })
             let v = p.slices()[0][0]
             assert.deepEqual([v.area, v.isLine, v.frame.visible, v.label === null], [0, false, false, true])
+            p.ev.dispose()
+        })
+
+        it('[R17] 剖面之位置、剖面範圍與座標軸刻度為同一原始座標: 依刻度標籤讀出切面所在處即為所給之位置, 模型兩端即為剖面範圍', async function() {
+            let ks = ['x', 'y', 'z']
+            let colors = ['rgb(1, 0, 0)', 'rgb(0, 1, 0)', 'rgb(0, 0, 1)']
+            let optAxis = Object.fromEntries(ks.flatMap((k, i) => [[`axis${k.toUpperCase()}TickLabelDig`, 6], [`axis${k.toUpperCase()}TickLabelColor`, colors[i]]]))
+            let p = await open([cubeA, cubeB], { useAxis: true, ...optAxis, slices: [{ type: 'x', pos: 70 }, { type: 'y', pos: 15 }] })
+
+            //readAxis, 場景座標v於第i軸依首尾刻度之標籤讀出之座標
+            let readAxis = (v, i) => {
+                let ticks = []
+                p.renderer.scene.traverse((o) => {
+                    if (o.isCSS2DObject && o.element.style.color === colors[i]) {
+                        ticks.push([o.position[ks[i]], Number(o.element.textContent)])
+                    }
+                })
+                ticks.sort((a, b) => a[0] - b[0])
+                let [[v0, t0], [v1, t1]] = [ticks[0], ticks.at(-1)]
+                return t0 + (v - v0) / (v1 - v0) * (t1 - t0)
+            }
+            let check = () => {
+                let [px, py] = p.slices().map(([{ fill }]) => fill.getWorldPosition(new THREE.Vector3()).toArray())
+                near(readAxis(px[0], 0), 70, 1e-3, 'x')
+                near(readAxis(py[1], 1), 15, 1e-3, 'y')
+                let bounds = p.ev.getSliceBounds()
+                let boxs = p.meshs().map((m) => m.geometry.boundingBox) //剖面範圍含隱藏之模型
+                ks.forEach((k, i) => {
+                    let ends = [Math.min(...boxs.map((b) => b.min[k])), Math.max(...boxs.map((b) => b.max[k]))].map((v) => readAxis(v, i))
+                    nears(ends, bounds[k], 1e-3, `bounds ${k}`)
+                })
+            }
+            check()
+            p.ev.setMeshVisible(1, false)
+            p.ev.resetView() //換為新之正規化座標
+            check()
             p.ev.dispose()
         })
 

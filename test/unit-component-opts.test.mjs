@@ -1,6 +1,7 @@
 import assert from 'assert'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import { loadComp, createComp } from './tools/compHarness.mjs'
-import { cube, until } from './tools/plot3dHarness.mjs'
+import { cube, until, urlPlot3dHarness } from './tools/plot3dHarness.mjs'
 import { genDoc, daPts } from './tools/cmpVtpLoad.mjs'
 import createFileServer from './tools/fileServer.mjs'
 
@@ -423,7 +424,8 @@ describe('WThreejsVue 之更新流程(真Vue實例)', function() {
     })
 
     it('[敗-5] 模型已載入而於init前失敗者, 結束loading並發出error一次, 不發init', async function() {
-        k = await createComp({ width: 800, height: 600, items: [cube()] })
+        let item = cube()
+        k = await createComp({ width: 800, height: 600, items: [item] })
         let { document } = globalThis
         let org = document.createElement
         k.vm.$watch('ev', () => { //圖台已建立而尚未完成初始化之時, 使建立標註失敗
@@ -439,7 +441,7 @@ describe('WThreejsVue 之更新流程(真Vue實例)', function() {
         }
         await k.idle()
         await k.tick()
-        assert.deepStrictEqual(k.events.map((e) => [e[0], e[0] === 'error' ? e[1].message : e[1]]), [['loading', true], ['loading', false], ['error', 'no label']])
+        assert.deepStrictEqual(k.events.map((e) => [e[0], e[0] === 'error' ? e[1].message : e[1]]), [['loading', true], ['prog', { url: item.url, prog: null, loaded: Buffer.from(item.url.split(',')[1], 'base64').length, total: 0 }], ['loading', false], ['error', 'no label']])
         assert.strictEqual(k.vm.loading, false)
     })
 
@@ -533,6 +535,187 @@ describe('WThreejsVue 之載入(真Vue實例)', function() {
             assert.deepStrictEqual(labels(), want)
         }
         assert.strictEqual(k.count('init'), 0)
+    })
+
+    it('[R13] 首次載入期間之進度即時送達使用端: 內容與次序同初始化後載入者, 全在loading之起與init之間', async function() {
+        let names = ['a', 'b', 'c']
+        let load = async(pre) => {
+            let progs = () => k.events.filter((e) => e[0] === 'prog').map((e) => e[1])
+            let r = []
+            for (let name of names) { //逐檔送出一段, 再送出其餘, 使進度之次序固定
+                await until(() => fs.count(`${pre}${name}.stl`, 'open') === 1, `request ${name}`)
+                fs.drip(`${pre}${name}.stl`, 100)
+                await until(() => progs().length === r.length + 1, `prog 1 ${name}`)
+                assert.strictEqual(k.count('init'), 0) //首次載入者尚未載完即已送達
+                r.push(progs().at(-1))
+                fs.release(`${pre}${name}.stl`)
+                await until(() => progs().length > r.length && progs().at(-1).loaded === bin.length, `prog 2 ${name}`)
+                r = progs()
+            }
+            return r
+        }
+        k = await createComp({ width: 800, height: 600, items: names.map((name) => hold(`1${name}.stl`)) })
+        let first = await load('1')
+        await until(() => k.count('init') === 1, 'init')
+        await k.idle()
+        assert.deepStrictEqual(k.events[0], ['loading', true])
+        assert.ok(k.events.findLastIndex((e) => e[0] === 'prog') < k.events.findIndex((e) => e[0] === 'init'))
+        assert.ok(first.length >= names.length * 2, String(first.length))
+        assert.deepStrictEqual(first.slice(0, 2).map((v) => [v.loaded, v.total]), [[100, bin.length], [bin.length, bin.length]])
+
+        k.events.length = 0
+        let done = k.change((opt) => {
+            opt.items = names.map((name) => hold(`2${name}.stl`))
+        })
+        let second = await load('2')
+        await done
+        let cut = (rs, pre) => rs.map(({ url, ...msg }) => {
+            let name = new URL(url).pathname.slice(1)
+            assert.strictEqual(name[0], pre)
+            return { ...msg, name: name.slice(1) }
+        })
+        assert.deepStrictEqual(cut(first, '1'), cut(second, '2'))
+    })
+
+    it('[R13] 首次載入途中銷毀元件、再次初始化或變更items者, 前一批之進度、錯誤、提示皆不再送出, 新一批照常', async function() {
+        for (let end of ['destroy', 'init', 'items']) {
+            k = await createComp({ width: 800, height: 600, items: [hold(`${end}.stl`), bad('b'), part('c')] })
+            await until(() => fs.count(`${end}.stl`) === 1, 'request')
+            fs.drip(`${end}.stl`, 100)
+            await until(() => k.events.some((e) => e[0] === 'prog' && e[1].loaded === 100), 'prog')
+            let n = k.events.length
+            let pm = null
+            if (end === 'destroy') {
+                k.vm.$destroy()
+            }
+            else if (end === 'init') {
+                pm = k.vm.init()
+                await until(() => fs.count(`${end}.stl`) === 2, 'request 2')
+            }
+            else {
+                k.vm.opt.items = [hold('new.stl')]
+                await until(() => fs.count('new.stl') === 1, 'request 2')
+            }
+            await until(() => fs.count(`${end}.stl`, 'aborted') === 1, 'aborted')
+            await k.tick()
+            assert.deepStrictEqual(k.events.slice(n).filter((e) => e[0] === 'prog' && e[1].loaded === bin.length), [], end)
+            if (end === 'destroy') {
+                assert.deepStrictEqual(k.events.slice(n), [])
+                k = null
+                continue
+            }
+            fs.release(end === 'init' ? `${end}.stl` : 'new.stl')
+            await pm
+            await until(() => k.count('init') === 1, 'init')
+            await k.idle()
+            assert.ok(k.events.slice(n).some((e) => e[0] === 'prog' && e[1].loaded === bin.length), end)
+            assert.deepStrictEqual(sum().filter((e) => e[0] === 'error' || e[0] === 'warn').map((e) => e[0]), end === 'init' ? ['error', 'warn'] : [], end)
+            k.vm.$destroy()
+            k = null
+        }
+    })
+
+    it('[R11] 圖例各列之鍵為模型之識別: 更換為同名同網址之模型者全部不同; 加入模型者沿用既有者; 改顏色、文字、顯隱與重設視角者不變', async function() {
+        let { getMeshKeys } = await import(urlPlot3dHarness)
+        k = await createComp({ width: 800, height: 600, items: [good('a'), good('b')] })
+        assert.deepStrictEqual(k.vm.meshKeys, [])
+        await until(() => k.count('init') === 1, 'init')
+        await k.idle()
+        let { ev } = k.vm
+        let check = () => {
+            assert.strictEqual(k.vm.meshKeys.length, k.vm.meshs.length)
+            assert.strictEqual(new Set(k.vm.meshKeys).size, k.vm.meshs.length)
+            assert.ok(k.vm.meshKeys.every((key) => typeof key === 'string' && key.length > 0))
+            assert.deepStrictEqual(getMeshKeys(ev), k.vm.meshKeys)
+            return [...k.vm.meshKeys]
+        }
+        let first = check()
+        let keys = k.vm.meshKeys
+        ev.setMeshColor(0, '#00ff00')
+        ev.setMeshLabelText(0, 'T')
+        ev.setMeshVisible(1, false)
+        ev.resetView()
+        assert.deepStrictEqual(check(), first)
+        assert.ok(k.vm.meshKeys === keys, '識別未變者沿用同一個陣列, 圖例不因此重繪')
+        await ev.addMesh(good('c'))
+        let second = check()
+        assert.deepStrictEqual([second.length, second.slice(0, 2)], [3, first])
+        await ev.setMeshs([good('a'), good('b'), good('c')])
+        let third = check()
+        assert.deepStrictEqual(third.filter((key) => second.includes(key)), [])
+        await k.change((opt) => {
+            opt.items = [good('a')]
+        })
+        assert.deepStrictEqual(check().filter((key) => third.includes(key)), [])
+        ev.cleanMeshs()
+        assert.deepStrictEqual(check(), [])
+        for (let v of [null, undefined, {}, 'x']) { //不為圖台者
+            assert.deepStrictEqual(getMeshKeys(v), [])
+        }
+    })
+
+    it('[R10] 執行期改變opt.debug與opt.funLog者, 其後之提示依新值; 同一次更新所帶之無效值亦提示; 首次載入期間所改者亦同', async function() {
+        let msgs = []
+        let msgs2 = []
+        let pre = '[w-threejs-vue plot3d] '
+        let set = (key, v) => k.change((opt) => k.Vue.set(opt, key, v))
+        let touch = () => {
+            getOptReader.resetWarned()
+            k.vm.ev.setMeshVisible(0, 'x')
+            return [msgs, msgs2].map((vs) => vs.splice(0))
+        }
+        let want = [`${pre}invalid opt.setMeshVisible.visible: must be a boolean, ignored`]
+        try {
+            k = await createComp({ width: 800, height: 600, items: [good('a')], debug: false, funLog: (msg) => msgs.push(msg) })
+            await until(() => k.count('init') === 1, 'init')
+            await k.idle()
+            assert.deepStrictEqual(touch(), [[], []])
+            let logs = []
+            let log = console.log
+            console.log = (...a) => logs.push(a)
+            try {
+                await set('debug', true)
+                assert.deepStrictEqual(touch(), [want, []])
+                await set('debug', false)
+                assert.deepStrictEqual(touch(), [[], []])
+
+                //同一次更新: 剖面之無效值
+                getOptReader.resetWarned()
+                await k.change((opt) => {
+                    k.Vue.set(opt, 'debug', true)
+                    k.Vue.set(opt, 'slices', [{ type: 'secret' }])
+                    k.Vue.set(opt, 'sliceStyle', { lineWidth: 'secret' })
+                })
+                let got = msgs.splice(0)
+                assert.ok(got.length === 2 && got[0].startsWith(`${pre}invalid opt.sliceStyle.lineWidth`) && got[1].startsWith(`${pre}invalid opt.slices[0]`) && !got.join().includes('secret'), JSON.stringify(got))
+
+                await k.change((opt) => {
+                    k.Vue.set(opt, 'funLog', (msg) => msgs2.push(msg))
+                    k.Vue.set(opt, 'backgroundColor', '#ff0000') //函數不計入change之比對, 以另一鍵等更新完成
+                })
+                assert.deepStrictEqual(touch(), [[], want])
+                await k.change((opt) => {
+                    k.Vue.delete(opt, 'debug')
+                })
+                assert.deepStrictEqual(touch(), [[], []])
+            }
+            finally {
+                console.log = log
+            }
+            assert.deepStrictEqual(logs, []) //debug與funLog為已知之鍵
+            k.vm.$destroy()
+
+            //首次載入期間
+            k = await createComp({ width: 800, height: 600, items: [hold('d.stl')], funLog: (msg) => msgs.push(msg) })
+            await until(() => fs.count('d.stl') === 1, 'request')
+            k.Vue.set(k.vm.opt, 'debug', true)
+            fs.release('d.stl')
+            await until(() => k.count('init') === 1, 'init')
+            assert.deepStrictEqual(touch(), [want, []])
+        }
+        finally {
+            getOptReader.resetWarned()
+        }
     })
 
     it('[載-12] 起始下載中銷毀元件: 下載中斷, 其後不發事件; 監聽、計時器、未完成之下載皆為0', async function() {

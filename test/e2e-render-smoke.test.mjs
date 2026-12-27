@@ -342,17 +342,113 @@ describe('e2e-render-smoke', function() {
             }, n, { timeout: 30000 })
         }
 
-        it('axisXTickNum由5改為刪鍵後, X軸刻度標籤數回到預設11之數量', async function() {
+        //checkTickLabels, x軸刻度標籤之數值: 外框為立方體之範圍球(邊長100, 中心於原點, 半徑50√3)之兩端, 其間等分, 4個側邊相同
+        let checkTickLabels = async(n) => {
+            let texts = await page.evaluate(() => Array.from(document.querySelectorAll('div')).filter((d) => d.style.color === 'rgb(1, 2, 3)').map((d) => Number(d.textContent)))
+            let r = 50 * Math.sqrt(3)
+            let wants = Array.from({ length: n * 4 }, (v, i) => Math.round(-r + Math.floor(i / 4) * 2 * r / (n - 1)) + 0)
+            assert.deepStrictEqual(texts.sort((a, b) => a - b), wants)
+        }
 
-            //spec: 更新時刪鍵回到預設值; X軸刻度標籤於4個側邊各繪axisXTickNum個, 預設11即44個
+        it('[R17] axisXTickNum由5改為刪鍵後, X軸刻度標籤數回到預設11之數量; 各標籤為其刻度位置之座標', async function() {
+
+            //spec: 更新時刪鍵回到預設值; X軸刻度標籤於4個側邊各繪axisXTickNum個, 預設11即44個; 標籤為該刻度位置所對應之原始座標
             await open(1, { opt: { useAxis: true, axisXTickLabelColor: 'rgb(1, 2, 3)' } })
             await waitTickLabels(44)
+            await checkTickLabels(11)
 
             await page.evaluate(() => window.vm.$set(window.vm.opt, 'axisXTickNum', 5))
             await waitTickLabels(20)
+            await checkTickLabels(5)
 
             await page.evaluate(() => window.vm.$delete(window.vm.opt, 'axisXTickNum'))
             await waitTickLabels(44)
+            await checkTickLabels(11)
+
+            assert.deepStrictEqual(errs, [])
+
+        })
+
+        it('[R18] 個別設定之標註樣式於重設視角後保留, 瀏覽器不採用之值不取代原值', async function() {
+
+            //spec: 個別設定之標註樣式跟著模型保存, 重建時沿用; 隱藏之模型其標註亦隱藏
+            await open(1)
+            await settle()
+            let read = () => page.evaluate(() => Array.from(document.querySelector('canvas').parentElement.querySelectorAll('div'))
+                .filter((e) => /translate\(/.test(e.style.transform) && e.children.length === 0)
+                .map((e) => {
+                    let { color, fontSize, fontFamily, visibility } = getComputedStyle(e)
+                    return [e.textContent, color, fontSize, fontFamily, visibility]
+                }))
+            let call = (steps) => page.evaluate((steps) => {
+                let ev = window.vm.$refs.thr.ev
+                steps.forEach(([fun, ...args]) => ev[fun](...args))
+                ev.render()
+            }, steps)
+            assert.deepStrictEqual((await read()).map((v) => v[0]), ['Cube'])
+
+            let want = ['Cube', 'rgb(16, 32, 48)', '30px', 'serif', 'visible']
+            await call([['setMeshLabelTextColor', 0, '#102030'], ['setMeshLabelTextFontSize', 0, '30px'], ['setMeshLabelTextFontFamily', 0, 'serif']])
+            assert.deepStrictEqual(await read(), [want])
+            await call([['setMeshLabelTextColor', 0, 'not-a-color'], ['setMeshLabelTextFontSize', 0, 'big'], ['resetView']])
+            assert.deepStrictEqual(await read(), [want])
+            await call([['setMeshVisible', 0, false], ['resetView']])
+            assert.deepStrictEqual(await read(), [[...want.slice(0, 4), 'hidden']])
+
+            assert.deepStrictEqual(errs, [])
+
+        })
+
+        it('[R11] 圖例之選色器已選色而未確認時更換模型: 選色器隨前一個模型消失, 未確認之顏色不套到新模型; 新模型之選色器自其顏色開始', async function() {
+
+            //spec: 圖例各列以模型本身之識別為鍵, 前一個模型未確認之顏色與開啟中之選色器不套到新模型
+            await open(1)
+            await settle()
+
+            //openPicker, 以真滑鼠點圖例內名稱為name者之色塊, 等選色器展開
+            let confirm = page.getByText('Confirm', { exact: true }).filter({ visible: true })
+            let openPicker = async(name) => {
+                let at = await page.evaluate((name) => {
+                    let texts = [...document.querySelectorAll('div')].filter((e) => e.children.length === 0 && e.textContent.trim() === name && !/translate\(/.test(e.style.transform))
+                    if (texts.length !== 1) {
+                        throw new Error(`圖例之列數${texts.length}`)
+                    }
+                    let block = [...texts[0].parentElement.querySelectorAll('div')].find((e) => getComputedStyle(e).backgroundColor === 'rgb(214, 92, 92)')
+                    let r = block.getBoundingClientRect()
+                    return [r.x + r.width / 2, r.y + r.height / 2]
+                }, name)
+                await page.mouse.click(...at)
+                await confirm.waitFor({ timeout: 10000 })
+            }
+
+            //readRgb, 選色器內R、G、B輸入框之值, 即待確認之顏色
+            let readRgb = () => page.evaluate(() => [...document.querySelectorAll('input')].filter((e) => e.getBoundingClientRect().width > 0).slice(0, 3).map((e) => Number(e.value)))
+            let getColors = () => page.evaluate(() => window.vm.$refs.thr.getInst().getMeshsInfor().map((m) => [m.labelText, m.color.match(/[\d.]+/g).map(Number)]))
+
+            await openPicker('Cube')
+            assert.deepStrictEqual(await readRgb(), [214, 92, 92])
+            await confirm.click({ trial: true }) //不點擊, 只等選色器停住(展開之過場結束)
+            let hue = await page.locator('canvas').nth(1).boundingBox() //色相條, 其正上方為色域
+            await page.mouse.click(hue.x + hue.width - 5, hue.y - 205) //色域之右上角內側, 近純紅
+            await page.waitForFunction(() => {
+                let vs = [...document.querySelectorAll('input')].filter((e) => e.getBoundingClientRect().width > 0).slice(0, 3).map((e) => Number(e.value))
+                return vs[0] > 230 && vs[1] < 40 && vs[2] < 40
+            }, null, { timeout: 10000 })
+            assert.deepStrictEqual(await getColors(), [['Cube', [214, 92, 92, 1]]]) //尚未確認
+
+            await page.evaluate(() => {
+                window.vm.opt.items = [{ url: '/cube.stl', name: 'Other', color: 'rgba(214, 92, 92, 1)' }]
+            })
+            await page.waitForFunction(() => window.vm.$refs.thr.meshs.map((m) => m.labelText).join() === 'Other', null, { timeout: 10000 })
+            await confirm.waitFor({ state: 'hidden', timeout: 10000 })
+            assert.deepStrictEqual(await getColors(), [['Other', [214, 92, 92, 1]]])
+
+            //新模型之選色器自其顏色開始, 確認後顏色不變
+            await openPicker('Other')
+            assert.deepStrictEqual(await readRgb(), [214, 92, 92])
+            await confirm.click()
+            await confirm.waitFor({ state: 'hidden', timeout: 10000 })
+            assert.deepStrictEqual(await getColors(), [['Other', [214, 92, 92, 1]]])
 
             assert.deepStrictEqual(errs, [])
 

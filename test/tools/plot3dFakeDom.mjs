@@ -78,7 +78,7 @@ class FakeElement {
 }
 
 
-//installFakeDom, 掛上全域document與requestAnimationFrame(只記錄回呼, 由測試決定是否執行一幀)
+//installFakeDom, 掛上全域document與requestAnimationFrame(只記錄回呼, 由測試決定是否執行一幀)、cancelAnimationFrame(只記錄所取消之編號)
 let installFakeDom = () => {
     if (globalThis.document && globalThis.document.__fake) {
         return
@@ -95,6 +95,9 @@ let installFakeDom = () => {
     globalThis.requestAnimationFrame = (fn) => {
         globalThis.__plot3dFakes.raf.push(fn)
         return globalThis.__plot3dFakes.raf.length
+    }
+    globalThis.cancelAnimationFrame = (id) => {
+        globalThis.__plot3dFakes.rafCanceled.push(id)
     }
     //three之FileLoader回報進度時使用瀏覽器全域ProgressEvent, Node無此全域
     if (typeof globalThis.ProgressEvent === 'undefined') {
@@ -113,7 +116,7 @@ let installFakeDom = () => {
 //登記表: 各替身之實例
 if (!globalThis.__plot3dFakes) {
     //errWebgl: 有值時建立WebGLRenderer即拋出該錯誤; onRender: 每次實際繪製時呼叫(renderer, scene, camera)
-    globalThis.__plot3dFakes = { webgl: [], css2d: [], controls: [], raf: [], errWebgl: null, onRender: null }
+    globalThis.__plot3dFakes = { webgl: [], css2d: [], controls: [], raf: [], rafCanceled: [], errWebgl: null, onRender: null }
 }
 
 

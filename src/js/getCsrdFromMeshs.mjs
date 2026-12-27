@@ -2,6 +2,7 @@ import filter from 'lodash-es/filter.js'
 import map from 'lodash-es/map.js'
 import min from 'lodash-es/min.js'
 import max from 'lodash-es/max.js'
+import { getOriginal } from './atTransform.mjs'
 
 
 //isEmptyMesh, 是否為空模型(沒有任何三角形)
@@ -12,32 +13,15 @@ let isEmptyMesh = (mesh) => {
 }
 
 
-let getCsrdFromMesh = (mesh) => {
-    // console.log('mesh',mesh)
-    let geometry = mesh.geometry
-    // console.log('geometry',geometry)
-    if (geometry.boundingSphere == null) {
-        geometry.computeBoundingSphere()
-    }
-    let cs = geometry.boundingSphere.center
-    // console.log('cs',cloneDeep(cs))
-    let rd = geometry.boundingSphere.radius
-    // console.log('rd',rd)
-    return {
-        cs,
-        rd,
-    }
-}
-
-
+//BoxFromMesh, 取載入時之範圍球(原始座標), 與模型現在是否已正規化無關
 let BoxFromMesh = (mesh) => {
-    let r = getCsrdFromMesh(mesh)
-    let xmin = r.cs.x - r.rd
-    let xmax = r.cs.x + r.rd
-    let ymin = r.cs.y - r.rd
-    let ymax = r.cs.y + r.rd
-    let zmin = r.cs.z - r.rd
-    let zmax = r.cs.z + r.rd
+    let { center, radius } = getOriginal(mesh).sphere
+    let xmin = center.x - radius
+    let xmax = center.x + radius
+    let ymin = center.y - radius
+    let ymax = center.y + radius
+    let zmin = center.z - radius
+    let zmax = center.z + radius
     return {
         xmin,
         xmax,

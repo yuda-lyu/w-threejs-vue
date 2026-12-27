@@ -1,8 +1,9 @@
 import get from 'lodash-es/get.js'
+import clamp from 'lodash-es/clamp.js'
 import isfun from 'wsemi/src/isfun.mjs'
 
 
-//genEmitProg, 產生回報進度之函數, 內容為{ url, loaded, total, prog }, total未知時為0且prog為null
+//genEmitProg, 產生回報進度之函數, 內容為{ url, loaded, total, prog }, total未知時為0且prog為null; 壓縮傳輸時loaded為解壓後之量而可大於total, 故prog限於0～100
 let genEmitProg = (url, onProgress) => {
     return (loaded, total) => {
         if (!isfun(onProgress)) {
@@ -12,7 +13,7 @@ let genEmitProg = (url, onProgress) => {
             url,
             loaded,
             total,
-            prog: total > 0 ? (loaded / total) * 100 : null,
+            prog: total > 0 ? clamp((loaded / total) * 100, 0, 100) : null,
         })
     }
 }
