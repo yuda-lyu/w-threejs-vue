@@ -1,7 +1,15 @@
 import assert from 'assert/strict'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import { normPlot3dOpt, readPlot3dOpts } from '../src/js/plot3dOpts.mjs'
-import { normSlice, normSlices, patchSlice, fillId, nameSlices, getSliceName, getSliceStyle, outSlice } from '../src/js/normSlices.mjs'
+import * as ns from '../src/js/normSlices.mjs'
+import { sliceTexts } from '../src/js/sliceTexts.mjs'
+
+
+//名稱類函數一律給預設文字表; 更換文字表者見unit-slice-panel
+let { normSlice, normSlices, patchSlice, fillId, getSliceStyle } = ns
+let nameSlices = (vs) => ns.nameSlices(vs, sliceTexts)
+let getSliceName = (slice) => ns.getSliceName(slice, sliceTexts)
+let outSlice = (slice, style, place) => ns.outSlice(slice, style, place, sliceTexts)
 
 
 //規格: 剖面設定鍵與元素之正規化(介-1～介-8、介-13、介-14, 4.2、4.3). 預期值於此獨立寫出, 不自設定表匯入
@@ -328,6 +336,12 @@ describe('slices 正規化', function() {
             rs.push(...normSlices([{ type: 'x' }]))
             assert.deepEqual(nameSlices(rs).map(getSliceName), ['X1', 'X3', 'X2'])
             assert.deepEqual(names([{ type: 'x' }, { type: 'x', name: 'X1' }, { type: 'x', name: 'abc' }]), ['X2', 'X1', 'abc'])
+        })
+
+        it('更換文字表後兩種類之名稱範本相同者, 在前者保留原號, 在後者改取未使用之數', function() {
+            let texts = { ...sliceTexts, nameX: 'S{n}', nameY: 'S{n}' }
+            let slices = nameSlices(normSlices([{ type: 'x' }, { type: 'y' }, { type: 'x' }]))
+            assert.deepEqual(ns.renameSlices(slices, texts).map((slice) => ns.getSliceName(slice, texts)), ['S1', 'S3', 'S2'])
         })
 
     })

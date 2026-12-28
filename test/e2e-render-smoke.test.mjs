@@ -421,18 +421,20 @@ describe('e2e-render-smoke', function() {
                 await confirm.waitFor({ timeout: 10000 })
             }
 
-            //readRgb, 選色器內R、G、B輸入框之值, 即待確認之顏色
-            let readRgb = () => page.evaluate(() => [...document.querySelectorAll('input')].filter((e) => e.getBoundingClientRect().width > 0).slice(0, 3).map((e) => Number(e.value)))
+            //readRgb, 選色器內色碼欄之值, 即待確認之顏色
+            let hex = page.getByRole('textbox', { name: 'HEX' }).filter({ visible: true })
+            let readRgb = async() => (await hex.inputValue()).match(/[0-9a-f]{2}/gi).slice(0, 3).map((v) => parseInt(v, 16))
             let getColors = () => page.evaluate(() => window.vm.$refs.thr.getInst().getMeshsInfor().map((m) => [m.labelText, m.color.match(/[\d.]+/g).map(Number)]))
 
             await openPicker('Cube')
             assert.deepStrictEqual(await readRgb(), [214, 92, 92])
             await confirm.click({ trial: true }) //不點擊, 只等選色器停住(展開之過場結束)
-            let hue = await page.locator('canvas').nth(1).boundingBox() //色相條, 其正上方為色域
-            await page.mouse.click(hue.x + hue.width - 5, hue.y - 205) //色域之右上角內側, 近純紅
+            let field = await page.getByRole('slider', { name: 'Color field' }).filter({ visible: true }).boundingBox()
+            await page.mouse.click(field.x + field.width - 5, field.y + 5) //色域之右上角內側, 近純紅
             await page.waitForFunction(() => {
-                let vs = [...document.querySelectorAll('input')].filter((e) => e.getBoundingClientRect().width > 0).slice(0, 3).map((e) => Number(e.value))
-                return vs[0] > 230 && vs[1] < 40 && vs[2] < 40
+                let e = [...document.querySelectorAll('input[aria-label="HEX"]')].find((e) => e.getBoundingClientRect().width > 0)
+                let [r, g, b] = e.value.match(/[0-9a-f]{2}/gi).map((v) => parseInt(v, 16))
+                return r > 230 && g < 40 && b < 40
             }, null, { timeout: 10000 })
             assert.deepStrictEqual(await getColors(), [['Cube', [214, 92, 92, 1]]]) //尚未確認
 

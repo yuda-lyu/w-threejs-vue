@@ -31,6 +31,7 @@
                 >
 
                     <WGroupIconCheck
+                        ref="menu"
                         :items="useItems"
                         :dir="'vertical'"
                         :iconColor="'#aaa'"
@@ -56,7 +57,13 @@
 
                     <!-- 圖例區 -->
                     <!-- 須使用pointer-events:none吃掉事件, 才能點擊選單區透明區域 -->
-                    <div :style="`padding:5px; border-radius:4px; background:${useLegendBackgroundColor}; pointer-events:auto;`">
+                    <!-- 剖面面板開啟而寬度不足時只隱藏而不移除, 使其寬度仍可量得 -->
+                    <div
+                        ref="legend"
+                        :style="`box-sizing:border-box; max-width:200px; padding:5px; border-radius:4px; background:${useLegendBackgroundColor}; pointer-events:auto; ${useSlice&&!slicePanelLayout.isLegend?'visibility:hidden;':''}`"
+                        v-domresize="{event:'resize',sync:true}"
+                        @domresize="resizeLegend"
+                    >
                         <div :style="`${useLegendHeight}`">
 
                             <div
@@ -79,50 +86,22 @@
                                     <div style="padding-left:5px;"></div>
 
                                     <WColorSelect
+                                        panelMode="flat"
+                                        theme="dark"
                                         :colorBlockBorderColor="'#888'"
                                         :showColorText="false"
-                                        _colorTextColor="'#ddd'"
-                                        :panelBackgroundColor="'#111'"
-                                        :toolBackgroundColor="'#222'"
-                                        :menuIconColor="'#666'"
-                                        :menuIconColorHover="'#777'"
-                                        :menuIconColorActive="'#ddd'"
-                                        :borderColor="'#333'"
-                                        :borderColorHover="'#333'"
-                                        :borderColorActive="'#444'"
-                                        :backgroundColor="'#111'"
-                                        :menuBackgroundColor="'#111'"
-                                        :menuBackgroundColorHover="'#222'"
-                                        :menuBackgroundColorActive="'#333'"
-                                        :menuTextColor="'#b2b2b2'"
-                                        :menuTextColorHover="'#ccc'"
-                                        :menuTextColorActive="'#ddd'"
-                                        :menuTextFontSize="'0.75rem'"
-                                        :inputBorderColor="'#444'"
-                                        :inputBorderColorHover="'#555'"
-                                        :inputBorderColorActive="'#666'"
-                                        :inputBackgroundColor="'#000'"
-                                        :inputBackgroundColorHover="'#111'"
-                                        :inputBackgroundColorActive="'#222'"
-                                        :inputTextColor="'#999'"
-                                        :inputLabelColor="'#888'"
-                                        :barProgColor="'#888'"
-                                        :barProgBackgroundColor="'#222'"
-                                        :barSliderBackgroundColor="'#ccc'"
-                                        :barSliderBackgroundColorHover="'#ddd'"
-                                        :btnTextColor="'#eee'"
-                                        :btnTextColorHover="'#fff'"
-                                        :btnTextColorActive="'#fff'"
-                                        :btnBackgroundColor="'#444'"
-                                        :btnBackgroundColorHover="'#555'"
-                                        :btnBackgroundColorActive="'#555'"
+                                        v-bind="legendTextsColor"
                                         :value="getMeshColor(m)"
                                         @input="(c)=>{setMeshColor(m,km,c)}"
                                     ></WColorSelect>
 
                                     <div style="padding-left:5px;"></div>
 
-                                    <div :style="`color:${m.labelTextColor}; font-size:${m.labelTextFontSize}; font-family:${m.labelTextFontFamily};`">
+                                    <!-- 左右內距以等量之負外距抵消: 裁切線退到字外, 不裁到字緣之反鋸齒 -->
+                                    <div
+                                        :style="`min-width:0; margin:0 -2px; padding:0 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:${m.labelTextColor}; font-size:${m.labelTextFontSize}; font-family:${m.labelTextFontFamily};`"
+                                        :title="m.labelText"
+                                    >
                                         {{m.labelText}}
                                     </div>
 
@@ -139,6 +118,24 @@
 
         </div>
 
+        <!-- 剖面面板, 左側兩角者位於選單與圖例右方 -->
+        <SlicePanel
+            :style="`${slicePanelPosition.startsWith('top')?`top:${space+menuYShiftInp}px;`:`bottom:${space}px;`} ${slicePanelPosition.endsWith('left')?`left:${slicePanelLayout.left}px;`:`right:${space}px;`}`"
+            :ctl="slicePanelCtl"
+            :texts="sliceTexts"
+            :colors="sliceColors"
+            :theme="sliceTheme"
+            :position="slicePanelPosition"
+            :folds="sliceGroupsFold"
+            :width="slicePanelLayout.width"
+            :widthMax="slicePanelLayout.widthMax"
+            :heightMax="slicePanelHeightMaxInp"
+            v-if="!loading&&useSlice&&slicePanelCtl!==null"
+            @close="onPanelClose"
+            @change="onPanelChange"
+            @drag-width="(width)=>{slicePanelWidthDrag=width}"
+        ></SlicePanel>
+
     </div>
 </template>
 
@@ -151,6 +148,8 @@ import keyBy from 'lodash-es/keyBy.js'
 import size from 'lodash-es/size.js'
 import toUpper from 'lodash-es/toUpper.js'
 import keys from 'lodash-es/keys.js'
+import omit from 'lodash-es/omit.js'
+import pick from 'lodash-es/pick.js'
 import pull from 'lodash-es/pull.js'
 import isEqual from 'lodash-es/isEqual.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
@@ -171,9 +170,13 @@ import WPanelScrolly from 'w-component-vue/src/components/WPanelScrolly.vue'
 import WGroupIconCheck from 'w-component-vue/src/components/WGroupIconCheck.vue'
 import WIcon from 'w-component-vue/src/components/WIcon.vue'
 import WColorSelect from 'w-component-vue/src/components/WColorSelect.vue'
-import plot3d, { getMeshKeys } from '../js/plot3d.mjs'
+import plot3d, { getMeshKeys, getSlicePanel } from '../js/plot3d.mjs'
 import copyOpt from '../js/copyOpt.mjs'
-import { normCompOpt } from '../js/plot3dOpts.mjs'
+import { normCompOpt, normPlot3dOpt } from '../js/plot3dOpts.mjs'
+import { calcPanelLayout } from '../js/slicePanelCalc.mjs'
+import { getColorTexts } from '../js/sliceTexts.mjs'
+import { getSliceColors } from '../js/sliceThemes.mjs'
+import SlicePanel from './slice/SlicePanel.vue'
 
 
 let pathXY = `M 11.846997,18.39162 H 10.298964 L 7.0132374,12.771255 3.7275112,18.39162 H 2.1683717 L 6.2340948,11.441753 2.4024562,4.8687472 H 3.9504895 L 7.0132374,10.102848 10.064879,4.8687472 h 1.548034 L 7.7821281,11.441753 Z M 22.650766,4.8687472 18.552578,11.922776 v 6.468844 h -1.436971 v -6.450037 l -4.13236,-7.0728358 h 1.548034 l 3.285725,5.6203648 3.285727,-5.6203648 z`
@@ -273,7 +276,7 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {String} [opt.labelTextColor='#fff'] 輸入區塊標籤文字顏色字串，須為非空字串，未給或無效取預設'#fff'
  * @vue-prop {String} [opt.labelTextFontFamily='Microsoft JhengHei'] 輸入區塊標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
  * @vue-prop {String} [opt.labelTextFontSize='0.8rem'] 輸入區塊標籤字型大小字串，須為非空字串，未給或無效取預設'0.8rem'
- * @vue-prop {Array} [opt.slices=[]] 輸入剖面陣列，預設[]，非陣列視為[]；為整份替換之指令，與上次套用之內容相同者(含每次重繪皆產生新物件之模板字面值)不動作，故不會還原以getInst()之方法所作之修改，要還原須呼叫getInst()之setSlices；元素之各鍵如下，type無效或num給了而無效者整筆略過而不影響其餘元素，全部無效時即為空清單(不保留原有之剖面)，opt.debug為true時逐一提示略過者，其餘鍵無效取預設。剖面為無限平面，以全部模型(含隱藏者)之範圍盒為界，座標與長度皆為模型座標
+ * @vue-prop {Array} [opt.slices=[]] 輸入剖面陣列，預設[]，非陣列視為[]；為整份替換之指令，與上次套用之內容相同者(含每次重繪皆產生新物件之模板字面值)不動作，故不會還原以剖面面板或getInst()之方法所作之修改，要還原須呼叫getInst()之setSlices；以getSlices()之結果給予本鍵或setSlices()者，各鍵皆視為明確給過，樣式不再隨opt.sliceStyle改變，位置也不再隨模型改變；元素之各鍵如下，type無效或num給了而無效者整筆略過而不影響其餘元素，全部無效時即為空清單(不保留原有之剖面)，opt.debug為true時逐一提示略過者，其餘鍵無效取預設。剖面為無限平面，以全部模型(含隱藏者)之範圍盒為界，座標與長度皆為模型座標
  * @vue-prop {String} opt.slices[].type 輸入剖面種類字串，可選'x'(垂直X軸)、'y'(垂直Y軸)、'line'(通過兩點之斜剖面)，必填
  * @vue-prop {String} [opt.slices[].id] 輸入識別字串，須為非空字串，未給、無效或與前面之元素重複時自動產生
  * @vue-prop {String} [opt.slices[].name] 輸入名稱字串，顯示於剖面外框左上角，須為非空且至多60字之字串，未給或無效時依種類自動命名(例如'X1')
@@ -294,6 +297,14 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Number} [opt.slices[].lineWidth] 輸入切面與模型交線之寬度數字，單位px，須為0至20，0為不畫
  * @vue-prop {String} [opt.slices[].lineColor] 輸入交線顏色字串，須為可解析之顏色，可含透明度
  * @vue-prop {Object} [opt.sliceStyle] 輸入剖面之共用樣式物件，子鍵同opt.slices元素之opacity、frameWidth、frameColor、lineWidth、lineColor，預設為1、1、'rgba(255,255,255,0.45)'、1、'rgba(26,26,26,1)'，未給或無效之子鍵取預設，只影響未明確給過該鍵之剖面
+ * @vue-prop {Boolean} [opt.useSlice=false] 輸入是否顯示剖面面板布林值，預設false；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況；面板關閉時不建立其內容
+ * @vue-prop {Array} [opt.sliceGroupsFold=[]] 輸入剖面面板收合之群組陣列，元素可選'x'、'y'、'line'，未知元素濾除，未給或無效取預設[]；套用時機同opt.useSlice
+ * @vue-prop {String} [opt.slicePanelPosition='top-left'] 輸入剖面面板停駐角落字串，可選'top-left'、'top-right'、'bottom-left'、'bottom-right'，未給或無效取預設'top-left'；左側兩角者位於選單與圖例右方；套用時機同opt.useSlice
+ * @vue-prop {Number} [opt.slicePanelWidth=null] 輸入剖面面板寬度數字，單位px，須為大於等於300之有限數或數字字串，未給或無效取預設null，即420，可用寬度不足時縮小；可用寬度不足300時，面板開啟期間不顯示圖例；套用時機同opt.useSlice
+ * @vue-prop {Number} [opt.slicePanelHeightMax=null] 輸入剖面面板最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效取預設null，即圖台高度減上下間距；內容超過時只捲動清單
+ * @vue-prop {Object} [opt.sliceTexts] 輸入剖面之文字物件，含面板、自動名稱與選色器之文字，未給或非空字串以外之子鍵取預設之英文；自動名稱之子鍵為nameX、nameY、nameLine、nameXSplit、nameYSplit、nameLineSplit，其內之{n}代入流水號；全部子鍵見README
+ * @vue-prop {String} [opt.sliceTheme='dark'] 輸入剖面面板主題字串，可選'dark'、'light'，未給或無效取預設'dark'
+ * @vue-prop {Object} [opt.sliceColors={}] 輸入剖面面板自訂顏色物件，值須為可解析之顏色，未給或無效之子鍵取主題之顏色；可給panelBackground、headBackground、groupBackground、inputBackground、text、subText、hiddenText、tickText、icon、border、track、range、mark、focus、warn
  * @vue-prop {Number} [opt.menuYShift=0] 輸入選單區域頂部位移數字，單位px，正值向下移動，須為有限數或數字字串，未給或無效取預設0
  * @vue-prop {Boolean} [opt.useSetting=true] 輸入是否顯示設定選單布林值，預設true；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況
  * @vue-prop {String} [opt.menuSettingIcon] 輸入設定選單圖示SVG path字串，預設mdiCogOutline
@@ -322,6 +333,9 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Boolean} [opt.useMenuItemViewYZ=true] 輸入是否顯示YZ平面視角選單項目布林值，預設true
  * @vue-prop {String} [opt.menuViewYZIcon] 輸入YZ平面視角圖示SVG path字串
  * @vue-prop {String} [opt.menuViewYZTooltip='YZ plane'] 輸入YZ平面視角tooltip文字字串，預設'YZ plane'
+ * @vue-prop {Boolean} [opt.useMenuItemSlice=true] 輸入是否顯示剖面選單項目布林值，預設true，按下時切換剖面面板之顯示
+ * @vue-prop {String} [opt.menuSliceIcon] 輸入剖面圖示SVG path字串，預設mdiBoxCutter
+ * @vue-prop {String} [opt.menuSliceTooltip='Slice'] 輸入剖面tooltip文字字串，預設'Slice'
  * @vue-prop {Boolean} [opt.useLegend=true] 輸入是否顯示圖例布林值，預設true；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況
  * @vue-prop {Boolean} [opt.useMenuItemLegend=true] 輸入是否顯示圖例選單項目布林值，預設true
  * @vue-prop {String} [opt.menuLegendIcon] 輸入圖例圖示SVG path字串，預設mdiListBoxOutline
@@ -333,7 +347,8 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-event {Object} warn 發生不影響使用之狀況時發出，內容為{code,index,sliceId,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫；以下三者index為模型索引，sliceId為剖面之id，同一剖面於同一模型之同一情形在消失前只發一次：'slice-open-mesh'為模型不封閉，該處只畫交線而不填滿，'slice-repeated-face'為模型有部分重複或缺少之面，切面可能缺塊或多填，'slice-fill-mismatch'為切面填滿失敗，該塊只畫交線
  * @vue-event {Object} prog 下載模型檔期間發出(含首次載入)，內容為{url,prog,loaded,total}，prog為0至100之百分比，總長度未知時為null，loaded與total為位元組數
  * @vue-event {Object} click-mesh 點擊模型時發出，內容為{index,name,color,visible,point}，index為模型索引，point為點擊處之原始座標{x,y,z}(與模型檔、座標軸之刻度標籤、剖面之座標一致)
- * @vue-event {Array} change-slices 以getInst()之addSlice、updateSlice、removeSlice、setSlices改動剖面且內容確有變更時發出，第一個引數為剖面陣列(同getSlices)，第二個引數為{done:true}；opt.slices之套用不發出
+ * @vue-event {Array} change-slices 以剖面面板或getInst()之addSlice、updateSlice、removeSlice、setSlices改動剖面且內容確有變更時發出，第一個引數為剖面陣列(同getSlices)，第二個引數為{done}：於面板拖曳之過程為false，放開或取消時為true，其餘皆為true；opt.slices之套用不發出；於監聽者內再改動剖面者，該次之事件排在本次送完全部監聽者之後，故各監聽者收到之次序相同，最後一次即為現況，一次操作所引起者逾100次時視為不收斂，捨棄其後之事件並拋出錯誤
+ * @vue-event {Object} change-slice-panel 使用者改變剖面面板之顯示、停駐角落、寬度、收合時發出，內容為{show,position,width,folds}，依序同opt.useSlice、opt.slicePanelPosition、opt.slicePanelWidth(未指定者為null)、opt.sliceGroupsFold；面板狀態不寫回opt，由opt引起者不發出
  */
 export default {
     directives: {
@@ -344,6 +359,7 @@ export default {
         WGroupIconCheck,
         WIcon,
         WColorSelect,
+        SlicePanel,
     },
     props: {
         opt: {
@@ -376,11 +392,21 @@ export default {
             useAxis: false,
             useLegend: true,
 
+            //剖面面板之現況
+            useSlice: false,
+            slicePanelPosition: 'top-left',
+            slicePanelWidth: null, //使用者或opt所給之寬度, null為預設
+            slicePanelWidthDrag: null, //拖曳寬度把手期間之暫時寬度
+            sliceGroupsFold: [],
+            sliceTheme: 'dark',
+            sliceColors: {},
+            legendWidth: 0,
+
             nidInit: 0,
             nidRefresh: 0,
             optTemp: null,
-            optSwitch: {}, //最近一次套用之opt.useSetting與opt.useLegend
-            optSlice: {}, //最近一次套用之opt.slices與opt.sliceStyle
+            optSwitch: {}, //最近一次套用之opt.useSetting、opt.useLegend與剖面面板各現況之鍵
+            optSlice: {}, //最近一次套用之opt.slices、opt.sliceStyle與opt.sliceTexts
             loadItems: null, //進行中之opt.items載入, 為{ items, ac }
             creating: null, //最近一次建立圖台之結束通知(Promise), 不會拒絕
 
@@ -409,6 +435,8 @@ export default {
             menuViewYZTooltip: '',
             menuLegendIcon: '',
             menuLegendTooltip: '',
+            menuSliceIcon: '',
+            menuSliceTooltip: '',
 
             useLegendBackgroundColor: '',
             useLegendHeight: '',
@@ -617,6 +645,41 @@ export default {
             return b
         },
 
+        //slicePanelCtl, 剖面之內部操作物件, 無圖台時為null
+        slicePanelCtl: function() {
+            let vo = this
+            return vo.ev === null ? null : getSlicePanel(vo.ev)
+        },
+
+        //sliceTexts, 剖面之文字表, 同最近一次套用於剖面名稱者
+        sliceTexts: function() {
+            let vo = this
+            return normPlot3dOpt('sliceTexts', get(vo, 'optSlice.sliceTexts', null))
+        },
+
+        legendTextsColor: function() {
+            let vo = this
+            return getColorTexts(vo.sliceTexts)
+        },
+
+        slicePanelLayout: function() {
+            let vo = this
+            return calcPanelLayout({
+                width: vo.widthInp,
+                menu: vo.space + vo.panelItemsIconSize,
+                legend: vo.useLegend ? vo.legendWidth : 0,
+                space: vo.space,
+                want: vo.slicePanelWidthDrag === null ? vo.slicePanelWidth : vo.slicePanelWidthDrag,
+            })
+        },
+
+        slicePanelHeightMaxInp: function() {
+            let vo = this
+            let h = vo.heightInp - vo.space * 2 - vo.menuYShiftInp
+            let hMax = normCompOpt('slicePanelHeightMax', get(vo, 'optNow.slicePanelHeightMax', null))
+            return Math.max(hMax === null ? h : Math.min(h, hMax), 0)
+        },
+
         items: function() {
             let vo = this
             let rs = [
@@ -689,6 +752,13 @@ export default {
                     tooltip: vo.menuLegendTooltip,
                 })
             }
+            if (normCompOpt('useMenuItemSlice', get(vo, 'optNow.useMenuItemSlice', null))) {
+                rs.push({
+                    id: 'slice',
+                    icon: vo.menuSliceIcon,
+                    tooltip: vo.menuSliceTooltip,
+                })
+            }
             // console.log('computed gen items', rs)
             return rs
         },
@@ -747,6 +817,11 @@ export default {
 
         },
 
+        resizeLegend: function() {
+            let vo = this
+            vo.legendWidth = vo.$refs.legend.offsetWidth
+        },
+
         syncItemsSelectIds: function() {
             let vo = this
 
@@ -771,6 +846,9 @@ export default {
             }
             if (vo.useLegend) {
                 ids.push('legend')
+            }
+            if (vo.useSlice) {
+                ids.push('slice')
             }
 
             //check
@@ -864,15 +942,30 @@ export default {
         updateMenus: function() {
             let vo = this
 
-            //useSetting, useLegend為起始值與變更指令, 只在該鍵本身之值改變時寫入, 其他鍵改變時保留使用者手動切換之現況
-            each(['useSetting', 'useLegend'], (k) => {
+            //useSetting, useLegend與剖面面板之現況為起始值與變更指令, 只在該鍵本身之值改變時寫入, 其他鍵改變時保留使用者手動切換之現況
+            let toSwitch = (v) => isbol(v) ? v : true
+            each({
+                useSetting: toSwitch,
+                useLegend: toSwitch,
+                useSlice: (v) => normCompOpt('useSlice', v),
+                slicePanelPosition: (v) => normCompOpt('slicePanelPosition', v),
+                slicePanelWidth: (v) => normCompOpt('slicePanelWidth', v),
+                sliceGroupsFold: (v) => normCompOpt('sliceGroupsFold', v),
+            }, (norm, k) => {
                 let v = get(vo, `optNow.${k}`, null)
                 if (haskey(vo.optSwitch, k) && isEqual(vo.optSwitch[k], v)) {
                     return
                 }
                 vo.optSwitch[k] = v
-                vo[k] = isbol(v) ? v : true
+                vo[k] = norm(v)
             })
+
+            //sliceTheme, sliceColors, 內容未變者沿用原物件, 使面板不重繪
+            vo.sliceTheme = normCompOpt('sliceTheme', get(vo, 'optNow.sliceTheme', null))
+            let sliceColors = getSliceColors(vo.sliceTheme, normCompOpt('sliceColors', get(vo, 'optNow.sliceColors', null)))
+            if (!isEqual(vo.sliceColors, sliceColors)) {
+                vo.sliceColors = sliceColors
+            }
 
             let menuSettingIcon = get(vo, 'optNow.menuSettingIcon', '')
             if (!isestr(menuSettingIcon)) {
@@ -995,6 +1088,8 @@ export default {
             vo.menuViewYZTooltip = menuViewYZTooltip
             vo.menuLegendIcon = menuLegendIcon
             vo.menuLegendTooltip = menuLegendTooltip
+            vo.menuSliceIcon = normCompOpt('menuSliceIcon', get(vo, 'optNow.menuSliceIcon', null))
+            vo.menuSliceTooltip = normCompOpt('menuSliceTooltip', get(vo, 'optNow.menuSliceTooltip', null))
 
             //vo.items會因為computed自動變更, 故不須另外處理
 
@@ -1148,7 +1243,7 @@ export default {
 
                     //save
                     vo.ev = ev
-                    vo.optSlice = { slices: optUsed.slices, sliceStyle: optUsed.sliceStyle }
+                    vo.optSlice = { slices: optUsed.slices, sliceStyle: optUsed.sliceStyle, sliceTexts: optUsed.sliceTexts }
 
                     //首次下載期間所改之剖面, 於第一次繪製前套用
                     vo.applySlices()
@@ -1326,7 +1421,7 @@ export default {
 
         },
 
-        //applyOptSlice, 套用opt.slices或opt.sliceStyle; 與最近一次所套用者比對, 內容相同者不動作, 使用者以方法所作之修改不被還原
+        //applyOptSlice, 套用opt.slices、opt.sliceStyle或opt.sliceTexts; 與最近一次所套用者比對, 內容相同者不動作, 使用者以方法所作之修改不被還原
         applyOptSlice: function(key, name) {
             let vo = this
             let v = get(vo, `optNow.${key}`, null)
@@ -1338,10 +1433,17 @@ export default {
             vo.ev[name](v)
         },
 
-        //applySlices, 先樣式後剖面
-        applySlices: function() {
+        //applySliceLook, 樣式與文字
+        applySliceLook: function() {
             let vo = this
             vo.applyOptSlice('sliceStyle', 'setSliceStyle')
+            vo.applyOptSlice('sliceTexts', 'setSliceTexts')
+        },
+
+        //applySlices, 先樣式與文字後剖面
+        applySlices: function() {
+            let vo = this
+            vo.applySliceLook()
             vo.applyOptSlice('slices', 'setOptSlices')
         },
 
@@ -1367,14 +1469,17 @@ export default {
                     return false
                 }
 
+                //optUsed, 本次所套用之opt
+                let optUsed = cloneDeep(vo.optNow)
+
                 //check optTemp
                 if (vo.optTemp === null) {
-                    vo.optTemp = cloneDeep(vo.optNow)
+                    vo.optTemp = optUsed
                     return true
                 }
 
                 //ks, ksTemp
-                let ks = keys(vo.optNow)
+                let ks = keys(optUsed)
                 let ksTemp = keys(vo.optTemp)
                 // console.log('ks', ks)
                 // console.log('ksTemp', ksTemp)
@@ -1384,7 +1489,7 @@ export default {
                 each(ks, (k) => {
 
                     //vNew, vOld
-                    let vNew = get(vo, `optNow.${k}`, null)
+                    let vNew = get(optUsed, k, null)
                     let vOld = get(vo, `optTemp.${k}`, null)
 
                     //check
@@ -1419,6 +1524,7 @@ export default {
 
                     slices: 'applyOptSlice',
                     sliceStyle: 'applyOptSlice',
+                    sliceTexts: 'applyOptSlice',
 
                     debug: 'live',
                     funLog: 'live',
@@ -1435,11 +1541,20 @@ export default {
                     useMenuItemViewXZ: 'updateMenus',
                     useMenuItemViewYZ: 'updateMenus',
                     useMenuItemLegend: 'updateMenus',
+                    useMenuItemSlice: 'updateMenus',
 
                     backgroundColor: 'ev.setBackgroundColor',
 
                     useSetting: 'updateMenus',
                     useLegend: 'updateMenus',
+
+                    useSlice: 'updateMenus',
+                    slicePanelPosition: 'updateMenus',
+                    slicePanelWidth: 'updateMenus',
+                    slicePanelHeightMax: 'live',
+                    sliceGroupsFold: 'updateMenus',
+                    sliceTheme: 'updateMenus',
+                    sliceColors: 'updateMenus',
 
                     useAutoRotate: 'ev.setUseAutoRotate',
                     autoRotateDeg: 'ev.setAutoRotateDeg',
@@ -1552,6 +1667,8 @@ export default {
                     menuViewYZTooltip: 'updateMenus',
                     menuLegendIcon: 'updateMenus',
                     menuLegendTooltip: 'updateMenus',
+                    menuSliceIcon: 'updateMenus',
+                    menuSliceTooltip: 'updateMenus',
 
                     legendBackgroundColor: 'refreshLegend',
                     legendHeight: 'refreshLegend',
@@ -1571,7 +1688,7 @@ export default {
                     beginBatchUpdate()
                 }
                 try {
-                    vo.applyOptSlice('sliceStyle', 'setSliceStyle')
+                    vo.applySliceLook()
                     for (let v of rs) {
                         let k = v.k
                         if (haskey(kpSet, k)) {
@@ -1591,10 +1708,10 @@ export default {
                                 itemsToReload = cloneDeep(vo.toItems(v.vNew))
                             }
                             else if (cf === 'applyOptSlice') {
-                                //剖面樣式已於迴圈前套用, 剖面於模型更換後套用, 不隨鍵之列舉順序
+                                //剖面之樣式與文字已於迴圈前套用, 剖面於模型更換後套用, 不隨鍵之列舉順序
                             }
                             else if (cf === 'live') {
-                                //圖台每次使用時讀取現值, 不須另外套用
+                                //每次使用時讀取現值, 不須另外套用
                             }
                             else {
                                 let fun = get(vo, cf)
@@ -1619,6 +1736,9 @@ export default {
                     }
                 }
 
+                //optTemp, 套用後立即記錄, 使下載期間改為中間值又改回者於下次比對時看得出; items於載入完成後才記錄
+                vo.optTemp = needReloadItems ? { ...omit(optUsed, 'items'), ...pick(vo.optTemp, 'items') } : optUsed
+
                 //reloadItems, 批次只包同步套用設定之段落, 下載期間視角改變照常重繪
                 //剖面於換上新模型時一併套用, 使兩者同一次畫出; 載入中止者留待下一次更新, 屆時items必再次變更
                 if (needReloadItems) {
@@ -1633,6 +1753,7 @@ export default {
                         }
                         if (!signal.aborted) {
                             vo.loadItems = null
+                            vo.optTemp = optUsed
                             vo.applySlices() //載入由使用端之setMeshs取代者, 不會呼叫onMeshs
                         }
                     }
@@ -1731,12 +1852,7 @@ export default {
                     let nid = ++vo.nidRefresh
 
                     //refreshCore
-                    let success = await vo.refreshCore(nid)
-
-                    //save optTemp
-                    if (success !== false && !vo.syncPending && nid === vo.nidRefresh && vo.ev !== null) {
-                        vo.optTemp = cloneDeep(vo.optNow)
-                    }
+                    await vo.refreshCore(nid)
 
                 } while (vo.syncPending)
             }
@@ -1864,6 +1980,52 @@ export default {
             vo.setParam(key, b)
         },
 
+        emitSlicePanel: function() {
+            let vo = this
+            vo.$emit('change-slice-panel', {
+                show: vo.useSlice,
+                position: vo.slicePanelPosition,
+                width: vo.slicePanelWidth,
+                folds: [...vo.sliceGroupsFold],
+            })
+        },
+
+        showSlicePanel: function(b) {
+            let vo = this
+            vo.useSlice = b
+            vo.syncItemsSelectIds()
+            vo.updateItemsSelects(false)
+            vo.emitSlicePanel()
+        },
+
+        //onPanelClose, 關閉後焦點交回選單之剖面項, 沒有該項者(不提供或選單收起)交給選單之第一項
+        onPanelClose: function() {
+            let vo = this
+            let { menu } = vo.$refs //須於告知前取得, 使用端於告知中可能銷毀本元件
+            vo.showSlicePanel(false)
+            let i = vo.useItems.findIndex((item) => item.id === 'slice')
+            let eles = menu.$el.querySelectorAll('[tabindex="0"]')
+            let ele = eles[i] || eles[0]
+            if (ele) {
+                ele.focus()
+            }
+        },
+
+        onPanelChange: function(patch) {
+            let vo = this
+            let ks = { position: 'slicePanelPosition', width: 'slicePanelWidth', folds: 'sliceGroupsFold' }
+            let changed = false
+            each(patch, (v, k) => {
+                if (!isEqual(vo[ks[k]], v)) {
+                    vo[ks[k]] = v
+                    changed = true
+                }
+            })
+            if (changed) {
+                vo.emitSlicePanel()
+            }
+        },
+
         ckItem: function(item) {
             let vo = this
 
@@ -1903,6 +2065,9 @@ export default {
                 },
                 legend: () => {
                     vo.useLegend = !vo.useLegend
+                },
+                slice: () => {
+                    vo.showSlicePanel(!vo.useSlice)
                 },
             }
 

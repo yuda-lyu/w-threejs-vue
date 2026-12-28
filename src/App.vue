@@ -279,6 +279,8 @@
 
             <AppSlUpdateSlice v-if="cmpPick==='updateSlice'"></AppSlUpdateSlice>
 
+            <AppSlSlicePanel v-if="cmpPick==='slicePanel'"></AppSlSlicePanel>
+
             <AppLgLegendBackgroundColor v-if="cmpPick==='legendBackgroundColor'"></AppLgLegendBackgroundColor>
 
             <AppLgLegendHeight v-if="cmpPick==='legendHeight'"></AppLgLegendHeight>
@@ -401,6 +403,7 @@ import AppSlSliceNum from './AppSlSliceNum.vue'
 import AppSlSliceClip from './AppSlSliceClip.vue'
 import AppSlSliceStyle from './AppSlSliceStyle.vue'
 import AppSlUpdateSlice from './AppSlUpdateSlice.vue'
+import AppSlSlicePanel from './AppSlSlicePanel.vue'
 import AppLgLegendBackgroundColor from './AppLgLegendBackgroundColor.vue'
 import AppLgLegendHeight from './AppLgLegendHeight.vue'
 import AppLgLegendHeightMax from './AppLgLegendHeightMax.vue'
@@ -511,6 +514,7 @@ export default {
         AppSlSliceClip,
         AppSlSliceStyle,
         AppSlUpdateSlice,
+        AppSlSlicePanel,
         AppLgLegendBackgroundColor,
         AppLgLegendHeight,
         AppLgLegendHeightMax,
@@ -682,6 +686,7 @@ export default {
                     { name: 'sliceClip' },
                     { name: 'sliceStyle' },
                     { name: 'updateSlice' },
+                    { name: 'slicePanel' },
                 ],
             },
             {

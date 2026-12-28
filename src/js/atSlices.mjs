@@ -7,7 +7,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { createLabel, disposeLabel } from './atLabel.mjs'
 import { keepOriginal, getOriginal, calcPositions } from './atTransform.mjs'
 import { isEmptyMesh } from './getCsrdFromMeshs.mjs'
-import { normSlice, normSlices, patchSlice, fillId, nameSlices, getKind, getSliceName, getSliceStyle, outSlice } from './normSlices.mjs'
+import { normSlice, normSlices, patchSlice, fillId, nameSlices, renameSlices, getKind, getSliceName, getSliceStyle, outSlice } from './normSlices.mjs'
 import { ratioPlane, calcRange, getCenter, getMaxSpan, getAxes, isApart, getPlace, getPlanes, explodeSlice, createCutter, calcFrame, orderSections } from './sliceMesh.mjs'
 
 
@@ -45,19 +45,29 @@ let toVector = (v) => new THREE.Vector3(v[0], v[1], v[2])
  * @param {Function} ctx.getCsr 輸入取得現行正規化參數之函數
  * @param {Function} ctx.getLabelStyle 輸入取得標註樣式{ textColor, textFontSize, textFontFamily }之函數
  * @param {Function} ctx.render 輸入提出重繪要求之函數
- * @param {Function} ctx.onChange 輸入清單內容由操作改變時之函數, 格式為(slices)=>{}
+ * @param {Function} ctx.onChange 輸入清單內容由操作改變時之函數, 格式為(slices, done)=>{}, done於拖曳過程為false, 其餘為true
  * @param {Function} [ctx.warn] 輸入值無效時之提示函數, 格式為(key, desc)=>{}
  * @param {Object} ctx.sliceStyle 輸入sliceStyle之正規化結果
+ * @param {Object} ctx.sliceTexts 輸入sliceTexts之正規化結果
  * @param {Function} [ctx.genCutter] 輸入建立切割器之函數, 格式同sliceMesh之createCutter, 為其預設
  * @returns {Object} 回傳操作函數物件
  */
 let createSlices = (ctx) => {
     let { scene, getRenderer, getMeshs, getCsr, getLabelStyle, render, onChange, warn, genCutter = createCutter } = ctx
-    let sliceStyle = ctx.sliceStyle
+    let { sliceStyle, sliceTexts } = ctx
 
-    //slices, 清單, id對內部定義; views, id對場景物件與計算結果
+    //slices, 清單, id對內部定義; views, id對場景物件與計算結果; rev, 清單內容之版次, 有變即加1
     let slices = new Map()
     let views = new Map()
+    let rev = 0
+
+    //watchers, 清單、範圍或計算結果可能有變時所呼叫之函數, 供面板同步
+    let watchers = new Set()
+    let notifyWatchers = () => {
+        watchers.forEach((fun) => {
+            fun()
+        })
+    }
 
     //模型: models為現行各非空模型之切割器, range為剖面範圍, fr為切割座標, csrCut為切割座標所用之正規化參數
     let models = []
@@ -76,6 +86,7 @@ let createSlices = (ctx) => {
     let touch = () => {
         dirty = true
         render()
+        notifyWatchers()
     }
 
     //stencil, 每個物件用不同之值, 同一物件重疊處只畫第一次; 用盡時清除重來
@@ -120,6 +131,7 @@ let createSlices = (ctx) => {
         }))
         views.forEach((view) => {
             clearPieces(view)
+            view.codes = [] //隱藏者至重新顯示時才再判, 不留舊模型之情形
         })
         touch()
     }
@@ -130,12 +142,15 @@ let createSlices = (ctx) => {
         return [Math.min(...es.map((e) => e[0])) / fr.r, Math.max(...es.map((e) => e[1])) / fr.r]
     }
     let placeOf = (slice) => getPlace(slice, range, getExtent)
-    let out = (slice) => outSlice(slice, sliceStyle, placeOf(slice))
+    let out = (slice) => outSlice(slice, sliceStyle, placeOf(slice), sliceTexts)
     let getSlices = () => disposed ? [] : [...slices.values()].map(out)
 
     //setList, 以新清單取代, 不在新清單內者釋放
     let setList = (vs) => {
-        nameSlices(vs)
+        nameSlices(vs, sliceTexts)
+        if (!isEqual([...slices.values()], vs)) {
+            rev++
+        }
         slices = new Map(vs.map((slice) => [slice.id, slice]))
         views.forEach((view, id) => {
             if (!slices.has(id)) {
@@ -145,14 +160,21 @@ let createSlices = (ctx) => {
         touch()
     }
 
-    //operate, 執行會改變清單之操作, 有效內容確有變更時告知
-    let operate = (fun) => {
+    //change, 執行會改變清單之操作, 回傳改變後之清單, 有效內容未變者為null
+    let change = (fun) => {
         let before = getSlices()
         fun()
         let after = getSlices()
-        if (!isEqual(before, after)) {
-            onChange(after)
+        return isEqual(before, after) ? null : after
+    }
+
+    //operate, 執行會改變清單之操作, 有變更時告知; done於拖曳過程為false; 回傳是否有變更
+    let operate = (fun, done = true) => {
+        let vs = change(fun)
+        if (vs !== null) {
+            onChange(vs, done)
         }
+        return vs !== null
     }
 
     //keepNo, 同id且種類相同而皆為自動名稱者沿用流水號
@@ -197,12 +219,16 @@ let createSlices = (ctx) => {
         return isApart(slice.a === null ? a : slice.a, slice.b === null ? b : slice.b, range)
     }
 
+    //patchList, 以patch更新ids所列之剖面
+    let patchList = (ids, patch) => {
+        setList([...slices.values()].map((slice) => ids.includes(slice.id) ? patchSlice(slice, patch, { warn, isValidLine }) : slice))
+    }
+
     let updateSlice = (id, patch) => {
         if (disposed || !slices.has(id)) {
             return false
         }
-        let slice = patchSlice(slices.get(id), patch, { warn, isValidLine })
-        operate(() => setList([...slices.values()].map((v) => v.id === id ? slice : v)))
+        operate(() => patchList([id], patch))
         return true
     }
 
@@ -214,7 +240,7 @@ let createSlices = (ctx) => {
         return true
     }
 
-    //explode, 將等分剖面拆為單一剖面, 取代原位置, 任一片之位置不是有限數者不拆; 供面板使用
+    //explode, 將等分剖面拆為單一剖面, 取代原位置, 任一片之位置不是有限數者不拆
     let explode = (id) => {
         let slice = slices.get(id)
         if (disposed || !slice || slice.num === null || range === null) {
@@ -225,7 +251,7 @@ let createSlices = (ctx) => {
             return false
         }
         operate(() => {
-            let vs = normSlices(explodeSlice(slice, place, range, getSliceName(slice)))
+            let vs = normSlices(explodeSlice(slice, place, range, getSliceName(slice, sliceTexts)))
             setList([...slices.values()].flatMap((v) => v.id === id ? vs : [v]))
         })
         return true
@@ -236,6 +262,114 @@ let createSlices = (ctx) => {
     let setSliceStyle = (v) => {
         sliceStyle = v
         touch()
+    }
+
+    //setSliceTexts, 更換文字表, 未明確給過之名稱隨之改變; 名稱皆未變者, 清單內容不算有變
+    let setSliceTexts = (v) => {
+        let getNames = () => [...slices.values()].map((slice) => getSliceName(slice, sliceTexts))
+        let before = getNames()
+        sliceTexts = v
+        renameSlices([...slices.values()], sliceTexts)
+        if (!isEqual(before, getNames())) {
+            rev++
+        }
+        touch()
+    }
+
+    //----- 面板 -----
+    //面板之操作與公開方法共用同一清單與同一告知出口(operate), 此處只有公開方法無法表達者: 一次改多個而只告知一次、改順序、拆開、還原(含未定之鍵)、拖曳過程
+
+    //moveSlice, 將剖面移至同種類內之第index個, 其他種類之位置不變
+    let moveSlice = (id, index) => {
+        let target = slices.get(id)
+        if (disposed || !target) {
+            return
+        }
+        let vs = [...slices.values()]
+        let group = vs.filter((slice) => slice.type === target.type && slice !== target)
+        group.splice(index, 0, target)
+        operate(() => setList(vs.map((slice) => slice.type === target.type ? group.shift() : slice)))
+    }
+
+    //drag, 開始連續更改一個剖面: update之每次變更以done為false告知, 結束時(end、cancel)只告知一次done為true, 始終無變更者不告知; cancel將所改之鍵還原為開始時之內容
+    let drag = (id) => {
+        let origin = slices.get(id)
+        let keys = new Set()
+        let last = {}
+        let sent = false
+        let update = (patch) => {
+            if (disposed || !slices.has(id)) {
+                return
+            }
+            last = { ...last, ...patch }
+            Object.keys(patch).forEach((key) => {
+                keys.add(key)
+            })
+            sent = operate(() => patchList([id], patch), false) || sent
+        }
+
+        //finish, 執行結束時對清單之操作並告知; 該操作有變更而過程未曾告知者亦須告知
+        let finish = (fun) => {
+            if (disposed) {
+                return
+            }
+            let isChanged = change(fun) !== null || sent
+            if (isChanged) {
+                sent = false
+                onChange(getSlices(), true)
+            }
+        }
+        let end = () => {
+            finish(() => patchList([id], last)) //期間清單由程式改過者, 以拖曳所得者為準; 未曾更改或剖面已不在者清單不變
+        }
+        let cancel = () => {
+            finish(() => {
+                let slice = slices.get(id)
+                if (slice && origin && getKind(slice) === getKind(origin)) {
+                    let r = { ...slice, style: { ...slice.style } }
+                    keys.forEach((key) => {
+                        let isStyle = key in slice.style
+                        let [to, from] = isStyle ? [r.style, origin.style] : [r, origin]
+                        to[key] = from[key]
+                    })
+                    setList([...slices.values()].map((v) => v.id === id ? r : v))
+                }
+            })
+        }
+        return { update, end, cancel }
+    }
+
+    //panel, 供面板使用, 不對外
+    let panel = {
+        watch: (fun) => {
+            watchers.add(fun)
+            return () => {
+                watchers.delete(fun)
+            }
+        },
+        getState: () => ({
+            slices: getSlices(),
+            bounds: getSliceBounds(),
+            codes: Object.fromEntries([...views].map(([id, view]) => [`s:${id}`, view.codes])), //鍵加前綴, 避免id為__proto__等名稱
+            rev,
+        }),
+        addSlice,
+        updateSlice,
+        removeSlice,
+        updateSlices: (ids, patch) => {
+            if (!disposed) {
+                operate(() => patchList(ids, patch))
+            }
+        },
+        moveSlice,
+        explode,
+        drag,
+        snapshot: () => [...slices.values()].map((slice) => ({ ...slice })),
+        restore: (vs) => {
+            if (!disposed) {
+                operate(() => setList(vs.map((slice) => ({ ...slice }))))
+            }
+        },
     }
 
     //----- 場景物件 -----
@@ -250,7 +384,7 @@ let createSlices = (ctx) => {
         if (!views.has(id)) {
             let group = new THREE.Group()
             root.add(group)
-            views.set(id, { group, materials: createMaterials(), pieces: new Map(), warned: new Set() })
+            views.set(id, { group, materials: createMaterials(), pieces: new Map(), warned: new Set(), codes: [] })
         }
         return views.get(id)
     }
@@ -277,6 +411,15 @@ let createSlices = (ctx) => {
         })
         root.remove(view.group)
         views.delete(id)
+    }
+
+    //getPieceKey, 一片之識別, 相同者切面不變
+    let getPieceKey = (axes, offset) => JSON.stringify([axes, offset])
+
+    //isStale, 各片是否已非剖面現在之位置所得
+    let isStale = (view, slice) => {
+        let { axes, offsets } = getPlanes(slice, placeOf(slice), range)
+        return offsets.length !== view.pieces.size || offsets.some((offset) => !view.pieces.has(getPieceKey(axes, offset)))
     }
 
     //setLines, 以切面座標之線段[u0,v0,u1,v1,...]更新線物件
@@ -451,7 +594,7 @@ let createSlices = (ctx) => {
         //pieces, 本次之各片; 新建者隨即登記於view, 全部完成後才釋放不再使用者, 故中途拋錯時全部物件仍可由view釋放
         let pieces = new Map()
         offsets.forEach((offset, i) => {
-            let key = JSON.stringify([axes, offset])
+            let key = getPieceKey(axes, offset)
             key = pieces.has(key) ? `${key} ${i}` : key //起訖相同之等分, 各片同位置
             if (!view.pieces.has(key)) {
                 view.pieces.set(key, createPiece(view, axes, offset))
@@ -466,7 +609,7 @@ let createSlices = (ctx) => {
             }
         })
         view.pieces = pieces
-        setLabels([...pieces.values()], getSliceName(slice))
+        setLabels([...pieces.values()], getSliceName(slice, sliceTexts))
         view.group.visible = true
 
         //founds, 現有之情形; view.warned為其中已告知者, 同一模型之同一情形於改變前只告知一次
@@ -479,6 +622,7 @@ let createSlices = (ctx) => {
                 }
             })
         }
+        view.codes = [...new Set([...founds.values()].map(({ code }) => code))]
         view.warned = new Set([...view.warned].filter((key) => founds.has(key)))
         return [...founds].filter(([key]) => !view.warned.has(key)).map(([key, { code, mesh }]) => () => {
             let index = getMeshs().indexOf(mesh)
@@ -548,8 +692,12 @@ let createSlices = (ctx) => {
         dirty = false
 
         let shows = range === null ? [] : [...slices.values()].filter((slice) => slice.visible)
-        views.forEach((view) => {
+        views.forEach((view, id) => {
             view.group.visible = false
+            let slice = slices.get(id)
+            if (view.codes.length > 0 && !slice.visible && isStale(view, slice)) {
+                view.codes = [] //隱藏者不計算切面, 位置已改變者至重新顯示時才再判
+            }
         })
         if (shows.length > 0) {
             if (root === null) {
@@ -583,6 +731,7 @@ let createSlices = (ctx) => {
         }
         applyToMeshs(list.length > 0)
         keepExtents()
+        notifyWatchers()
         return msgs
     }
 
@@ -591,6 +740,7 @@ let createSlices = (ctx) => {
 
     let dispose = () => {
         disposed = true
+        watchers.clear()
         views.forEach(disposeView)
         slices.clear()
         models = []
@@ -602,7 +752,7 @@ let createSlices = (ctx) => {
         }
     }
 
-    return { addMesh: keepOriginal, refit, touch, prepare, isClipped, dispose, setSliceStyle, setOptSlices, getSlices, setSlices, addSlice, updateSlice, removeSlice, explode, getSliceBounds }
+    return { addMesh: keepOriginal, refit, touch, prepare, isClipped, dispose, setSliceStyle, setSliceTexts, setOptSlices, getSlices, setSlices, addSlice, updateSlice, removeSlice, getSliceBounds, panel }
 }
 
 

@@ -17,7 +17,7 @@ A vue component for three.js.
 
 - 適用:以 `opt.items`(網址、名稱、顏色)載入並檢視 STL 或 VTP 模型,可旋轉縮放
 - 適用:需要座標軸、輔助網格、燈光、透視或正交相機、圖例顯隱與點選模型事件
-- 適用:需要模型之垂直或傾斜剖面、等分剖面,或以剖面切除模型
+- 適用:需要模型之垂直或傾斜剖面、等分剖面,或以剖面切除模型,並可由使用者以面板新增、移動、編輯
 - 不適用:地圖上的 3D 地形請用 w-maplibregl-vue
 - 不適用:3D 統計圖表請用 w-echarts-vue
 
@@ -27,7 +27,7 @@ A vue component for three.js.
 
 | 名稱 | 參數 | 說明 |
 | --- | --- | --- |
-| WThreejsVue | [opt], [opt.width], [opt.height], [opt.items], [opt.backgroundColor], [opt.useAutoRotate], [opt.autoRotateDeg], [opt.useHelperAxes], [opt.helperAxesLengthRatio], [opt.useHelperGrid], [opt.helperGridLengthRatio], [opt.helperGridDensity], [opt.helperGridPositionRatioZ], [opt.useLightAmbient], [opt.lightAmbientColor], [opt.useLightPoint], [opt.lightPointPoss], [opt.lightPointColor], [opt.lightPointIntensity], [opt.lightPointDistance], [opt.lightPointDecay], [opt.useLightDirection], [opt.lightDirectionColor], [opt.lightDirectionIntensity], [opt.lightDirectionPos], [opt.useAxis], [opt.axisXTitle], [opt.axisXTitleColor], [opt.axisXTitleFontSize], [opt.axisXTitleFontFamily], [opt.axisXTitleDistance], [opt.axisXLineColor], [opt.axisXLineWidth], [opt.axisXTickLineColor], [opt.axisXTickLineWidth], [opt.axisXTickLineLength], [opt.axisXTickNum], [opt.axisXTickLabelDistance], [opt.axisXTickLabelDig], [opt.axisXTickLabelColor], [opt.axisXTickLabelFontSize], [opt.axisXTickLabelFontFamily], [opt.axisXGridLineColor], [opt.axisXGridLineWidth], [opt.axisYTitle], [opt.axisYTitleColor], [opt.axisYTitleFontSize], [opt.axisYTitleFontFamily], [opt.axisYTitleDistance], [opt.axisYLineColor], [opt.axisYLineWidth], [opt.axisYTickLineColor], [opt.axisYTickLineWidth], [opt.axisYTickLineLength], [opt.axisYTickNum], [opt.axisYTickLabelDistance], [opt.axisYTickLabelDig], [opt.axisYTickLabelColor], [opt.axisYTickLabelFontSize], [opt.axisYTickLabelFontFamily], [opt.axisYGridLineColor], [opt.axisYGridLineWidth], [opt.axisZTitle], [opt.axisZTitleColor], [opt.axisZTitleFontSize], [opt.axisZTitleFontFamily], [opt.axisZTitleDistance], [opt.axisZLineColor], [opt.axisZLineWidth], [opt.axisZTickLineColor], [opt.axisZTickLineWidth], [opt.axisZTickLineLength], [opt.axisZTickNum], [opt.axisZTickLabelDistance], [opt.axisZTickLabelDig], [opt.axisZTickLabelColor], [opt.axisZTickLabelFontSize], [opt.axisZTickLabelFontFamily], [opt.axisZGridLineColor], [opt.axisZGridLineWidth], [opt.cameraType], [opt.cameraFov], [opt.cameraNear], [opt.cameraFar], [opt.cameraOrthographicRatio], [opt.cameraAzimuthAngle], [opt.cameraPolarAngle], [opt.cameraPos], [opt.labelTextColor], [opt.labelTextFontFamily], [opt.labelTextFontSize], [opt.slices], opt.slices[].type, [opt.slices[].id], [opt.slices[].name], [opt.slices[].visible], [opt.slices[].num], [opt.slices[].pos], [opt.slices[].a], [opt.slices[].b], [opt.slices[].z], [opt.slices[].dip], [opt.slices[].azimuth], [opt.slices[].from], [opt.slices[].to], [opt.slices[].clip], [opt.slices[].opacity], [opt.slices[].frameWidth], [opt.slices[].frameColor], [opt.slices[].lineWidth], [opt.slices[].lineColor], [opt.sliceStyle], [opt.menuYShift], [opt.useSetting], [opt.menuSettingIcon], [opt.menuSettingTooltip], [opt.useMenuItemHelperAxes], [opt.menuHelperAxesIcon], [opt.menuHelperAxesTooltip], [opt.useMenuItemHelperGrid], [opt.menuHelperGridIcon], [opt.menuHelperGridTooltip], [opt.useMenuItemPerspective], [opt.menuPerspectiveIcon], [opt.menuPerspectiveTooltip], [opt.useMenuItemAxis], [opt.menuAxisIcon], [opt.menuAxisTooltip], [opt.useMenuItemAutoRotate], [opt.menuAutoRotateIcon], [opt.menuAutoRotateTooltip], [opt.useMenuItemViewXY], [opt.menuViewXYIcon], [opt.menuViewXYTooltip], [opt.useMenuItemViewXZ], [opt.menuViewXZIcon], [opt.menuViewXZTooltip], [opt.useMenuItemViewYZ], [opt.menuViewYZIcon], [opt.menuViewYZTooltip], [opt.useLegend], [opt.useMenuItemLegend], [opt.menuLegendIcon], [opt.menuLegendTooltip], [opt.legendBackgroundColor], [opt.legendHeight], [opt.legendHeightMax] | 事件:error、warn、prog、click-mesh、change-slices |
+| WThreejsVue | [opt], [opt.width], [opt.height], [opt.items], [opt.backgroundColor], [opt.useAutoRotate], [opt.autoRotateDeg], [opt.useHelperAxes], [opt.helperAxesLengthRatio], [opt.useHelperGrid], [opt.helperGridLengthRatio], [opt.helperGridDensity], [opt.helperGridPositionRatioZ], [opt.useLightAmbient], [opt.lightAmbientColor], [opt.useLightPoint], [opt.lightPointPoss], [opt.lightPointColor], [opt.lightPointIntensity], [opt.lightPointDistance], [opt.lightPointDecay], [opt.useLightDirection], [opt.lightDirectionColor], [opt.lightDirectionIntensity], [opt.lightDirectionPos], [opt.useAxis], [opt.axisXTitle], [opt.axisXTitleColor], [opt.axisXTitleFontSize], [opt.axisXTitleFontFamily], [opt.axisXTitleDistance], [opt.axisXLineColor], [opt.axisXLineWidth], [opt.axisXTickLineColor], [opt.axisXTickLineWidth], [opt.axisXTickLineLength], [opt.axisXTickNum], [opt.axisXTickLabelDistance], [opt.axisXTickLabelDig], [opt.axisXTickLabelColor], [opt.axisXTickLabelFontSize], [opt.axisXTickLabelFontFamily], [opt.axisXGridLineColor], [opt.axisXGridLineWidth], [opt.axisYTitle], [opt.axisYTitleColor], [opt.axisYTitleFontSize], [opt.axisYTitleFontFamily], [opt.axisYTitleDistance], [opt.axisYLineColor], [opt.axisYLineWidth], [opt.axisYTickLineColor], [opt.axisYTickLineWidth], [opt.axisYTickLineLength], [opt.axisYTickNum], [opt.axisYTickLabelDistance], [opt.axisYTickLabelDig], [opt.axisYTickLabelColor], [opt.axisYTickLabelFontSize], [opt.axisYTickLabelFontFamily], [opt.axisYGridLineColor], [opt.axisYGridLineWidth], [opt.axisZTitle], [opt.axisZTitleColor], [opt.axisZTitleFontSize], [opt.axisZTitleFontFamily], [opt.axisZTitleDistance], [opt.axisZLineColor], [opt.axisZLineWidth], [opt.axisZTickLineColor], [opt.axisZTickLineWidth], [opt.axisZTickLineLength], [opt.axisZTickNum], [opt.axisZTickLabelDistance], [opt.axisZTickLabelDig], [opt.axisZTickLabelColor], [opt.axisZTickLabelFontSize], [opt.axisZTickLabelFontFamily], [opt.axisZGridLineColor], [opt.axisZGridLineWidth], [opt.cameraType], [opt.cameraFov], [opt.cameraNear], [opt.cameraFar], [opt.cameraOrthographicRatio], [opt.cameraAzimuthAngle], [opt.cameraPolarAngle], [opt.cameraPos], [opt.labelTextColor], [opt.labelTextFontFamily], [opt.labelTextFontSize], [opt.slices], opt.slices[].type, [opt.slices[].id], [opt.slices[].name], [opt.slices[].visible], [opt.slices[].num], [opt.slices[].pos], [opt.slices[].a], [opt.slices[].b], [opt.slices[].z], [opt.slices[].dip], [opt.slices[].azimuth], [opt.slices[].from], [opt.slices[].to], [opt.slices[].clip], [opt.slices[].opacity], [opt.slices[].frameWidth], [opt.slices[].frameColor], [opt.slices[].lineWidth], [opt.slices[].lineColor], [opt.sliceStyle], [opt.useSlice], [opt.sliceGroupsFold], [opt.slicePanelPosition], [opt.slicePanelWidth], [opt.slicePanelHeightMax], [opt.sliceTexts], [opt.sliceTheme], [opt.sliceColors], [opt.menuYShift], [opt.useSetting], [opt.menuSettingIcon], [opt.menuSettingTooltip], [opt.useMenuItemHelperAxes], [opt.menuHelperAxesIcon], [opt.menuHelperAxesTooltip], [opt.useMenuItemHelperGrid], [opt.menuHelperGridIcon], [opt.menuHelperGridTooltip], [opt.useMenuItemPerspective], [opt.menuPerspectiveIcon], [opt.menuPerspectiveTooltip], [opt.useMenuItemAxis], [opt.menuAxisIcon], [opt.menuAxisTooltip], [opt.useMenuItemAutoRotate], [opt.menuAutoRotateIcon], [opt.menuAutoRotateTooltip], [opt.useMenuItemViewXY], [opt.menuViewXYIcon], [opt.menuViewXYTooltip], [opt.useMenuItemViewXZ], [opt.menuViewXZIcon], [opt.menuViewXZTooltip], [opt.useMenuItemViewYZ], [opt.menuViewYZIcon], [opt.menuViewYZTooltip], [opt.useMenuItemSlice], [opt.menuSliceIcon], [opt.menuSliceTooltip], [opt.useLegend], [opt.useMenuItemLegend], [opt.menuLegendIcon], [opt.menuLegendTooltip], [opt.legendBackgroundColor], [opt.legendHeight], [opt.legendHeightMax] | 事件:error、warn、prog、click-mesh、change-slices、change-slice-panel |
 
 <!-- wpt:api:end -->
 
@@ -119,18 +119,91 @@ let opt = {
 
 事件:
 
-- `change-slices`:以上列方法改動剖面且內容確有變更時發出,引數為 `(slices, { done })`.改 `opt.slices` 不發出.
+- `change-slices`:以剖面面板或上列方法改動剖面且內容確有變更時發出,引數為 `(slices, { done })`;於面板拖曳之過程 `done` 為 `false`,放開或取消時為 `true`,其餘皆為 `true`.改 `opt.slices` 不發出.
+  - 於處理函數內再改動剖面者,該次改動之事件排在本次之後才發出,各處理函數收到之順序與改動之順序相同,最後一次即現況.
+  - 處理函數每次收到都再改動剖面,以致同一次操作發出逾 100 次者,停止發出並拋出錯誤.
 - `warn`:剖面另有三種 `code`,皆帶模型索引 `index` 與剖面之 `sliceId`.`slice-open-mesh` 為模型不封閉,`slice-repeated-face` 為模型有部分重複或缺少之面,`slice-fill-mismatch` 為某塊切面無法正確填滿而只畫交線.
 
 使用限制:
 
 - `opt.slices` 與 `setSlices` 皆為整份替換,不保留原有之剖面.其中無效之元素略過,不拋錯也不發 `error`;`opt.debug` 為 `true` 時於瀏覽器主控台逐一提示.
 - 沒有水平剖面;`type: 'z'` 之元素略過.
-- 重新給予內容相同之 `opt.slices` 不動作,不會還原以方法所作之修改;要還原須呼叫 `setSlices`.
+- 重新給予內容相同之 `opt.slices` 不動作,不會還原以面板或方法所作之修改;要還原須呼叫 `setSlices`.
 - `getSlices()` 之結果再交給 `setSlices` 時,各鍵皆視為明確給過,其樣式不再隨 `sliceStyle` 改變,位置也不再隨模型改變.
 - 可辨識之最小厚度約為模型最大邊長之 2e-5 倍,更薄之層可能不填滿.
 - 切面依面之封閉與方向判定實體:模型內另有不接觸外框之封閉面時視為孔洞;該封閉面與外框接觸而方向相同時視為實體;兩實體互相穿插且有共面,而其中一個之面方向全部相反時,重疊處可能有一部分不填.
 - 不封閉之模型不自動補面:圍不成區域之部分只畫交線.
+
+### 剖面面板
+
+使用者可於畫面上之面板新增、移動、調整與切除剖面.左側選單之剖面項切換面板之顯示;`opt.useSlice: true` 使面板一開始即顯示:
+
+```js
+let opt = {
+    items: [
+        { url: './wheel-hub.stl', name: 'Wheel Hub', color: 'rgba(214, 92, 92, 0.9)' },
+    ],
+    slices: [{ type: 'x' }],
+    useSlice: true,
+    slicePanelPosition: 'top-right',
+    sliceTheme: 'light',
+    sliceColors: { focus: '#a3336b' }, //只換所給之顏色, 其餘取主題之顏色
+    sliceTexts: { head: '剖面', groupX: '東西向剖面', nameX: '東西{n}' }, //只換所給之文字, 其餘為英文
+}
+```
+
+| 設定 | 預設 | 說明 |
+| --- | --- | --- |
+| `useSlice` | `false` | 是否顯示面板.關閉時不建立面板之內容 |
+| `slicePanelPosition` | `'top-left'` | 停駐角落,可為 `'top-left'`、`'top-right'`、`'bottom-left'`、`'bottom-right'`.左側兩角者位於選單與圖例右方,不蓋住它們 |
+| `slicePanelWidth` | `null` | 寬度,單位 px,至少 300;未給時為 420,空間不足時縮小 |
+| `slicePanelHeightMax` | `null` | 最大高度,單位 px;未給時為圖台高度減上下間距.內容超過時只捲動清單 |
+| `sliceGroupsFold` | `[]` | 收合之群組,元素為 `'x'`、`'y'`、`'line'` |
+| `sliceTheme` | `'dark'` | 主題,`'dark'` 或 `'light'` |
+| `sliceColors` | `{}` | 自訂顏色,子鍵見下 |
+| `sliceTexts` | 英文 | 自訂文字,子鍵見下 |
+| `useMenuItemSlice` | `true` | 選單是否有剖面項 |
+| `menuSliceIcon` | 內建圖示 | 剖面項之圖示,SVG path |
+| `menuSliceTooltip` | `'Slice'` | 剖面項之提示文字 |
+
+- `useSlice`、`slicePanelPosition`、`slicePanelWidth`、`sliceGroupsFold` 為起始值與變更指令:使用者於畫面上改變後,只有該鍵本身之值改變時才再套用.
+- 事件 `change-slice-panel`:使用者改變面板之顯示、角落、寬度、收合時發出,內容為 `{ show, position, width, folds }`,`width` 未指定者為 `null`.面板之現況不寫回 `opt`;要以 `opt.useSlice` 再次切換者,於此事件將 `show` 寫回.
+- 以面板所作之修改與以方法所作者相同:`getSlices()` 讀得,亦發 `change-slices`.只需於操作完成後存檔者,略過 `done` 為 `false` 之事件.
+- 圖台寬度不足以在圖例旁放下 300 px 之面板時,面板開啟期間不顯示圖例,關閉後恢復.圖台寬度宜為 360 px 以上.
+- 以面板之關閉鈕關閉後,鍵盤焦點移至選單之剖面項;沒有該項(不提供或選單收起)者移至選單之第一項.選單沒有任何可聚焦之項者不移動焦點,由使用端於 `change-slice-panel` 之 `show` 為 `false` 時自行決定.
+
+操作:
+
+| 要做的事 | 滑鼠 | 鍵盤 |
+| --- | --- | --- |
+| 新增剖面 | 按群組之 `+`,或於刻度上雙擊 | 焦點於按鈕按 Enter |
+| 移動 | 拖曳軌道上之標記;按 Esc 取消 | 焦點於標記:左右鍵移動 1 個步進,加 Shift 或按 PageUp、PageDown 為 10 個,Home、End 至兩端 |
+| 改名 | 雙擊名稱 | 焦點於名稱按 Enter;Enter 確定,Esc 取消 |
+| 切除模型 | 按列上之切除鈕,依序切換兩側與不切除 | 同左,按 Enter |
+| 改變順序 | 拖曳列首之把手 | 焦點於列或把手按 Alt 加上下鍵 |
+| 復原刪除、拆開、套用至全部 | 按面板底部之復原鈕 | 同左,按 Enter |
+| 調整面板寬度 | 拖曳面板側邊,雙擊恢復預設 | 焦點於側邊按左右鍵,每次 20 px |
+
+以 Tab 進入清單後,上下鍵換列,Enter 或 F2 進入該列之各控制項,Esc 返回.Esc 不關閉面板.
+
+`sliceColors` 之子鍵:`panelBackground`、`headBackground`、`groupBackground`、`inputBackground`、`text`、`subText`、`hiddenText`、`tickText`、`icon`、`border`、`track`、`range`、`mark`、`focus`、`warn`.兩個主題之預設顏色皆達 WCAG AA 之對比;自訂者由使用端自行確認.
+
+`sliceTexts` 之子鍵與預設:
+
+| 位置 | 子鍵與預設 |
+| --- | --- |
+| 名稱 | `nameX` X{n}、`nameY` Y{n}、`nameLine` Oblique {n}、`nameXSplit` X multi {n}、`nameYSplit` Y multi {n}、`nameLineSplit` Oblique multi {n} |
+| 標題列 | `head` Slice tool、`dock` Position、`dockTopLeft` Top left、`dockTopRight` Top right、`dockBottomLeft` Bottom left、`dockBottomRight` Bottom right、`close` Close、`dragWidth` Drag to change width, double-click to reset |
+| 群組 | `groupX` X slices、`groupY` Y slices、`groupLine` Oblique slices、`fold` Collapse、`unfold` Expand、`empty` No slice yet、`add` Add single slice、`split` Add multiple slices、`showAll` Show all、`hideAll` Hide all、`rulerTip` Double-click to add a slice here、`shiftTip` Distance from the model center |
+| 列 | `show` Show、`hide` Hide、`edit` Edit、`remove` Delete、`move` Drag to reorder、`rename` Double-click to rename |
+| 編輯區 | `name` Name、`pos` Position、`shift` Shift、`azimuth` Azimuth、`dip` Dip、`elevation` Elevation of the tilt axis、`pointA` Point A、`pointB` Point B、`coordX` X、`coordY` Y、`splitNum` Slices、`splitRange` Range、`splitFrom` From、`splitTo` To、`splitSummary` {num} slices, {blocks} blocks、`splitSize` {size} per block、`explode` Break into single slices、`sectPosition` Position、`sectStyle` Appearance、`opacity` Face opacity、`opacityHint` The filled face of the slice、`frame` Frame line、`frameHint` The outer outline of the slice、`line` Intersection lines、`lineHint` Where the slice crosses each solid、`lineWidth` Line width、`lineColor` Line color、`applyAll` Apply lines to all slices |
+| 切除 | `clip` Clip model、`clipNone` None、`clipXPositive` Larger X side、`clipXNegative` Smaller X side、`clipYPositive` Larger Y side、`clipYNegative` Smaller Y side、`clipLinePositive` Right side of A to B、`clipLineNegative` Left side of A to B |
+| 復原與警告 | `undo` Undo、`warnOpenMesh` The model is not closed, so part of this slice is not filled、`warnRepeatedFace` The model has repeated or missing triangles, so part of this slice may be wrong、`warnFillMismatch` Part of this slice could not be filled, so only its lines are drawn |
+| 選色器 | `colorConfirm` Confirm、`colorField` Color field、`colorPalette` Palette、`colorPick` Pick from screen、`colorHue` Hue、`colorAlpha` Alpha、`colorOri` Current、`colorNew` New |
+
+- `{n}` 為自動編號,`{num}`、`{blocks}`、`{size}` 分別為片數、塊數、每塊之寬度;自訂之文字可不含.
+- 更換 `nameX` 等名稱時,未命名過之剖面即改用新名稱,使用者命名者不變.兩種名稱因此相同者,後者改取未使用之號碼,之後改回原文字也不恢復原號碼;辨識剖面請用 `id`,不用名稱.
+- 選色器之文字(`color` 開頭者)亦用於圖例之選色器.
 
 ### 座標
 
@@ -149,6 +222,16 @@ let opt = {
 `getInst().getMeshsInfor()` 只含各模型之顯隱、顏色與標註,不含座標;`change-view-angle` 事件只含角度.
 
 ## Breaking changes
+
+Changes after 1.0.146:
+
+- A panel for the slices is available: `opt.useSlice`, `opt.slicePanelPosition`, `opt.slicePanelWidth`, `opt.slicePanelHeightMax`, `opt.sliceGroupsFold`, `opt.sliceTheme`, `opt.sliceColors`, `opt.sliceTexts` and the `change-slice-panel` event. It is closed by default.
+- **The menu has one more item**, which opens and closes the panel. It is the last one, below the item of the legend. Give `useMenuItemSlice: false` to remove it.
+- `done` of the `change-slices` event is `false` while the user drags something in the panel. It is still always `true` for the functions of `getInst()`.
+- When a listener of `change-slices` changes the slices again, that event is sent after all the listeners have received the current one, so every listener receives the changes in the order they were made. It used to be sent in the middle of the current one, and a later listener received the older list last. More than 100 events caused by one call throw an error; it used to be a stack overflow.
+- The legend is at most 200 px wide, and the name of a model is kept in one line: a longer name ends with an ellipsis and is shown completely in its `title`. It used to wrap and to make the legend wider.
+- The color picker of the legend shows all its controls in one dark panel. Its texts are in English and can be changed with `opt.sliceTexts`.
+- A setting that is changed and then changed back while new models are loading no longer keeps the value in between.
 
 Changes after 1.0.144:
 

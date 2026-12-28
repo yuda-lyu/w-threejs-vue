@@ -31,8 +31,8 @@ let evKeys = ['_events', '_eventsCount', 'addMesh', 'addMeshs', 'beginBatchUpdat
     .concat(['setBackgroundColor', 'setCameraAzimuthAngle', 'setCameraFar', 'setCameraFov', 'setCameraNear', 'setCameraOrthographicRatio', 'setCameraPolarAngle', 'setCameraType', 'setCameraViewAngle', 'setHelperAxesLengthRatio', 'setHelperGridDensity', 'setHelperGridLengthRatio', 'setHelperGridPositionRatioZ', 'setLightAmbientColor', 'setLightDirectionColor', 'setLightDirectionIntensity', 'setLightDirectionPos', 'setLightPointColor', 'setLightPointDecay', 'setLightPointDistance', 'setLightPointIntensity', 'setLightPointPoss', 'setMeshColor', 'setMeshLabelText', 'setMeshLabelTextColor', 'setMeshLabelTextFontFamily', 'setMeshLabelTextFontSize', 'setMeshLabelVisible', 'setMeshVisible', 'setMeshs', 'setUseAutoRotate', 'setUseAxis', 'setUseHelperAxes', 'setUseHelperGrid', 'setUseLightAmbient', 'setUseLightDirection', 'setUseLightPoint'])
 
 
-//剖面所增之鍵: 前六者為對外方法, setOptSlices與setSliceStyle供元件套用opt.slices與opt.sliceStyle
-let evKeysSlice = ['addSlice', 'getSliceBounds', 'getSlices', 'removeSlice', 'setSlices', 'updateSlice', 'setOptSlices', 'setSliceStyle']
+//剖面所增之鍵: 前六者為對外方法, setOptSlices、setSliceStyle與setSliceTexts供元件套用opt.slices、opt.sliceStyle與opt.sliceTexts
+let evKeysSlice = ['addSlice', 'getSliceBounds', 'getSlices', 'removeSlice', 'setSlices', 'updateSlice', 'setOptSlices', 'setSliceStyle', 'setSliceTexts']
 
 
 //各鍵之非預設有效值, 其效果須可由場景、相機或控制器觀察到
@@ -1841,6 +1841,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 setSlices: [[{ type: 'line' }]],
                 setOptSlices: [[{ type: 'y' }]],
                 setSliceStyle: [{}],
+                setSliceTexts: [{ nameX: '橫{n}' }],
                 setCameraViewAngle: [10, 20],
                 setMeshVisible: [1, true],
                 setMeshColor: [1, '#00ff00'],

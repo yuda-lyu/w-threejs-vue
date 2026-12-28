@@ -22,14 +22,14 @@ let html = `<!doctype html>
 </head>
 <body style="margin:0; padding:0; background:#fff;">
 <div id="app">
-    <w-threejs-vue v-if="show" ref="thr" :opt="opt" @init="onEvt('init')" @error="onErr" @click-mesh="(msg) => clicks.push(msg.name)" @warn="(msg) => warns.push(msg)"></w-threejs-vue>
+    <w-threejs-vue v-if="show" ref="thr" :opt="opt" @init="onEvt('init')" @error="onErr" @click-mesh="(msg) => clicks.push(msg.name)" @warn="(msg) => warns.push(msg)" @change-slices="(slices, msg) => changes.push({ slices, done: msg.done })" @change-slice-panel="(msg) => panels.push(msg)"></w-threejs-vue>
 </div>
 <script>
 Vue.component('w-threejs-vue', window['w-threejs-vue'])
 window.vm = new Vue({
     el: '#app',
     data: function() {
-        return { show: true, events: [], errors: [], warns: [], clicks: [], opt: window.__opt }
+        return { show: true, events: [], errors: [], warns: [], clicks: [], changes: [], panels: [], opt: window.__opt }
     },
     methods: {
         onEvt: function(name) {
@@ -116,9 +116,10 @@ let initPage = ({ opt, box }) => {
  * @param {Object} opt 輸入設定物件
  * @param {String} opt.dir 輸入中介資料夾路徑, 供放置所編之UMD, close時刪除
  * @param {Object} opt.models 輸入各模型, 鍵為名稱, 值為三角形陣列(soup)
+ * @param {Function} [opt.init=null] 輸入於頁面任何腳本之前執行之函數
  * @returns {Promise} 回傳Promise, resolve回傳{ open, close }
  */
-let createSlicePage = async({ dir, models }) => {
+let createSlicePage = async({ dir, models, init = null }) => {
     await rollupFiles({
         fns: 'WThreejsVue.vue',
         fdSrc: path.join(dirRoot, 'src', 'components') + '/',
@@ -144,19 +145,34 @@ let createSlicePage = async({ dir, models }) => {
         res.end(file ? file[1] : 'not found')
     })
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-    let browser = await launchBrowser({
-        args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-    })
+
+    //getBrowser, 取得瀏覽器, 用到才啟動: 預設之無頭瀏覽器不顯示原生捲軸, 依其寬度分支之元件只會走寬度為0者, 故isBar為true者另起一個顯示捲軸之瀏覽器
+    let browsers = new Map()
+    let getBrowser = (isBar) => {
+        if (!browsers.has(isBar)) {
+            browsers.set(isBar, launchBrowser({
+                args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+                ...(isBar ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {}),
+            }))
+        }
+        return browsers.get(isBar)
+    }
+    await getBrowser(false)
 
     /**
      * 開啟新頁並等待init
      *
      * @param {Array} items 輸入各模型[名稱, 顏色]
      * @param {Object} [opt={}] 輸入併入元件opt之設定
+     * @param {Object} [viewport={ width: 700, height: 520 }] 輸入視窗尺寸
+     * @param {Object} [optPage={}] 輸入頁面之設定
+     * @param {Boolean} [optPage.isBar=false] 輸入是否顯示捲軸
+     * @param {Boolean} [optPage.hasTouch=false] 輸入是否為有觸控之環境
      * @returns {Promise} 回傳Promise, resolve回傳{ page, errs, close }, errs為頁面錯誤
      */
-    let open = async(items, opt = {}) => {
-        let ctx = await browser.newContext({ viewport: { width: 700, height: 520 }, deviceScaleFactor: 1 })
+    let open = async(items, opt = {}, viewport = { width: 700, height: 520 }, { isBar = false, hasTouch = false } = {}) => {
+        let browser = await getBrowser(isBar)
+        let ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch })
         let errs = []
         try {
             await ctx.addInitScript(initPage, {
@@ -171,6 +187,9 @@ let createSlicePage = async({ dir, models }) => {
                 },
                 box: getBox(models[items[0][0]]),
             })
+            if (init !== null) {
+                await ctx.addInitScript(init)
+            }
             let page = await ctx.newPage()
             page.on('pageerror', (e) => errs.push(`[pageerror] ${e.message}`))
             page.on('console', (m) => {
@@ -190,7 +209,9 @@ let createSlicePage = async({ dir, models }) => {
     }
 
     let close = async() => {
-        await browser.close()
+        for (let browser of browsers.values()) {
+            await (await browser).close()
+        }
         await new Promise((resolve) => server.close(resolve))
         fs.rmSync(dir, { recursive: true, force: true })
     }

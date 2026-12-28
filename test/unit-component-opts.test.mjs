@@ -222,6 +222,7 @@ describe('WThreejsVue 之更新流程(真Vue實例)', function() {
         ['viewyz', 'ViewYZ', 'YZ plane'],
         ['autoRotate', 'AutoRotate', 'Auto rotate'],
         ['legend', 'Legend', 'Legend'],
+        ['slice', 'Slice', 'Slice'],
     ]
     let ids = menus.map((m) => m[0])
 
@@ -254,7 +255,7 @@ describe('WThreejsVue 之更新流程(真Vue實例)', function() {
     it('選單之收合與高度: 收合時只列第一項; 高度為各項之合計, 不超過圖台高度扣除上下間距', async function() {
         let { vm } = await open({})
         assert.deepStrictEqual(vm.useItems, vm.items)
-        assert.strictEqual(vm.panelItemsHeight, 10 * 30 + 9)
+        assert.strictEqual(vm.panelItemsHeight, 11 * 30 + 10)
         await k.change((opt) => {
             opt.height = 200
         })
@@ -281,6 +282,7 @@ describe('WThreejsVue 之更新流程(真Vue實例)', function() {
             autoRotate: () => vm.ev.getUseAutoRotate(),
             setting: () => vm.useSetting,
             legend: () => vm.useLegend,
+            slice: () => vm.useSlice,
         }
         for (let [id, get] of Object.entries(state)) {
             for (let i = 0; i < 2; i++) { //切換兩次回到原狀

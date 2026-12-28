@@ -72,18 +72,6 @@ let calcPositions = (csr, mesh) => {
 }
 
 
-//resetTransform, 由正規化後之頂點反算, 先恢復縮放再恢復平移, 捨入方式同calcTransform; 有捨入誤差, 圖台不使用(還原一律取原始頂點), 只供測試對照
-let resetTransform = (csr, meshs) => {
-    let gen = (c, r) => {
-        let ri = 1 / r
-        return (v) => Math.fround(v * ri) + c
-    }
-    each(meshs, (mesh) => {
-        transform(mesh.geometry, mesh.geometry.getAttribute('position').array, gen(csr.xc, csr.rx), gen(csr.yc, csr.ry), gen(csr.zc, csr.rz))
-    })
-}
-
-
 //toOriginal, 正規化座標換回原始座標, 為calcTransform之反算(中心 + 位置 / 縮放倍率); 顯示給人看之座標一律由此得出, key為軸名x、y、z
 let toOriginal = (csr, key, v) => {
     return csr[`${key}c`] + v / csr[`r${key}`]
@@ -106,7 +94,6 @@ export {
     getOriginal,
     calcTransform,
     calcPositions,
-    resetTransform,
     toOriginal,
     toOriginalText
 }

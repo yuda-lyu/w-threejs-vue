@@ -29,7 +29,7 @@
 <nav >
     
     
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#calcExtent">calcExtent</a></li><li><a href="global.html#calcFrame">calcFrame</a></li><li><a href="global.html#calcRange">calcRange</a></li><li><a href="global.html#calcSection">calcSection</a></li><li><a href="global.html#copyOpt">copyOpt</a></li><li><a href="global.html#createCutter">createCutter</a></li><li><a href="global.html#createSlices">createSlices</a></li><li><a href="global.html#explodeSlice">explodeSlice</a></li><li><a href="global.html#fillPolygons">fillPolygons</a></li><li><a href="global.html#fitOffset">fitOffset</a></li><li><a href="global.html#genSamples">genSamples</a></li><li><a href="global.html#getAxes">getAxes</a></li><li><a href="global.html#getPlace">getPlace</a></li><li><a href="global.html#getPlanes">getPlanes</a></li><li><a href="global.html#getTols">getTols</a></li><li><a href="global.html#isInside">isInside</a></li><li><a href="global.html#moveLine">moveLine</a></li><li><a href="global.html#nameSlices">nameSlices</a></li><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#normSlice">normSlice</a></li><li><a href="global.html#normSlices">normSlices</a></li><li><a href="global.html#orderSections">orderSections</a></li><li><a href="global.html#outSlice">outSlice</a></li><li><a href="global.html#patchSlice">patchSlice</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-SlicePanel.html">SlicePanel</a></li><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#calcExtent">calcExtent</a></li><li><a href="global.html#calcFrame">calcFrame</a></li><li><a href="global.html#calcPanelLayout">calcPanelLayout</a></li><li><a href="global.html#calcRange">calcRange</a></li><li><a href="global.html#calcReorder">calcReorder</a></li><li><a href="global.html#calcSection">calcSection</a></li><li><a href="global.html#copyOpt">copyOpt</a></li><li><a href="global.html#createCutter">createCutter</a></li><li><a href="global.html#createSlices">createSlices</a></li><li><a href="global.html#explodeSlice">explodeSlice</a></li><li><a href="global.html#fillPolygons">fillPolygons</a></li><li><a href="global.html#fillText">fillText</a></li><li><a href="global.html#fitOffset">fitOffset</a></li><li><a href="global.html#genSamples">genSamples</a></li><li><a href="global.html#getAxes">getAxes</a></li><li><a href="global.html#getColorTexts">getColorTexts</a></li><li><a href="global.html#getLimits">getLimits</a></li><li><a href="global.html#getMarks">getMarks</a></li><li><a href="global.html#getMovePatch">getMovePatch</a></li><li><a href="global.html#getNewPlace">getNewPlace</a></li><li><a href="global.html#getPlace">getPlace</a></li><li><a href="global.html#getPlanes">getPlanes</a></li><li><a href="global.html#getSliceColors">getSliceColors</a></li><li><a href="global.html#getStep">getStep</a></li><li><a href="global.html#getTols">getTols</a></li><li><a href="global.html#isInside">isInside</a></li><li><a href="global.html#moveLine">moveLine</a></li><li><a href="global.html#nameSlices">nameSlices</a></li><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#normSlice">normSlice</a></li><li><a href="global.html#normSlices">normSlices</a></li><li><a href="global.html#orderSections">orderSections</a></li><li><a href="global.html#outSlice">outSlice</a></li><li><a href="global.html#patchSlice">patchSlice</a></li><li><a href="global.html#pickTicks">pickTicks</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li><li><a href="global.html#renameSlices">renameSlices</a></li><li><a href="global.html#watchEsc">watchEsc</a></li></ul>
     
 </nav>
 
@@ -623,7 +623,7 @@
         <td>Array</td>
         <td><code>[]</code></td>
         <td>No</td>
-        <td>輸入剖面陣列，預設[]，非陣列視為[]；為整份替換之指令，與上次套用之內容相同者(含每次重繪皆產生新物件之模板字面值)不動作，故不會還原以getInst()之方法所作之修改，要還原須呼叫getInst()之setSlices；元素之各鍵如下，type無效或num給了而無效者整筆略過而不影響其餘元素，全部無效時即為空清單(不保留原有之剖面)，opt.debug為true時逐一提示略過者，其餘鍵無效取預設。剖面為無限平面，以全部模型(含隱藏者)之範圍盒為界，座標與長度皆為模型座標</td>
+        <td>輸入剖面陣列，預設[]，非陣列視為[]；為整份替換之指令，與上次套用之內容相同者(含每次重繪皆產生新物件之模板字面值)不動作，故不會還原以剖面面板或getInst()之方法所作之修改，要還原須呼叫getInst()之setSlices；以getSlices()之結果給予本鍵或setSlices()者，各鍵皆視為明確給過，樣式不再隨opt.sliceStyle改變，位置也不再隨模型改變；元素之各鍵如下，type無效或num給了而無效者整筆略過而不影響其餘元素，全部無效時即為空清單(不保留原有之剖面)，opt.debug為true時逐一提示略過者，其餘鍵無效取預設。剖面為無限平面，以全部模型(含隱藏者)之範圍盒為界，座標與長度皆為模型座標</td>
     </tr><tr>
         <td><code>opt.slices[].type</code></td>
         <td>String</td>
@@ -744,6 +744,54 @@
         <td>-</td>
         <td>No</td>
         <td>輸入剖面之共用樣式物件，子鍵同opt.slices元素之opacity、frameWidth、frameColor、lineWidth、lineColor，預設為1、1、'rgba(255,255,255,0.45)'、1、'rgba(26,26,26,1)'，未給或無效之子鍵取預設，只影響未明確給過該鍵之剖面</td>
+    </tr><tr>
+        <td><code>opt.useSlice</code></td>
+        <td>Boolean</td>
+        <td><code>false</code></td>
+        <td>No</td>
+        <td>輸入是否顯示剖面面板布林值，預設false；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況；面板關閉時不建立其內容</td>
+    </tr><tr>
+        <td><code>opt.sliceGroupsFold</code></td>
+        <td>Array</td>
+        <td><code>[]</code></td>
+        <td>No</td>
+        <td>輸入剖面面板收合之群組陣列，元素可選'x'、'y'、'line'，未知元素濾除，未給或無效取預設[]；套用時機同opt.useSlice</td>
+    </tr><tr>
+        <td><code>opt.slicePanelPosition</code></td>
+        <td>String</td>
+        <td><code>'top-left'</code></td>
+        <td>No</td>
+        <td>輸入剖面面板停駐角落字串，可選'top-left'、'top-right'、'bottom-left'、'bottom-right'，未給或無效取預設'top-left'；左側兩角者位於選單與圖例右方；套用時機同opt.useSlice</td>
+    </tr><tr>
+        <td><code>opt.slicePanelWidth</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入剖面面板寬度數字，單位px，須為大於等於300之有限數或數字字串，未給或無效取預設null，即420，可用寬度不足時縮小；可用寬度不足300時，面板開啟期間不顯示圖例；套用時機同opt.useSlice</td>
+    </tr><tr>
+        <td><code>opt.slicePanelHeightMax</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入剖面面板最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效取預設null，即圖台高度減上下間距；內容超過時只捲動清單</td>
+    </tr><tr>
+        <td><code>opt.sliceTexts</code></td>
+        <td>Object</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入剖面之文字物件，含面板、自動名稱與選色器之文字，未給或非空字串以外之子鍵取預設之英文；自動名稱之子鍵為nameX、nameY、nameLine、nameXSplit、nameYSplit、nameLineSplit，其內之{n}代入流水號；全部子鍵見README</td>
+    </tr><tr>
+        <td><code>opt.sliceTheme</code></td>
+        <td>String</td>
+        <td><code>'dark'</code></td>
+        <td>No</td>
+        <td>輸入剖面面板主題字串，可選'dark'、'light'，未給或無效取預設'dark'</td>
+    </tr><tr>
+        <td><code>opt.sliceColors</code></td>
+        <td>Object</td>
+        <td><code>{}</code></td>
+        <td>No</td>
+        <td>輸入剖面面板自訂顏色物件，值須為可解析之顏色，未給或無效之子鍵取主題之顏色；可給panelBackground、headBackground、groupBackground、inputBackground、text、subText、hiddenText、tickText、icon、border、track、range、mark、focus、warn</td>
     </tr><tr>
         <td><code>opt.menuYShift</code></td>
         <td>Number</td>
@@ -913,6 +961,24 @@
         <td>No</td>
         <td>輸入YZ平面視角tooltip文字字串，預設'YZ plane'</td>
     </tr><tr>
+        <td><code>opt.useMenuItemSlice</code></td>
+        <td>Boolean</td>
+        <td><code>true</code></td>
+        <td>No</td>
+        <td>輸入是否顯示剖面選單項目布林值，預設true，按下時切換剖面面板之顯示</td>
+    </tr><tr>
+        <td><code>opt.menuSliceIcon</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入剖面圖示SVG path字串，預設mdiBoxCutter</td>
+    </tr><tr>
+        <td><code>opt.menuSliceTooltip</code></td>
+        <td>String</td>
+        <td><code>'Slice'</code></td>
+        <td>No</td>
+        <td>輸入剖面tooltip文字字串，預設'Slice'</td>
+    </tr><tr>
         <td><code>opt.useLegend</code></td>
         <td>Boolean</td>
         <td><code>true</code></td>
@@ -992,7 +1058,11 @@
     </tr><tr>
         <td><code>change-slices</code></td>
         <td>Array</td>
-        <td>以getInst()之addSlice、updateSlice、removeSlice、setSlices改動剖面且內容確有變更時發出，第一個引數為剖面陣列(同getSlices)，第二個引數為{done:true}；opt.slices之套用不發出</td>
+        <td>以剖面面板或getInst()之addSlice、updateSlice、removeSlice、setSlices改動剖面且內容確有變更時發出，第一個引數為剖面陣列(同getSlices)，第二個引數為{done}：於面板拖曳之過程為false，放開或取消時為true，其餘皆為true；opt.slices之套用不發出；於監聽者內再改動剖面者，該次之事件排在本次送完全部監聽者之後，故各監聽者收到之次序相同，最後一次即為現況，一次操作所引起者逾100次時視為不收斂，捨棄其後之事件並拋出錯誤</td>
+    </tr><tr>
+        <td><code>change-slice-panel</code></td>
+        <td>Object</td>
+        <td>使用者改變剖面面板之顯示、停駐角落、寬度、收合時發出，內容為{show,position,width,folds}，依序同opt.useSlice、opt.slicePanelPosition、opt.slicePanelWidth(未指定者為null)、opt.sliceGroupsFold；面板狀態不寫回opt，由opt引起者不發出</td>
     </tr></tbody>
 </table>
 
@@ -1575,7 +1645,7 @@
         <td>Array</td>
         <td><code>[]</code></td>
         <td>No</td>
-        <td>輸入剖面陣列，預設[]，非陣列視為[]；為整份替換之指令，與上次套用之內容相同者(含每次重繪皆產生新物件之模板字面值)不動作，故不會還原以getInst()之方法所作之修改，要還原須呼叫getInst()之setSlices；元素之各鍵如下，type無效或num給了而無效者整筆略過而不影響其餘元素，全部無效時即為空清單(不保留原有之剖面)，opt.debug為true時逐一提示略過者，其餘鍵無效取預設。剖面為無限平面，以全部模型(含隱藏者)之範圍盒為界，座標與長度皆為模型座標</td>
+        <td>輸入剖面陣列，預設[]，非陣列視為[]；為整份替換之指令，與上次套用之內容相同者(含每次重繪皆產生新物件之模板字面值)不動作，故不會還原以剖面面板或getInst()之方法所作之修改，要還原須呼叫getInst()之setSlices；以getSlices()之結果給予本鍵或setSlices()者，各鍵皆視為明確給過，樣式不再隨opt.sliceStyle改變，位置也不再隨模型改變；元素之各鍵如下，type無效或num給了而無效者整筆略過而不影響其餘元素，全部無效時即為空清單(不保留原有之剖面)，opt.debug為true時逐一提示略過者，其餘鍵無效取預設。剖面為無限平面，以全部模型(含隱藏者)之範圍盒為界，座標與長度皆為模型座標</td>
     </tr><tr>
         <td><code>opt.slices[].type</code></td>
         <td>String</td>
@@ -1696,6 +1766,54 @@
         <td>-</td>
         <td>No</td>
         <td>輸入剖面之共用樣式物件，子鍵同opt.slices元素之opacity、frameWidth、frameColor、lineWidth、lineColor，預設為1、1、'rgba(255,255,255,0.45)'、1、'rgba(26,26,26,1)'，未給或無效之子鍵取預設，只影響未明確給過該鍵之剖面</td>
+    </tr><tr>
+        <td><code>opt.useSlice</code></td>
+        <td>Boolean</td>
+        <td><code>false</code></td>
+        <td>No</td>
+        <td>輸入是否顯示剖面面板布林值，預設false；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況；面板關閉時不建立其內容</td>
+    </tr><tr>
+        <td><code>opt.sliceGroupsFold</code></td>
+        <td>Array</td>
+        <td><code>[]</code></td>
+        <td>No</td>
+        <td>輸入剖面面板收合之群組陣列，元素可選'x'、'y'、'line'，未知元素濾除，未給或無效取預設[]；套用時機同opt.useSlice</td>
+    </tr><tr>
+        <td><code>opt.slicePanelPosition</code></td>
+        <td>String</td>
+        <td><code>'top-left'</code></td>
+        <td>No</td>
+        <td>輸入剖面面板停駐角落字串，可選'top-left'、'top-right'、'bottom-left'、'bottom-right'，未給或無效取預設'top-left'；左側兩角者位於選單與圖例右方；套用時機同opt.useSlice</td>
+    </tr><tr>
+        <td><code>opt.slicePanelWidth</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入剖面面板寬度數字，單位px，須為大於等於300之有限數或數字字串，未給或無效取預設null，即420，可用寬度不足時縮小；可用寬度不足300時，面板開啟期間不顯示圖例；套用時機同opt.useSlice</td>
+    </tr><tr>
+        <td><code>opt.slicePanelHeightMax</code></td>
+        <td>Number</td>
+        <td><code>null</code></td>
+        <td>No</td>
+        <td>輸入剖面面板最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效取預設null，即圖台高度減上下間距；內容超過時只捲動清單</td>
+    </tr><tr>
+        <td><code>opt.sliceTexts</code></td>
+        <td>Object</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入剖面之文字物件，含面板、自動名稱與選色器之文字，未給或非空字串以外之子鍵取預設之英文；自動名稱之子鍵為nameX、nameY、nameLine、nameXSplit、nameYSplit、nameLineSplit，其內之{n}代入流水號；全部子鍵見README</td>
+    </tr><tr>
+        <td><code>opt.sliceTheme</code></td>
+        <td>String</td>
+        <td><code>'dark'</code></td>
+        <td>No</td>
+        <td>輸入剖面面板主題字串，可選'dark'、'light'，未給或無效取預設'dark'</td>
+    </tr><tr>
+        <td><code>opt.sliceColors</code></td>
+        <td>Object</td>
+        <td><code>{}</code></td>
+        <td>No</td>
+        <td>輸入剖面面板自訂顏色物件，值須為可解析之顏色，未給或無效之子鍵取主題之顏色；可給panelBackground、headBackground、groupBackground、inputBackground、text、subText、hiddenText、tickText、icon、border、track、range、mark、focus、warn</td>
     </tr><tr>
         <td><code>opt.menuYShift</code></td>
         <td>Number</td>
@@ -1865,6 +1983,24 @@
         <td>No</td>
         <td>輸入YZ平面視角tooltip文字字串，預設'YZ plane'</td>
     </tr><tr>
+        <td><code>opt.useMenuItemSlice</code></td>
+        <td>Boolean</td>
+        <td><code>true</code></td>
+        <td>No</td>
+        <td>輸入是否顯示剖面選單項目布林值，預設true，按下時切換剖面面板之顯示</td>
+    </tr><tr>
+        <td><code>opt.menuSliceIcon</code></td>
+        <td>String</td>
+        <td>-</td>
+        <td>No</td>
+        <td>輸入剖面圖示SVG path字串，預設mdiBoxCutter</td>
+    </tr><tr>
+        <td><code>opt.menuSliceTooltip</code></td>
+        <td>String</td>
+        <td><code>'Slice'</code></td>
+        <td>No</td>
+        <td>輸入剖面tooltip文字字串，預設'Slice'</td>
+    </tr><tr>
         <td><code>opt.useLegend</code></td>
         <td>Boolean</td>
         <td><code>true</code></td>
@@ -1944,7 +2080,11 @@
     </tr><tr>
         <td><code>change-slices</code></td>
         <td>Array</td>
-        <td>以getInst()之addSlice、updateSlice、removeSlice、setSlices改動剖面且內容確有變更時發出，第一個引數為剖面陣列(同getSlices)，第二個引數為{done:true}；opt.slices之套用不發出</td>
+        <td>以剖面面板或getInst()之addSlice、updateSlice、removeSlice、setSlices改動剖面且內容確有變更時發出，第一個引數為剖面陣列(同getSlices)，第二個引數為{done}：於面板拖曳之過程為false，放開或取消時為true，其餘皆為true；opt.slices之套用不發出；於監聽者內再改動剖面者，該次之事件排在本次送完全部監聽者之後，故各監聽者收到之次序相同，最後一次即為現況，一次操作所引起者逾100次時視為不收斂，捨棄其後之事件並拋出錯誤</td>
+    </tr><tr>
+        <td><code>change-slice-panel</code></td>
+        <td>Object</td>
+        <td>使用者改變剖面面板之顯示、停駐角落、寬度、收合時發出，內容為{show,position,width,folds}，依序同opt.useSlice、opt.slicePanelPosition、opt.slicePanelWidth(未指定者為null)、opt.sliceGroupsFold；面板狀態不寫回opt，由opt引起者不發出</td>
     </tr></tbody>
 </table>
 
@@ -2053,7 +2193,7 @@
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Sun Dec 27 2026 23:20:52 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 28 2026 16:17:02 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

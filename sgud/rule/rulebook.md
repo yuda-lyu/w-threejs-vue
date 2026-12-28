@@ -24,6 +24,7 @@
 | R16 | 剖面之更新時機與釋放:只標記待更新,繪製前一次算完;只重算平面有變之片;模型清單改變之各入口 | `test/unit-slice-runtime.test.mjs`(各入口、重算範圍)、`test/e2e-slice.test.mjs`([態-8]、[敗-4]) |
 | R17 | 顯示給人看之座標一律為原始座標,且由同一反算(`toOriginal`)得出 | `test/unit-plot3d-axis.test.mjs`、`test/unit-slice-runtime.test.mjs`(標註)、`test/e2e-render-smoke.test.mjs`(設定更新) |
 | R18 | 各模型之個別設定跟著模型保存;顯隱旗標於寫入時判定,恆為布林值 | `test/unit-plot3d-runtime.test.mjs`(各模型之個別設定)、`test/e2e-render-smoke.test.mjs`(設定更新) |
+| R19 | 剖面面板:與公開方法共用同一清單與同一告知出口;計算、文字、顏色各只有一處;拖曳、鍵盤、焦點、版面 | `test/unit-slice-panel-calc.test.mjs`、`test/unit-slice-panel.test.mjs`、`test/e2e-slice-panel.test.mjs` |
 
 ## 破壞性變更紀錄(相依升級對本套件之影響)
 
@@ -32,6 +33,7 @@
 | 2026-11-09 | three 0.185.1→0.187.0;@kitware/vtk.js 36.5.2→38.0.4 | 無改變 | 見 R02 之站點全集;視覺回歸 0 差異 |
 | 2026-12-12 | @kitware/vtk.js 38.1.1→38.2.2(three 不變) | 無改變 | 兩發布包除 `.map` 外僅 11 個檔不同(`HalfFloat`、`ImageMarchingCubes` 各含 `.d.ts`,另 `PLYWriter`、`MTLReader`、`OBJWriter`、`OrientationMarkerWidget`、`OpenGL/Texture`、`WebGPU/Texture`、`package.json`),皆不在本套件所用 `XMLPolyDataReader`、`TriangleFilter` 之相對 import 封閉集(43 檔)內;依賴宣告無變動;重編 UMD 與升版前逐位元組相同;視覺回歸 53 張(含合成 VTP 四種編碼)0 差異;VTP 解析雜湊逐位相同 |
 
+| 2026-12-28 | @kitware/vtk.js 38.2.20→38.3.1(three 不變) | 無改變 | 見 `sgud/exp/experience.md`〈剖面面板之外審修正(th1542g)〉:包內之 `BREAKING_CHANGES.md` 沒有 38.0 以後之項目;以新版重新產生 R13 之對照集,91 案中 90 案與基準逐位相同,其餘 1 案為 R13 所述之訊息;`unit-three-vtk-api`、`unit-vtp-load` 全過;本機沒有舊版,未比對兩發布包 |
 | 2026-12-22 | 設定鍵集中至設定表(本輪,非相依升級) | 有改變(見 README〈Breaking changes〉) | 更新時之無效值改回到預設值(改前直接賦值);非主要按鍵與非主要指標不再發 `click-mesh`;`opacity` 超出 0～1 取 1;有效值之行為與畫面不變(R08 逐像素相同) |
 
 ## R01 宣告與版本
@@ -96,21 +98,22 @@
 
 ## R10 設定鍵只在設定表定義一次
 
-- 規則:凡 `opt` 之設定鍵(`plot3d` 層 89 鍵;元件層之數值鍵 `width`、`height`、`menuYShift`、`legendHeight`、`legendHeightMax` 與顏色鍵 `legendBackgroundColor`)於 `src/js/plot3dOpts.mjs` 各有一列(鍵名、種類、預設值、範圍);三軸同名鍵由 `rowsAxis` 一組列產生.`plot3d` 初始化以 `readPlot3dOpts` 讀表,每個 `set*` 以 `normPlot3dOpt` 正規化後才做原更新動作;元件層以 `normCompOpt`.未給、`null`、`undefined`、刪鍵、種類不合、超出範圍一律取預設;數字收數字字串(`isenum`),整數收整數字串(`iseint`).物件類之鍵(種類 `obj`)以子鍵之列為範圍,逐子鍵套用同一規則;陣列類之鍵(種類 `arr`)只判是否為陣列,元素由使用處正規化(R14).新增鍵須同時:表加一列、`unit-plot3d-opts` 之獨立預期表加一列、元件 `@vue-prop` 寫範圍;座標軸鍵之 `set*` 由表產生,不手寫.
+- 規則:凡 `opt` 之設定鍵(`plot3d` 層 90 鍵;元件層之數值鍵 `width`、`height`、`menuYShift`、`legendHeight`、`legendHeightMax`、顏色鍵 `legendBackgroundColor` 與剖面面板之 10 鍵)於 `src/js/plot3dOpts.mjs` 各有一列(鍵名、種類、預設值、範圍);三軸同名鍵由 `rowsAxis` 一組列產生.`plot3d` 初始化以 `readPlot3dOpts` 讀表,每個 `set*` 以 `normPlot3dOpt` 正規化後才做原更新動作;元件層以 `normCompOpt`.未給、`null`、`undefined`、刪鍵、種類不合、超出範圍一律取預設;數字收數字字串(`isenum`),整數收整數字串(`iseint`).物件類之鍵(種類 `obj`)以子鍵之列為範圍,逐子鍵套用同一規則;陣列類之鍵(種類 `arr`)只判是否為陣列,元素由使用處正規化(R14);元素限於固定清單者用種類 `list`,濾除未知與重複者,次序依清單.新增鍵須同時:表加一列、`unit-plot3d-opts` 之獨立預期表加一列、元件 `@vue-prop` 寫範圍;座標軸鍵之 `set*` 由表產生,不手寫.
 - 顏色鍵分兩類:會被 wsemi `color` 解析者用種類 `color`(解析拋錯即無效,取預設,不得使初始化失敗);只寫入 CSS 者(`labelTextColor`、座標軸之標題與刻度文字顏色)用種類 `str`,不檢測.站點全集:`backgroundColor`、`lightAmbientColor`、`lightPointColor`、`lightDirectionColor`、三軸各 `LineColor`／`TickLineColor`／`GridLineColor`、`legendBackgroundColor` 共 14 鍵.`items[].color` 不入表,以同檔之 `normMeshColor` 判定,未給或無法解析取 `'#fff'`.新增會被解析之顏色鍵時種類須為 `color`.
 - 刻意不入表:容器尺寸之讀取(`gs`)、`domPanel`、`signal`、`onMeshs`、`onProg`(元件交給 `plot3d` 之中止訊號、換上新模型時之回呼、首次載入之進度回呼,非使用端設定)、方法選項(`renderNow`、`onlyVisible`、`resetCamera`)、mesh 層之 `set*`(`setMeshColor`、`setMeshLabelText` 等,非 `opt` 設定鍵)、元件之字串與真布林鍵(原有單一讀取處).
 - 點選:只收 `button === 0` 且 `isPrimary` 之按下與放開,放開之 `pointerId` 須等於按下者;非主要指標(第二指)按下即清除起點;移動超過 5 px 不發.
-- 盤點指令:①`git grep -nE "\b(isnum|ispint|isp0int|cdbl|cint)\b" -- src/js` 須無輸出;②`git grep -nE "get\(opt, *'" -- src/js/plot3d.mjs` 只列 `domPanel`、`signal`(2 處)、`onProg`、`onMeshs`、`renderNow`、`onlyVisible`(2 處)、`resetCamera` 共 9 處(8 行,起始載入之一行含 `signal` 與 `onProg`);③`git grep -n "normCompOpt(" -- src/components/WThreejsVue.vue` 列出元件層 6 處(匯入另計).
-- 站點全集(2026-12-26):`plot3d.mjs` 之初始化讀取 89 鍵(全部經表)、設定用 `set*` 86 個(含剖面之 `setSliceStyle` 與 `setOptSlices`,後者之元素由 `normSlices` 正規化)(54 個座標軸者由表產生;30 個非座標軸者逐個呼叫 `normPlot3dOpt`,含 `setCameraViewAngle`;`cameraPos`、`labelText*` 四鍵無 `set*`;另 8 個 mesh 操作之 `set*` 不屬設定鍵)、元件層 5 個數值鍵與 1 個顏色鍵;`addStl`／`addVtp` 之 `opacity` 以 `isenum(…, { use: 'ratio' })`.
+- 盤點指令:①`git grep -nE "\b(isnum|ispint|isp0int|cdbl|cint)\b" -- src/js` 須無輸出;②`git grep -nE "get\(opt, *'" -- src/js/plot3d.mjs` 只列 `domPanel`、`signal`(2 處)、`onProg`、`onMeshs`、`renderNow`、`onlyVisible`(2 處)、`resetCamera` 共 9 處(8 行,起始載入之一行含 `signal` 與 `onProg`);③`git grep -n "normCompOpt(" -- src/components/WThreejsVue.vue` 列出元件層 16 處,每鍵 1 處(匯入另計).
+- 站點全集(2026-12-28):`plot3d.mjs` 之初始化讀取 90 鍵(全部經表)、設定用 `set*` 87 個(含剖面之 `setSliceStyle`、`setSliceTexts` 與 `setOptSlices`,後者之元素由 `normSlices` 正規化)(54 個座標軸者由表產生;30 個非座標軸者逐個呼叫 `normPlot3dOpt`,含 `setCameraViewAngle`;`cameraPos`、`labelText*` 四鍵無 `set*`;另 8 個 mesh 操作之 `set*` 不屬設定鍵)、元件層 5 個數值鍵、1 個顏色鍵與剖面面板之 10 鍵;`addStl`／`addVtp` 之 `opacity` 以 `isenum(…, { use: 'ratio' })`.
 - 元件對 `opt` 之讀取只有一處:計算屬性 `optNow`,以 `src/js/copyOpt.mjs` 逐層逐鍵複製,讀取拋錯之鍵視為未給(陣列之元素為 `undefined`),其餘鍵照常;元件內其他各處一律讀 `optNow`.盤點:`git grep -nE "vo\.opt\b|this\.opt\b|'opt'" -- src/components/WThreejsVue.vue` 只列 1 處.測試:`test/unit-copy-opt.test.mjs` 與 `test/unit-slice-runtime.test.mjs`([介-1]).
 - `debug` 與 `funLog` 不入表,於每次提示時讀取現值:圖台之 `warn` 不得於初始化時取用一次後沿用;元件交給圖台者為讀取 `optNow` 之存取器.
 
 ## R11 選單與圖例之疊放及顯示開關
 
 - 疊放:圖台(`ref="panel"`)以 `isolation: isolate` 自成堆疊層,標註(`CSS2DRenderer` 依深度給 `z-index`)不得越出圖台;選單與圖例不以加大 `z-index` 對抗.圖台內不放須蓋過選單之元素.
-- 顯示開關:`opt.useSetting`、`opt.useLegend` 為起始值與變更指令.`updateMenus` 只在該鍵本身之值與最近一次套用者(`optSwitch`)不同時寫入,其他選單鍵改變時保留使用者手動切換之現況;刪鍵視為改變,回到預設 `true`.兩鍵各自獨立.
-- 列之鍵:圖例各列以模型本身之識別為 `:key`(`meshKeys`,取自 `plot3d.mjs` 之 `getMeshKeys`,與 `getMeshsInfor()` 同序),不以索引;使未確認之顏色、開啟中之選色器、停留狀態隨模型移除.`getMeshKeys` 為內部函數,不掛於 `getInst()`.選單各項為固定寫出者,沒有 `v-for`.盤點:`git grep -nE ":key=|v-for=" -- src/components` 各 1 處.
-- 盤點:`git grep -nE "vo\.(useSetting|useLegend|\[k\]) = |vo\[k\] = " -- src/components` 之寫入站點為 `updateMenus`(逐鍵比對)與 `ckItem`(使用者切換).
+- 顯示開關:`opt.useSetting`、`opt.useLegend` 與剖面面板之 `useSlice`、`slicePanelPosition`、`slicePanelWidth`、`sliceGroupsFold` 為起始值與變更指令.`updateMenus` 只在該鍵本身之值與最近一次套用者(`optSwitch`)不同時寫入,其他選單鍵改變時保留使用者手動切換之現況;刪鍵視為改變,回到該鍵之預設.各鍵各自獨立.
+- 列之鍵:圖例各列以模型本身之識別為 `:key`(`meshKeys`,取自 `plot3d.mjs` 之 `getMeshKeys`,與 `getMeshsInfor()` 同序),不以索引;使未確認之顏色、開啟中之選色器、停留狀態隨模型移除.`getMeshKeys` 為內部函數,不掛於 `getInst()`.選單各項為固定寫出者,沒有 `v-for`.盤點:`git grep -nE ":key=|v-for=" -- src/components/WThreejsVue.vue` 各 1 處.
+- 圖例:最寬 200 px,名稱單行省略而完整文字於 `title`;選色器為扁平版面.剖面面板開啟而可用寬度不足 300 px 時,圖例以 `visibility: hidden` 隱藏,不改 `useLegend`,關閉面板即恢復.
+- 盤點:`git grep -nE "vo\.(useSetting|useLegend|\[k\]) = |vo\[k\] = " -- src/components` 之寫入站點為 `updateMenus`(逐鍵比對)與 `ckItem`(使用者切換);剖面面板者另由 `showSlicePanel`、`onPanelChange` 寫入,皆經 `emitSlicePanel` 告知而不寫回 `opt`.
 - 測試與變異:恢復無條件覆寫 → [態-1] 轉紅;移除 `isolation` → [畫-1] 轉紅(取樣點為標註與選單或圖例重疊處之中心;分區計數,圖例至少 33 個、選單至少 10 個.改前只有圖例會被蓋住,只取選單者測不出).
 
 ## R12 重繪出口
@@ -125,6 +128,7 @@
 - WebGL 內容遺失發 `warn`(`code: 'context-lost'`),復原後提出重繪要求.兩個畫布監聽於 `renderer.dispose()` 之前移除(釋放時 `forceContextLoss()` 會觸發遺失事件).
 - 動畫(`animate`):先以 `requestAnimationFrame` 排定下一格再更新,使一格之錯誤不使畫面自此停住;銷毀時以 `cancelAnimationFrame` 取消已排定者,於更新途中被監聽者銷毀時該格即返回.每格執行之處(`animate`、`draw`)之錯誤經 `genLogError` 印出,訊息與前一次相同者不再印.
 - 監聽者拋錯:事件一律經 `createGuard.mjs` 之 `emit` 發送,使用端給予之函數(`onMeshs`)經 `call` 執行.發送之後尚有必要步驟(重算、重繪、釋放、其後之事件)之公開方法,以 `guard` 包住整段:監聽者拋出之錯誤先收集,全部步驟做完後拋出第一個;步驟本身之錯誤照常停在該處.監聽者內再呼叫之方法不屬於外層之段落,其錯誤照常交給該監聽者.
+- 會被監聽者再次引起之事件(現為 `change-slices`)改用 `createGuard.mjs` 之 `createEmitQueue`:派發中之新告知排入佇列,依序送完才由最外層返回,故其監聽者之錯誤一律由最外層拋出第一個.逐一呼叫監聽者,一個拋錯不影響其餘;圖台釋放後佇列不再送;同一次最外層呼叫逾 100 筆者清空佇列並拋錯,以此錯誤為先.新增此類事件者亦用它,不另寫旗標.
 - 上項之例外為沒有呼叫端可接錯誤者,改印於主控台而不外拋:下載途中之 `prog`、動畫每格內之 `change-view-angle`.初始化完成時之各事件以 `error` 告知第一個錯誤;微任務重繪時之 `warn` 於畫完後拋出,由瀏覽器報為未捕捉之錯誤.
 - 銷毀(`dispose`)可重複呼叫而只執行一次;於任何事件之監聽者內銷毀者,其後之步驟須查 `disposed`,不得再建立物件、排動畫或補發提示.
 - 首次正規化之前(`fitted` 為假)呼叫之公開方法不得使用 `csr`:沒有可重設者不動作,`resetView` 之 `onlyVisible` 留待首次正規化時採用.
@@ -151,9 +155,10 @@
 - 中止:`setMeshs` 再次呼叫、`opt.items` 變更當下、元件銷毀、`opt.signal` 中止時,前一次未開始者不再開始、進行中者中斷、已得之模型釋放,不發 `error` 亦不 reject.凡掛於外部 `signal` 之監聽於結束時移除.每次載入以 `endLoad` 結束:於 `await` 之後、更動場景之前同步查中止與銷毀,兩者之間不得再有 `await`;空清單亦同.
 - 單一圖台:元件之 `init` 先中止前一次之載入並釋放前一個圖台,前一次之建立尚未返回者等其返回並釋放後才建立(`creating`),任一時刻只有一個圖台實例.被取代者不發事件,其 `init()` 之 Promise 照常了結.
 - `warn` 與逐檔之 `error` 一律經 `notify`:`init` 發出前暫存,發出後依發生之次序補發,銷毀時丟棄.
-- 平移縮放(`atTransform`):一律由原始頂點算出正規化後之頂點(`calcTransform`),不得由已正規化之頂點還原後再算,否則捨入誤差隨每次加入、移除、隱藏、重設累積.原始頂點、範圍盒與範圍球於加入模型時存一份(`keepOriginal`,每百萬三角形約多 6 MB),範圍計算(`getCsrdFromMeshs`)與剖面(`atSlices`)共用.首次之結果與 three 之 `translate` 後 `scale` 逐位相同(含倍率為 0 時得 `+0`).由正規化後之頂點還原者(`resetTransform`)只供測試對照,`src/js` 內不得使用.
-- 對照集:`test/baseline/vtp-load.json` 為 91 個 VTP 輸入以「只取第一個 Piece、一律經 `TriangleFilter`」所得之逐面座標(超過長度者存雜湊),由 `node test/tools/cmpVtpLoad.mjs <輸出json>` 以 vtk.js 直接計算;`unit-vtp-load` 之 `diffs` 列出 40 個刻意不同者及其規則,其餘 51 個須逐面相同.vtk.js 升版後重跑產生程式,結果須不變.
-- 盤點:①`git grep --untracked -nE "FileLoader|STLLoader|XMLPolyDataReader.newInstance|TriangleFilter.newInstance" -- src/js` 之站點為 `decodeVtpArray.mjs` 之讀取器(解壓)與 `loadVtpAsGeometry.mjs` 之三角化各 1 處;②`git grep -nE "emit\('warn'" -- src/js` 須無輸出(一律經 `notify`);③`git grep -nE "await buildMeshs|endLoad\(" -- src/js/plot3d.mjs` 之 4 個 `await buildMeshs` 次行皆為 `endLoad`;④`git grep -nE "resetTransform\(|calcTransform\(" -- src/js/plot3d.mjs` 只列 `calcTransform(`,為首次與增刪後之正規化、`resetView` 2 處.
+- 平移縮放(`atTransform`):一律由原始頂點算出正規化後之頂點(`calcTransform`),不得由已正規化之頂點還原後再算,否則捨入誤差隨每次加入、移除、隱藏、重設累積.原始頂點、範圍盒與範圍球於加入模型時存一份(`keepOriginal`,每百萬三角形約多 6 MB),範圍計算(`getCsrdFromMeshs`)與剖面(`atSlices`)共用.首次之結果與 three 之 `translate` 後 `scale` 逐位相同(含倍率為 0 時得 `+0`).不得有由正規化後之頂點還原之函數.
+- 對照集:`test/baseline/vtp-load.json` 為 91 個 VTP 輸入以「只取第一個 Piece、一律經 `TriangleFilter`」所得之逐面座標(超過長度者存雜湊),由 `node test/tools/cmpVtpLoad.mjs <輸出json>` 以 vtk.js 直接計算;`unit-vtp-load` 之 `diffs` 列出 40 個刻意不同者及其規則,其餘 51 個須逐面相同.vtk.js 升版後重跑產生程式,結果須不變;惟「appended raw 截斷末200位元組」一案之基準為本套件自己之錯誤訊息,產生程式所得為 `Invalid typed array length: 288`,該案之訊息不同者不計.
+- 盤點:①`git grep --untracked -nE "FileLoader|STLLoader|XMLPolyDataReader.newInstance|TriangleFilter.newInstance" -- src/js` 之站點為 `decodeVtpArray.mjs` 之讀取器(解壓)與 `loadVtpAsGeometry.mjs` 之三角化各 1 處;②`git grep -nE "emit\('warn'" -- src/js` 須無輸出(一律經 `notify`);③`git grep -nE "await buildMeshs|endLoad\(" -- src/js/plot3d.mjs` 之 4 個 `await buildMeshs` 次行皆為 `endLoad`;④`git grep -nE "resetTransform|calcTransform\(" -- src/js/plot3d.mjs` 只列 `calcTransform(`,為首次與增刪後之正規化、`resetView` 2 處.
+- 更新設定:元件之 `refreshCore` 以 `optTemp`(最近一次套用者)比對差異,同步套用之段落結束即更新 `optTemp`(載入模型者其 `items` 除外,載入完成而未中止才更新).於整次更新(含下載)結束才更新者,下載期間改為中間值又改回之設定會殘留中間值.
 
 ## R14 剖面之元素與套用
 
@@ -163,10 +168,11 @@
 - 未定(`null`)之位置鍵與樣式鍵在清單內保留為未定:位置依當時之剖面範圍、樣式依當時之 `sliceStyle`,於讀取與繪製時才決定,不得把算得之值寫回清單.`sliceStyle` 每次以固定預設為底.
 - 剖面範圍為全部非空模型(含隱藏者)載入時範圍盒之聯集,以模型座標計;不得取自 `calcCsr`.
 - `id` 可為任何非空字串,一律以 `Map`、`Set` 存放.
-- `opt.slices`、`opt.sliceStyle` 由元件之 `applyOptSlice` 與最近一次套用者(`optSlice`)比對,內容相同者不動作;不以 `optTemp` 之差異為準(模型下載期間之中間值會漏改回).次序固定為先 `sliceStyle` 後 `slices`,一律經 `applySlices`,共五個時機:①圖台建立後、第一次繪製前;②發出 `init` 之前(其後不再套用舊值,否則還原監聽者以方法所作之修改);③換上新模型之當下(`setMeshs` 之 `onMeshs`,與新模型同一次畫出);④載入返回而外部訊號未中止者(由使用端之 `setMeshs` 取代時不會呼叫 `onMeshs`);⑤未更換模型之更新.另於批次開頭先套用 `sliceStyle`.
-- `change-slices` 只由四個方法引起且 `getSlices()` 之內容確有變更時發出,`init` 之前與 `opt` 之套用不發.是否放行以「`init` 已發出」(`inited`)為準,不以 `ready` 為準:`mesh-change` 於兩者之間發出.提示(`warn`)於畫完後經 `notify` 發送,監聽者可再改動剖面;交給 `notify` 者為函數,於送出當下才取模型之現行索引並判定,模型或剖面已不存在者不送,亦不算已告知.
+- `opt.slices`、`opt.sliceStyle` 、`opt.sliceTexts` 由元件之 `applyOptSlice` 與最近一次套用者(`optSlice`)比對,內容相同者不動作;不以 `optTemp` 之差異為準.次序固定為 `sliceStyle`、`sliceTexts`(兩者為 `applySliceLook`)、`slices`,一律經 `applySlices`,共五個時機:①圖台建立後、第一次繪製前;②發出 `init` 之前(其後不再套用舊值,否則還原監聽者以方法所作之修改);③換上新模型之當下(`setMeshs` 之 `onMeshs`,與新模型同一次畫出);④載入返回而外部訊號未中止者(由使用端之 `setMeshs` 取代時不會呼叫 `onMeshs`);⑤未更換模型之更新.另於批次開頭先套用 `applySliceLook`.
+- `change-slices` 只由四個方法與剖面面板引起且 `getSlices()` 之內容確有變更時發出(面板拖曳之過程 `done` 為 `false`,其餘為 `true`;放開與取消各只發一次 `true`,不先補 `false`),`init` 之前與 `opt` 之套用不發.監聽者內再改動剖面者,各監聽者收到之順序與改動之順序相同,最後一筆即現況(R12 之佇列).是否放行以「`init` 已發出」(`inited`)為準,不以 `ready` 為準:`mesh-change` 於兩者之間發出.提示(`warn`)於畫完後經 `notify` 發送,監聽者可再改動剖面;交給 `notify` 者為函數,於送出當下才取模型之現行索引並判定,模型或剖面已不存在者不送,亦不算已告知.
 - 元件自身不得有與剖面方法同名之方法.
-- 盤點:①`git grep -nE "emit\('change-slices'" -- src/js` 只列 1 處;②`git grep -nE "applyOptSlice\(" -- src/components` 之呼叫為 3 處(`applySlices` 內 2 處,批次開頭之 `sliceStyle` 1 處);③`git grep -nE "vo\.applySlices" -- src/components` 為上列五個時機各 1 處.
+- 盤點:①`git grep -nE "emitSlices\(|createEmitQueue\(" -- src/js` 只列 `plot3d.mjs` 建立與發送各 1 處,`git grep -nE "emit\('change-slices'" -- src/js` 為 0 處;②`git grep -nE "applyOptSlice\(" -- src/components` 之呼叫為 3 處(`applySliceLook` 內 2 處,`applySlices` 內 1 處);③`git grep -nE "vo\.applySlices" -- src/components` 為上列五個時機各 1 處.
+- 名稱:未明確給過者依 `sliceTexts` 之現行文字與流水號決定,更換文字表時以 `renameSlices` 重組,不把組出之名稱記為明確給過.名稱確有改變才增加版次(只換標題等文字者不影響復原).
 
 ## R15 剖面之計算與繪製
 
@@ -204,11 +210,12 @@
 | X、Y、Z 軸之刻度標籤(`plot3d.mjs`,三處) | 已套 |
 | 剖面之 `pos`、`a`、`b`、`z`、`from`、`to`,`getSlices()`、`getSliceBounds()` | 不適用:取自載入時之原始範圍盒,未經正規化;與刻度標籤一致由測試核對 |
 | 剖面標註、模型標註、圖例 | 不適用:只有名稱,沒有座標 |
+| 剖面面板之刻度、標記、數字欄 | 不適用:取自 `getSlices()`、`getSliceBounds()`,未經正規化 |
 | `click-mesh` 事件之 `point`(`plot3d.mjs`,`toPoint`) | 已套;與刻度標籤、剖面座標一致由測試核對 |
 | `getMeshsInfor()`、`change-view-angle` | 不適用:不含座標 |
 | 只供輸入之場景座標(相機、光源、輔助軸與網格、座標軸之距離鍵) | 刻意不套:不隨模型大小改變,README〈座標〉列出全部鍵;不得由任何事件或方法交出 |
 
-- 盤點:①`git grep -nE "toOriginal(Text)?\(" -- src/js` 只列 `plot3d.mjs` 之 `toOriginalText(` 3 處(刻度標籤)與 `toOriginal(` 1 處(點選),及 `atTransform.mjs` 內 `toOriginalText` 自用之 1 處;②`git grep -nE "csr\.[xyz](min|max|rng)\b" -- src/js` 須無輸出(原始範圍不得直接拿來組標籤);③`git grep -nE "csr\.[xyz]c\b" -- src/js` 只列 `atTransform.mjs` 2 行(正規化、供測試之還原)與 `atSlices.mjs` 1 行(切割座標之對映).
+- 盤點:①`git grep -nE "toOriginal(Text)?\(" -- src/js` 只列 `plot3d.mjs` 之 `toOriginalText(` 3 處(刻度標籤)與 `toOriginal(` 1 處(點選),及 `atTransform.mjs` 內 `toOriginalText` 自用之 1 處;②`git grep -nE "csr\.[xyz](min|max|rng)\b" -- src/js` 須無輸出(原始範圍不得直接拿來組標籤);③`git grep -nE "csr\.[xyz]c\b" -- src/js` 只列 `atTransform.mjs` 1 行(正規化)與 `atSlices.mjs` 1 行(切割座標之對映).
 - 測試之預期值不得由 `csr` 或範圍推得:於已知座標放極小模型,由其在場景中之實際位置反推各刻度之座標.
 - 刻度數 2～200 之標籤以有理數(BigInt)算出之值逐一核對.
 - 六個面之格線、各軸四側之刻度線與標籤,其位置由外框之定義(-0.5～0.5)逐條核對,三軸刻度數各不相同.
@@ -224,6 +231,30 @@
 - 盤點:`git grep -nE "visible (!==|===) (true|false)" -- src/js` 須無輸出.
 - 測試與變異:不保存樣式、文字或顯隱,重建時不套用、保存傳入之值、移除寫入時之判定,各使對應案轉紅.
 
+## R19 剖面面板
+
+- 檔案:元件在 `src/components/slice/`(`SlicePanel` 為唯一之狀態持有者,以 `provide` 交給其下各元件);純計算在 `src/js/slicePanelCalc.mjs`;文字表在 `sliceTexts.mjs`,主題色在 `sliceThemes.mjs`.元件內不得另寫步進、刻度、範圍、排序之算式,亦不得寫死文字或顏色(陰影除外).`WThreejsVue.vue` 只負責選單項、停駐、寬度與事件轉發.
+- 改動剖面只經 `atSlices.mjs` 之清單:面板以 `getSlicePanel(ev)` 取得內部通道(以 `WeakMap` 存放,不掛於 `getInst()` 之物件),其新增、修改、移除即公開方法之同一函數;公開方法無法表達者(一次改多個而只告知一次、改順序、拆開、拖曳過程之 `done: false`、含未定鍵之還原)亦經同一個 `operate` 告知.面板不另存一份清單,只持有最近一次讀得之副本.
+- 同步:清單、樣式、文字、範圍、警告有變即經 `watch` 通知,面板於下一個微任務讀取一次.拖曳中者以拖曳所得為準,改名中者之草稿保留,其餘照程式所改者更新.警告屬於已算出之切面:更換模型時全部清除,隱藏期間位置改變者於下次繪製時清除,皆至重新顯示時才再判.有焦點之列被移除時,焦點移至下一列、上一列或群組之新增鈕,不落在 `body`.
+- 復原只有一步,以清單之版本(`rev`)判斷期間有無他改:操作前後之版次恰差 1 才提供復原,告知途中由使用端另行改動者(差 2 以上)不提供,否則復原會抹掉該次改動;還原者含未定之位置與未明確給過之樣式,其後仍隨模型與 `sliceStyle` 改變.
+- 步進為 10 之冪:`10^(floor(log10(x、y 範圍之較大者)) - 3)`.拖曳所得取至步進之倍數,回到按下處即為原值;鍵盤以現值加減步進,再消去浮點尾差.顯示值即實際值,不另取整.
+- 刻度與標記共用同一條軸(`.w-threejs-slice-axis`,左右界相同)與同一個 `getTrackRange`;不得各自以像素推算.
+- 版面:列高、欄寬、分界寬度(560)、最小寬度(300)、預設寬度(420)為固定值;左側兩角之起點為選單與圖例之右緣加間距.清單內容之寬度直接給面板寬度(停駐左側者減去把手之寬),不取捲動面板之內容寬(其量得原生捲軸寬度之前會暫時較寬).
+- 寬度把手與清單捲軸不得重疊:停駐左側者把手在右緣,清單自右緣讓出把手之寬(`gapHandle`,12),捲軸在把手內側;停駐右側者把手在左緣,原即不重疊.兩側之列寬相同.把手不在捲動區內,其上之滾輪由 `onWheelWidth` 代為捲動清單.改版面者以 `elementFromPoint` 逐像素確認兩者各自完整可按.
+- 指標拖曳一律用 `domDragPointer`,掛在面板根節點一次,以 `data-w-threejs-slice-drag` 分辨標記、握把、寬度把手;非主要按鍵不起始.元件移除時清除,進行中之標記拖曳視同放開.滑桿(`SliceNum.vue`)之值由瀏覽器更新,仍以它辨識同一指標之按下與結束;`cancel` 一律還原.不自行監聽 `pointerup`、`pointercancel`.
+- 拖曳中之 Esc 一律用 `watchEsc.mjs`:掛在 `window` 捕獲階段,按一次、放開、取消、移除、視窗失去焦點,任一發生即卸除,不得留下會攔截他處按鍵之監聽.
+- 拖曳標記之界限於每次移動時以當時之另一端、傾斜軸高程與剖面範圍重算,不用按下時所得者;放開時亦以當時之界限為準.
+- 凡可輸入文字之處,其按鍵處理(含外層以冒泡收到者)於 `isComposing` 時一律不動作.新增文字欄者,以真輸入法事件按 Esc 與 Enter 各驗一次.
+- 鍵盤:列層與控制項層兩層焦點,每個群組之清單只有一個 Tab 停點;Esc 一次只做一項(彈窗、離開控制項層、收起編輯區),不關閉面板.新增控制項時須給 `:tabindex="tabindex"`,否則 Tab 停點隨片數增加.
+- 彈窗之開合以自己之布林值控制,不用 `WPopup` 內容插槽所給之 `funHide`(`w-component-vue` 2.5.125 起兩者作用相同;先前之版本不回報 `input`,綁 `v-model` 者會停在 `true` 而使下一次點擊無反應).
+- 關閉鈕於放開 Enter 時才關閉:關閉後焦點交給左側選單,而選單項於放開 Enter 時觸發;若於按下時關閉,同一次按鍵會再開啟面板.其他會把焦點移到面板外之按鈕亦同.
+- 使用端可能於 `change-slices`、`change-slice-panel` 之處理函數內關閉面板、移除或銷毀元件、改動清單.凡改動清單或面板狀態之後才執行之步驟(移動焦點、捲動、取某列),先判該元素或該列是否仍在;須用之參照於告知前取得.目標已不在者以 `SlicePanel.vue` 之 `focusAt(種類, 列序)` 移至同位置之列,無列者移至群組之新增鈕;關閉面板後選單沒有剖面項者移至選單第一項.新增此類步驟者,於 `e2e-slice-panel` 之「使用端於告知中…」各案加一種操作.
+- 顏色:新增之前景與底色組合須列入 `unit-slice-panel-calc` 之對比表(文字 4.5,圖示、邊框、標記、焦點框 3;半透明之底色分別疊白與黑計).標記疊在等分範圍上不靠顏色分辨,以 2 px 外框線辨識.
+- 文字:新增者於 `sliceTexts.mjs` 加一列,並於 `test/tools/sliceWants.mjs` 之獨立預期表與 README 各加一列.
+- 已知限制:更換文字表而兩種名稱範本相同者,後者改取未使用之號碼,改回後不恢復原號碼;名稱之號碼不是識別,識別為 `id`(README 已寫明).
+- 盤點:①`git grep --untracked -nE "#[0-9a-fA-F]{3,8}\b|rgba?\(" -- src/components/slice` 只列 `SlicePanel.vue` 之陰影 2 處;②`git grep --untracked -nE "addEventListener|setTimeout|setInterval" -- src/components/slice src/js/watchEsc.mjs` 只列 `watchEsc.mjs` 2 處;`git grep --untracked -nE "watchEsc\(|domDragPointer\(" -- src/components/slice` 為 `SliceNum.vue`、`SlicePanel.vue` 各 1 處,各於拖曳結束與元件移除時呼叫所回傳之清除函數;③`git grep --untracked -nE "getSlicePanel\(" -- src` 之呼叫只列 `WThreejsVue.vue` 1 處.
+- 對照(規格之每句 → 測試):見三個測試檔之案名所標之編號.
+
 ## 改動範圍 → 測試對照
 
 | 改動範圍 | 須跑 |
@@ -233,12 +264,13 @@
 | `test/e2e-render-smoke.test.mjs` | 全套 `npm test`,並於測試檔副本植入變異各跑一次(色改藍、拖曳不移動、頁內差異門檻與顏色計數改為永不成立),預期對應案轉紅(2026-12-13 驗過,見 R07) |
 | `src/js/plot3d.mjs`(renderer、重繪、動畫、相機、控制、銷毀) | `unit-three-vtk-api`(R02)+ `unit-plot3d-runtime` + `e2e-render-smoke` |
 | `src/js/plot3d.mjs` 之座標軸、`calcCsr`,`atTransform.mjs`、`getCsrdFromMeshs.mjs` | `unit-plot3d-axis` + `unit-plot3d-original` + `unit-plot3d-runtime` + `unit-slice-runtime`(標註)+ `unit-weld` + `e2e-render-smoke`,並依 R08 做視覺回歸(R13、R17) |
-| `src/js/createGuard.mjs`,`plot3d.mjs` 之事件發送、公開方法之步驟次序 | `unit-plot3d-listener` + `unit-plot3d-runtime` + `unit-component-opts`(R12) |
+| `src/js/createGuard.mjs`,`plot3d.mjs` 之事件發送、公開方法之步驟次序 | `unit-plot3d-listener` + `unit-plot3d-runtime` + `unit-component-opts` + `unit-slice-panel`(`change-slices` 之佇列)(R12) |
 | `src/js/plot3d.mjs` 之 `setMesh*` 與模型標註 | `unit-plot3d-runtime`(各模型之個別設定)+ `e2e-render-smoke`(R18) |
 | `src/js/plot3dOpts.mjs`、`plot3d.mjs` 之讀取與 `set*` 或點選 | `unit-plot3d-opts`、`unit-plot3d-runtime`、`unit-component-opts`、`e2e-render-smoke`,並依 R08 做視覺回歸 |
 | `src/js/at*.mjs`、`getCsrdFromMeshs.mjs`、`addStl.mjs`、`parseStl.mjs` | `unit-three-vtk-api`(R04、R05)+ `unit-stl-load` + `unit-weld`(平移縮放)+ `unit-mesh-input` + `unit-plot3d-runtime`(空模型之範圍與標註只在此驗)+ `e2e-render-smoke` |
 | `src/js/loadVtpAsGeometry.mjs`、`parseVtpText.mjs`(`parseStl` 亦用其讀數函數)、`readVtpPieces.mjs`、`decodeVtpArray.mjs`、`arraysToGeometry.mjs`、`weldArrays.mjs`、`loadArrayBuffer.mjs`、`addVtp.mjs` | `unit-vtp-load` + `unit-stl-load` + `unit-weld` + `unit-three-vtk-api`(R05、R06)+ `unit-mesh-input` |
 | `src/js/plot3d.mjs`、`WThreejsVue.vue` 之載入、中止、提示 | `unit-plot3d-runtime` + `unit-component-opts` + `e2e-render-smoke` |
 | `src/js/normSlices.mjs`、`sliceMesh.mjs`、`atSlices.mjs`,`plot3d.mjs` 與 `WThreejsVue.vue` 之剖面接線,`w-gis` 升版 | `unit-slice-opts` + `unit-slice-mesh` + `unit-slice-runtime` + `e2e-slice` |
+| `src/components/slice/`、`src/js/slicePanelCalc.mjs`、`sliceTexts.mjs`、`sliceThemes.mjs`、`watchEsc.mjs`、`atSlices.mjs` 之面板通道,`w-component-vue` 或 `wsemi` 升版 | `unit-slice-panel-calc` + `unit-slice-panel` + `unit-watch-esc` + `e2e-slice-panel`(R19) |
 | `src/js/copyOpt.mjs`、元件之 `optNow` | `unit-copy-opt` + `unit-component-opts` + `unit-slice-runtime`(元件) |
 | `src/components/WThreejsVue.vue`、選單/圖例/樣式 | `unit-component-opts` + `e2e-render-smoke`,並以 R08 目視代表頁 |

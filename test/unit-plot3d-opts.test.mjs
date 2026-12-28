@@ -1,6 +1,8 @@
 import assert from 'assert'
 import { isDeepStrictEqual } from 'util'
+import { mdiBoxCutter } from '@mdi/js/mdi.js'
 import * as plot3dOpts from '../src/js/plot3dOpts.mjs'
+import { wantTexts } from './tools/sliceWants.mjs'
 
 
 let { rowsPlot3d, rowsComp, keysPlot3dAxis, normPlot3dOpt, normCompOpt, normMeshColor, readPlot3dOpts } = plot3dOpts
@@ -44,6 +46,7 @@ let want = {
     useAxis: ['bol', false],
     slices: ['arr', []],
     sliceStyle: ['obj', { opacity: 1, frameWidth: 1, frameColor: 'rgba(255,255,255,0.45)', lineWidth: 1, lineColor: 'rgba(26,26,26,1)' }],
+    sliceTexts: ['obj', wantTexts],
 }
 for (let A of ['X', 'Y', 'Z']) {
     Object.assign(want, {
@@ -74,7 +77,19 @@ let wantComp = {
     legendHeight: ['num', null, { gt: 0 }],
     legendHeightMax: ['num', null, { gt: 0 }],
     legendBackgroundColor: ['color', 'rgba(90,90,90,0.5)', {}],
+    useSlice: ['bol', false, {}],
+    useMenuItemSlice: ['bol', true, {}],
+    menuSliceIcon: ['str', mdiBoxCutter, {}],
+    menuSliceTooltip: ['str', 'Slice', {}],
+    sliceGroupsFold: ['list', [], ['x', 'y', 'line']],
+    slicePanelPosition: ['enum', 'top-left', ['top-left', 'top-right', 'bottom-left', 'bottom-right']],
+    slicePanelWidth: ['num', null, { min: 300 }],
+    slicePanelHeightMax: ['num', null, { gt: 0 }],
+    sliceTheme: ['enum', 'dark', ['dark', 'light']],
 }
+
+//sliceColors之子鍵, 未給者為null(取主題色)
+let keysSliceColors = ['panelBackground', 'headBackground', 'groupBackground', 'inputBackground', 'text', 'subText', 'hiddenText', 'tickText', 'icon', 'border', 'track', 'range', 'mark', 'focus', 'warn']
 
 
 //讀取即拋錯之值
@@ -142,14 +157,25 @@ let casesOf = (kind, range = {}) => {
             r.push([7, 7], ['7', 7], [' 7 ', 7], ['1e1', 10], ...bad([1.5, '1.5', 1e21, '1e21']))
         }
         else {
-            r.push([2.5, 2.5], ['2.5', 2.5], [' 2.5 ', 2.5], ['2.5e0', 2.5], ['+2.5', 2.5])
+            let v = (range.min || 0) + 2.5 //落在範圍內之非整數
+            r.push([v, v], [String(v), v], [` ${v} `, v], [`${v}e0`, v], [`+${v}`, v])
         }
         return r
     }
     if (kind === 'enum') {
+        let vs = Array.isArray(range) ? range : ['perspective', 'orthographic']
         return [
-            ...same(['perspective', 'orthographic']),
-            ...bad([...commonBad, '', 'x', 'Perspective', 'perspective ', 1, true, ['perspective']]),
+            ...same(vs),
+            ...bad([...commonBad, '', 'x', vs[0].toUpperCase(), `${vs[0]} `, 1, true, [vs[0]]]),
+        ]
+    }
+    if (kind === 'list') { //濾除未知與重複之元素, 次序固定
+        let vs = range
+        return [
+            ...same([[], [vs[1]], vs]),
+            [[...vs].reverse(), vs],
+            [[vs[0], 'zzz', null, vs[0], 5], [vs[0]]],
+            ...bad([...commonBad, '', vs[0], 5, true]),
         ]
     }
     if (kind === 'pos') {
@@ -196,7 +222,7 @@ describe('plot3dOpts 設定表', function() {
 
         it('plot3d之設定鍵集合、種類、預設值、範圍與規格一致, 三軸同名鍵由同一組列產生', function() {
             assert.strictEqual(rowsPlot3d.length, Object.keys(want).length) //無重複鍵
-            assert.strictEqual(rowsPlot3d.length, 89)
+            assert.strictEqual(rowsPlot3d.length, 90)
             assert.deepStrictEqual(rowsPlot3d.map((r) => r[0]).sort(), Object.keys(want).sort())
             for (let [key, kind, def, range] of rowsPlot3d) {
                 let [k2, d2, r2] = want[key]
@@ -211,16 +237,31 @@ describe('plot3dOpts 設定表', function() {
                 if (kind === 'enum') {
                     assert.deepStrictEqual(range, ['perspective', 'orthographic'])
                 }
-                if (kind === 'obj') {
+                if (key === 'sliceStyle') {
                     assert.deepStrictEqual(range.map((r) => r.slice(0, 2)), [['opacity', 'num'], ['frameWidth', 'num'], ['frameColor', 'color'], ['lineWidth', 'num'], ['lineColor', 'color']])
+                }
+                if (key === 'sliceTexts') {
+                    assert.deepStrictEqual(range, Object.entries(wantTexts).map(([k, text]) => [k, 'str', text]))
                 }
             }
         })
 
-        it('元件層數值鍵與顏色鍵之種類、預設值、範圍與規格一致', function() {
-            assert.deepStrictEqual(rowsComp.map((r) => r[0]).sort(), Object.keys(wantComp).sort())
-            for (let [key, kind, def, range] of rowsComp) {
+        it('元件層數值鍵、顏色鍵與剖面面板各鍵之種類、預設值、範圍與規格一致', function() {
+            assert.deepStrictEqual(rowsComp.map((r) => r[0]).sort(), [...Object.keys(wantComp), 'sliceColors'].sort())
+            for (let [key, kind, def, range] of rowsComp.filter((r) => r[0] !== 'sliceColors')) {
                 assert.deepStrictEqual([kind, def, range || {}], [wantComp[key][0], wantComp[key][1], wantComp[key][2]], key)
+            }
+        })
+
+        it('sliceColors之各子鍵: 可解析之顏色照收, 未給或無效為null(取主題色), 其餘子鍵不受影響', function() {
+            let none = Object.fromEntries(keysSliceColors.map((key) => [key, null]))
+            for (let [input] of casesOf('obj')) {
+                eq(normCompOpt('sliceColors', input), none, 'sliceColors')
+            }
+            for (let key of keysSliceColors) {
+                for (let [input, expect] of casesOf('color')) {
+                    eq(normCompOpt('sliceColors', { [key]: input, zzz: 'red' }), { ...none, [key]: expect === undefined ? null : expect }, key)
+                }
             }
         })
 
@@ -338,7 +379,7 @@ describe('plot3dOpts 設定表', function() {
             }
         })
 
-        it('回傳值涵蓋全部89鍵且不含其他鍵', function() {
+        it('回傳值涵蓋全部90鍵且不含其他鍵', function() {
             assert.deepStrictEqual(Object.keys(readPlot3dOpts({ items: [], domPanel: {}, zzz: 1 })).sort(), Object.keys(want).sort())
         })
 

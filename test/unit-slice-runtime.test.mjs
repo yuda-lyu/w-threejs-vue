@@ -1,7 +1,7 @@
 import assert from 'assert/strict'
 import * as THREE from 'three'
 import arraysToGeometry from '../src/js/arraysToGeometry.mjs'
-import { calcTransform, resetTransform } from '../src/js/atTransform.mjs'
+import { calcTransform } from '../src/js/atTransform.mjs'
 import createSlices from '../src/js/atSlices.mjs'
 import { createCutter } from '../src/js/sliceMesh.mjs'
 import { normPlot3dOpt } from '../src/js/plot3dOpts.mjs'
@@ -72,6 +72,7 @@ let genStage = (soups, opt = {}) => {
     let nRender = 0
     let nClear = 0
     let changes = []
+    let dones = [] //各次告知之done, 與changes同序
     let csr = { xc: 0, yc: 0, zc: 0, rx: 1, ry: 1, rz: 1 }
     let renderer = {
         localClippingEnabled: false,
@@ -88,8 +89,12 @@ let genStage = (soups, opt = {}) => {
         render: () => {
             nRender++
         },
-        onChange: (vs) => changes.push(vs),
+        onChange: (vs, done) => {
+            changes.push(vs)
+            dones.push(done)
+        },
         sliceStyle: normPlot3dOpt('sliceStyle', opt.sliceStyle),
+        sliceTexts: normPlot3dOpt('sliceTexts', opt.sliceTexts),
         genCutter: (model, range, fr) => {
             let cutter = createCutter({
                 ...model,
@@ -117,7 +122,6 @@ let genStage = (soups, opt = {}) => {
     let cur = null
     let setSoups = (ss) => {
         cur = ss
-        resetTransform(csr, meshs)
         meshs = ss.map((s) => new THREE.Mesh(arraysToGeometry(Float32Array.from(s), null), new THREE.MeshBasicMaterial({ color: '#f00' })))
         meshs.forEach(slices.addMesh)
         let b = getBox(concat(...ss))
@@ -132,6 +136,7 @@ let genStage = (soups, opt = {}) => {
         scene,
         renderer,
         changes,
+        dones,
         setSoups,
         meshs: () => meshs,
         nClear: () => nClear,
@@ -145,8 +150,7 @@ let genStage = (soups, opt = {}) => {
             slices.prepare()
             return readSlices(scene, genConv(meshs[i], getBox(cur[i])))
         },
-        setCsr: (v) => { //如resetView: 還原後以新值正規化
-            resetTransform(csr, meshs)
+        setCsr: (v) => { //如resetView: 由原始頂點以新值正規化
             csr = v
             calcTransform(csr, meshs)
             slices.touch()
@@ -675,6 +679,41 @@ describe('剖面之執行期', function() {
             assert.equal(st.cuts(), 0)
         })
 
+        it('[畫-18] 面板搬移剖面只改清單之順序, 不重算', function() {
+            let st = genStage([cubeA])
+            st.slices.setSlices([{ id: 'x1', type: 'x', pos: 10 }, { id: 'y1', type: 'y' }, { id: 'x2', type: 'x', pos: 20 }, { id: 'x3', type: 'x', num: 3 }])
+            assert.equal(st.cuts(), 6)
+            st.slices.panel.moveSlice('x3', 0)
+            assert.deepEqual(st.slices.getSlices().map((s) => s.id), ['x3', 'y1', 'x1', 'x2'])
+            assert.equal(st.cuts(), 0)
+        })
+
+        it('[畫-14] 40片時以面板拖曳一片: 每一步只算該片, 其他片之場景物件沿用同一個', function() {
+            let st = genStage([cubeA, cubeB])
+            st.slices.setSlices(Array.from({ length: 40 }, (_, i) => ({ id: `s${i}`, type: 'x', pos: 5 + i * 7 })))
+            assert.equal(st.cuts(), 40 * 2)
+            let objs = () => {
+                let r = new Set()
+                st.scene.traverse((o) => {
+                    if (o.isMesh || o.isLineSegments) {
+                        r.add(o)
+                    }
+                })
+                return r
+            }
+            let before = objs()
+            let drag = st.slices.panel.drag('s20')
+            for (let i = 1; i <= 10; i++) {
+                drag.update({ pos: 145 + i })
+                assert.equal(st.cuts(), 2, `step ${i}`)
+            }
+            drag.end()
+            assert.equal(st.cuts(), 0)
+            let after = objs()
+            let nNew = [...after].filter((o) => !before.has(o)).length
+            assert.ok(before.size >= 40 && nNew > 0 && nNew <= before.size / 40 + 1, `${before.size} ${nNew}`)
+        })
+
         it('setSlices依id比對, 只重算幾何鍵有變者; 等分增減只算平面不同之片; 換模型後全部重算', function() {
             let st = genStage([cubeA])
             st.slices.setSlices(all)
@@ -743,7 +782,7 @@ describe('剖面之執行期', function() {
                     assert.equal(vs.length, 1, JSON.stringify(bad))
                     near(vs[0][0].area, 2000, 0.2)
                     assert.equal(st.meshs()[0].material.clippingPlanes, null)
-                    assert.equal(st.slices.explode('bad'), false) //位置不是有限數者無從拆解, 原剖面不變
+                    assert.equal(st.slices.panel.explode('bad'), false) //位置不是有限數者無從拆解, 原剖面不變
                     assert.equal(st.slices.getSlices().length, 2)
                     st.slices.updateSlice('bad', bad.num ? { from: 0, to: 90 } : { a: [50, 0], b: [50, 40] })
                     assert.equal(st.read().length, 2)
@@ -1393,7 +1432,7 @@ describe('剖面之執行期', function() {
             let before = st.read()
             assert.equal(before[1].length, 4)
             st.changes.length = 0
-            assert.equal(st.slices.explode('a'), true)
+            assert.equal(st.slices.panel.explode('a'), true)
             assert.equal(st.changes.length, 1)
             let vs = st.slices.getSlices()
             assert.deepEqual(vs.map((s) => s.name), ['Y1', 'cut 1', 'cut 2', 'cut 3', 'cut 4', 'X1'])
@@ -1414,9 +1453,9 @@ describe('剖面之執行期', function() {
             let st = genStage([cubeA])
             st.slices.setSlices([{ id: 'a', type: 'x' }, { id: 'b', type: 'x', num: 2 }])
             st.changes.length = 0
-            assert.deepEqual([st.slices.explode('a'), st.slices.explode('q')], [false, false])
+            assert.deepEqual([st.slices.panel.explode('a'), st.slices.panel.explode('q')], [false, false])
             st.setSoups([])
-            assert.equal(st.slices.explode('b'), false)
+            assert.equal(st.slices.panel.explode('b'), false)
             assert.deepEqual(st.changes, [])
         })
 

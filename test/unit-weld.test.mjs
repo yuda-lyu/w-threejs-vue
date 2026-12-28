@@ -1,7 +1,7 @@
 import assert from 'assert/strict'
 import * as THREE from 'three'
 import weldArrays from '../src/js/weldArrays.mjs'
-import { calcTransform, resetTransform } from '../src/js/atTransform.mjs'
+import { calcTransform } from '../src/js/atTransform.mjs'
 import { genFaces } from './tools/cmpVtpLoad.mjs'
 
 
@@ -116,7 +116,7 @@ describe('unit-weld', function() {
             return [bits(geometry.getAttribute('position').array), b.min.toArray(), b.max.toArray(), s.center.toArray(), s.radius]
         }
 
-        it('[載-11] 結果與three之translate後scale逐位相同, 還原與scale後translate逐位相同, 範圍盒與範圍球皆重算', function() {
+        it('[載-11] 結果與three之translate後scale逐位相同, 範圍盒與範圍球皆重算', function() {
             let rnd = genRnd(11)
             for (let k = 0; k < 60; k++) {
                 let c = [0, 100, 250000, 2650000][k % 4]
@@ -136,13 +136,6 @@ describe('unit-weld', function() {
                 calcTransform(csr, [mesh])
                 assert.deepEqual(sig(mesh.geometry), sig(want), `第${k}組`)
                 assert.equal(mesh.geometry.getAttribute('position').version, 1) //已標示須重新上傳
-
-                want.scale(1 / csr.rx, 1 / csr.ry, 1 / csr.rz)
-                want.translate(csr.xc, csr.yc, csr.zc)
-                want.computeBoundingBox()
-                want.computeBoundingSphere()
-                resetTransform(csr, [mesh])
-                assert.deepEqual(sig(mesh.geometry), sig(want), `第${k}組還原`)
             }
         })
 

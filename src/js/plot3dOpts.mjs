@@ -5,12 +5,15 @@ import isbol from 'wsemi/src/isbol.mjs'
 import isearr from 'wsemi/src/isearr.mjs'
 import oc from 'wsemi/src/color.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
+import { mdiBoxCutter } from '@mdi/js/mdi.js'
+import { sliceTexts, rowsSliceTexts } from './sliceTexts.mjs'
+import { rowsSliceColors } from './sliceThemes.mjs'
 
 
 //設定表: 每鍵一列[鍵名, 種類, 預設值, 範圍]. 初始化(readPlot3dOpts)與各set*函數(normPlot3dOpt)共用本表, 未給(undefined、null)、讀取拋錯、種類不符或超出範圍者一律回到預設值
 //種類: str非空字串; color可由wsemi之color解析之顏色字串(解析拋錯者無效); bol布林(只收true、false); num有限數或數字字串(isenum, 範圍為gt、min、lt、max); int整數或整數字串(iseint, 範圍為use、min、max);
 //      enum列舉(範圍為允許值, 嚴格相等); pos座標[x,y,z](非空陣列, 前3元素為有限數或數字字串, 未給之元素視為0); poss座標清單(非空陣列, 各元素為座標陣列);
-//      arr陣列(元素由使用處另行正規化); obj一般物件(範圍為其子鍵之列, 逐子鍵套用同一規則); pos2平面座標[x,y](陣列之前2元素皆須為有限數或數字字串); str之範圍為max(最多字數)
+//      arr陣列(元素由使用處另行正規化); list陣列(範圍為允許之元素, 其餘元素與重複者濾除); obj一般物件(範圍為其子鍵之列, 逐子鍵套用同一規則); pos2平面座標[x,y](陣列之前2元素皆須為有限數或數字字串); str之範圍為max(最多字數)
 
 
 //座標軸之同名鍵由同一組列產生, A為X、Y、Z
@@ -83,6 +86,7 @@ let rowsBase = [
     ['useAxis', 'bol', false],
     ['slices', 'arr', []], //元素由normSlices正規化
     ['sliceStyle', 'obj', Object.fromEntries(rowsSliceStyle.map((row) => [row[0], row[2]])), rowsSliceStyle],
+    ['sliceTexts', 'obj', sliceTexts, rowsSliceTexts],
 ]
 
 
@@ -93,7 +97,7 @@ let rowsPlot3d = [...rowsBase, ...rowsAxis('X'), ...rowsAxis('Y'), ...rowsAxis('
 let keysPlot3dAxis = ['X', 'Y', 'Z'].flatMap((A) => rowsAxis(A).map((row) => row[0]))
 
 
-//元件層之數值鍵與顏色鍵(布林與字串鍵只於元件之單一讀取處判定)
+//元件層之數值鍵、顏色鍵與剖面面板之全部鍵(其他布林與字串鍵只於元件之單一讀取處判定)
 let rowsComp = [
     ['width', 'num', 0, { min: 0 }],
     ['height', 'num', 0, { min: 0 }],
@@ -101,6 +105,16 @@ let rowsComp = [
     ['legendHeight', 'num', null, { gt: 0 }], //null代表不套用樣式
     ['legendHeightMax', 'num', null, { gt: 0 }],
     ['legendBackgroundColor', 'color', 'rgba(90,90,90,0.5)'],
+    ['useSlice', 'bol', false],
+    ['useMenuItemSlice', 'bol', true],
+    ['menuSliceIcon', 'str', mdiBoxCutter],
+    ['menuSliceTooltip', 'str', 'Slice'],
+    ['sliceGroupsFold', 'list', [], ['x', 'y', 'line']],
+    ['slicePanelPosition', 'enum', 'top-left', ['top-left', 'top-right', 'bottom-left', 'bottom-right']],
+    ['slicePanelWidth', 'num', null, { min: 300 }], //null代表由面板決定
+    ['slicePanelHeightMax', 'num', null, { gt: 0 }], //null代表圖台高度減上下間距
+    ['sliceTheme', 'enum', 'dark', ['dark', 'light']],
+    ['sliceColors', 'obj', {}, rowsSliceColors], //子鍵為null代表取主題色
 ]
 
 
@@ -185,6 +199,7 @@ let kinds = {
     pos: (v) => isearr(v) ? toPos(v) : undefined,
     poss: (v) => isearr(v) ? toPoss(v) : undefined,
     arr: (v) => Array.isArray(v) ? v : undefined,
+    list: (v, list) => Array.isArray(v) ? list.filter((x) => v.includes(x)) : undefined,
     pos2: (v) => Array.isArray(v) ? toPos2(v) : undefined,
 }
 
@@ -206,6 +221,7 @@ let descRow = (row) => {
         int: () => `an integer${range()}`,
         enum: () => `one of ${spec.map((x) => `'${x}'`).join(', ')}`,
         arr: () => 'an array',
+        list: () => `an array of ${spec.map((x) => `'${x}'`).join(', ')}`,
         obj: () => 'an object',
         pos2: () => 'an array of 2 numbers',
     }
@@ -272,9 +288,9 @@ let normPlot3dOpt = (key, v, warn) => normRow(mapPlot3d.get(key), v, warn)
 /**
  * 依設定表正規化元件層之單一設定
  *
- * @param {String} key 輸入設定鍵名字串, 須為width、height、menuYShift、legendHeight、legendHeightMax、legendBackgroundColor之一
+ * @param {String} key 輸入設定鍵名字串, 須為rowsComp所列之鍵
  * @param {*} v 輸入值, 未給或無效回傳預設值
- * @returns {Number|String|null} 回傳正規化後之值, 或預設值
+ * @returns {*} 回傳正規化後之值, 或預設值
  */
 let normCompOpt = (key, v) => normRow(mapComp.get(key), v)
 
@@ -291,7 +307,7 @@ let normMeshColor = (v) => isColor(v) ? v : defMeshColor
 /**
  * 依設定表讀取plot3d之全部設定鍵, 只讀opt之自有屬性且每鍵一次
  *
- * 剖面之鍵(slices、sliceStyle)給了而無效者, 於opt.debug為true時提示
+ * 剖面之鍵(slices、sliceStyle、sliceTexts)給了而無效者, 於opt.debug為true時提示
  *
  * @param {Object} opt 輸入設定物件
  * @param {Object} [rd] 輸入opt之讀取函數(getOptReader之回傳), 未給則自行建立
@@ -301,7 +317,7 @@ let readPlot3dOpts = (opt, rd = getOptReader('w-threejs-vue plot3d', opt)) => {
     let r = {}
     for (let row of rowsPlot3d) {
         let [key] = row
-        r[key] = normRow(row, rd.read(key), key === 'slices' || key === 'sliceStyle' ? rd.warn : undefined)
+        r[key] = normRow(row, rd.read(key), ['slices', 'sliceStyle', 'sliceTexts'].includes(key) ? rd.warn : undefined)
     }
     return r
 }

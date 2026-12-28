@@ -1,6 +1,7 @@
 import genID from 'wsemi/src/genID.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import { rowsSliceStyle, readRow } from './plot3dOpts.mjs'
+import { fillText } from './sliceTexts.mjs'
 
 
 //剖面元素(opt.slices、setSlices、addSlice、updateSlice)之正規化, 判定與轉換沿用設定表(plot3dOpts)之種類
@@ -48,14 +49,14 @@ let keysPlace = {
 }
 
 
-//自動名稱, {n}為流水號
-let nameTexts = {
-    x: 'X{n}',
-    y: 'Y{n}',
-    line: 'Oblique {n}',
-    xSplit: 'X multi {n}',
-    ySplit: 'Y multi {n}',
-    lineSplit: 'Oblique multi {n}',
+//各種類之自動名稱於文字表(sliceTexts)內之子鍵
+let keysName = {
+    x: 'nameX',
+    y: 'nameY',
+    line: 'nameLine',
+    xSplit: 'nameXSplit',
+    ySplit: 'nameYSplit',
+    lineSplit: 'nameLineSplit',
 }
 
 
@@ -238,32 +239,54 @@ let patchSlice = (slice, patch, opt = {}) => {
 }
 
 
-//剖面之顯示名稱
-let getSliceName = (slice) => slice.name === null ? nameTexts[getKind(slice)].replace('{n}', slice.no) : slice.name
+//剖面之顯示名稱, texts為文字表
+let getSliceName = (slice, texts) => slice.name === null ? fillText(texts[keysName[getKind(slice)]], { n: slice.no }) : slice.name
 
 
 /**
  * 給定自動名稱之流水號: 已有者保留, 其餘依清單次序取同種類未使用之最小數, 並避開與明確給過之名稱相同者
  *
  * @param {Array} slices 輸入內部定義陣列, 其no會被寫入
+ * @param {Object} texts 輸入文字表
  * @returns {Array} 回傳輸入之陣列
  */
-let nameSlices = (slices) => {
+let nameSlices = (slices, texts) => {
+    let getName = (slice) => getSliceName(slice, texts)
     let auto = slices.filter((slice) => slice.name === null)
     let used = new Set([
         ...slices.filter((slice) => slice.name !== null).map((slice) => slice.name),
-        ...auto.filter((slice) => slice.no !== null).map(getSliceName),
+        ...auto.filter((slice) => slice.no !== null).map(getName),
     ])
     for (let slice of auto) {
         if (slice.no === null) {
             slice.no = 1
-            while (used.has(getSliceName(slice))) {
+            while (used.has(getName(slice)) && getName(slice) !== getName({ ...slice, no: slice.no + 1 })) { //文字不含{n}者名稱不隨流水號改變, 不另編號
                 slice.no++
             }
-            used.add(getSliceName(slice))
+            used.add(getName(slice))
         }
     }
     return slices
+}
+
+
+/**
+ * 文字表更換後重新檢視自動名稱之流水號: 保留原號, 只有與明確給過之名稱或前面之自動名稱相同者重編
+ *
+ * @param {Array} slices 輸入內部定義陣列, 其no會被寫入
+ * @param {Object} texts 輸入更換後之文字表
+ * @returns {Array} 回傳輸入之陣列
+ */
+let renameSlices = (slices, texts) => {
+    let used = new Set(slices.filter((slice) => slice.name !== null).map((slice) => slice.name))
+    for (let slice of slices) {
+        if (slice.name === null) {
+            let name = getSliceName(slice, texts)
+            slice.no = used.has(name) ? null : slice.no
+            used.add(name)
+        }
+    }
+    return nameSlices(slices, texts)
 }
 
 
@@ -277,10 +300,11 @@ let getSliceStyle = (slice, sliceStyle) => Object.fromEntries(rowsSliceStyle.map
  * @param {Object} slice 輸入內部定義
  * @param {Object} sliceStyle 輸入現行之sliceStyle
  * @param {Object} place 輸入已決定之位置鍵, 無模型而未定者為null
+ * @param {Object} texts 輸入文字表
  * @returns {Object} 回傳新物件, 改動它不影響內部
  */
-let outSlice = (slice, sliceStyle, place) => {
-    let r = { id: slice.id, type: slice.type, name: getSliceName(slice), visible: slice.visible, ...getSliceStyle(slice, sliceStyle) }
+let outSlice = (slice, sliceStyle, place, texts) => {
+    let r = { id: slice.id, type: slice.type, name: getSliceName(slice, texts), visible: slice.visible, ...getSliceStyle(slice, sliceStyle) }
     if (slice.num !== null) {
         r.num = slice.num
     }
@@ -298,6 +322,7 @@ export {
     patchSlice,
     fillId,
     nameSlices,
+    renameSlices,
     getKind,
     getSliceName,
     getSliceStyle,

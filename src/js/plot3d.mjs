@@ -104,6 +104,13 @@ let getMeshKeys = (ev) => {
 }
 
 
+//slicePanels, 各圖台之剖面面板操作物件(atSlices之panel), 供元件之面板使用; 不掛於ev, 理由同上
+let slicePanels = new WeakMap()
+
+//getSlicePanel, 取得剖面面板操作物件, 不為圖台者為null
+let getSlicePanel = (ev) => slicePanels.get(ev) || null
+
+
 //genLogError, 產生印出錯誤之函數, 供每格執行之處使用: 訊息與前一次相同者不再印, 使同一錯誤每格重複時只報一次
 let genLogError = () => {
     let msgLast = null
@@ -222,7 +229,7 @@ async function plot3d(items, opt = {}) {
 
     //ev, 事件一律經emit發送; 發送後尚有步驟者, 整段以guard執行, 使監聽者拋錯時仍全部做完, 之後才拋出
     let ev = evem()
-    let { call, emit, collect, guard } = createGuard(ev)
+    let { call, emit, createEmitQueue, collect, guard } = createGuard(ev)
     let ready = false
     let readyError = null
     let disposed = false
@@ -1589,7 +1596,8 @@ async function plot3d(items, opt = {}) {
         return meshs.some((mesh) => !isEmptyMesh(mesh))
     }
 
-    //slices, 剖面
+    //slices, 剖面; 監聽者可於change-slices內再改動清單, 故該事件依改動之次序發送
+    let emitSlices = createEmitQueue('change-slices', () => disposed)
     let slices = createSlices({
         scene,
         getRenderer: () => renderer,
@@ -1599,18 +1607,23 @@ async function plot3d(items, opt = {}) {
             return { textColor: labelTextColor, textFontSize: labelTextFontSize, textFontFamily: labelTextFontFamily }
         },
         render,
-        onChange: (vs) => {
+        onChange: (vs, done) => {
             if (inited) {
-                emit('change-slices', vs, { done: true })
+                emitSlices(vs, { done })
             }
         },
         warn,
         sliceStyle: opts.sliceStyle,
+        sliceTexts: opts.sliceTexts,
     })
     slices.setOptSlices(opts.slices)
 
     let setSliceStyle = (v) => {
         slices.setSliceStyle(normPlot3dOpt('sliceStyle', v, warn))
+    }
+
+    let setSliceTexts = (v) => {
+        slices.setSliceTexts(normPlot3dOpt('sliceTexts', v, warn))
     }
 
     //loads, 進行中之載入, 銷毀時全部中止
@@ -2679,6 +2692,7 @@ async function plot3d(items, opt = {}) {
     ev.getSliceBounds = slices.getSliceBounds
     ev.setOptSlices = slices.setOptSlices //供元件套用opt.slices, 不發change-slices
     ev.setSliceStyle = setSliceStyle
+    ev.setSliceTexts = setSliceTexts
 
     //座標軸各鍵之set*函數: 依設定表正規化後寫入opts, 再重建座標軸
     each(keysPlot3dAxis, (key) => {
@@ -2691,12 +2705,15 @@ async function plot3d(items, opt = {}) {
     //識別由three於產生模型時給予, 不重複
     meshKeys.set(ev, () => map(meshs, 'uuid'))
 
+    slicePanels.set(ev, slices.panel)
+
     return ev
 }
 
 
 export {
-    getMeshKeys
+    getMeshKeys,
+    getSlicePanel
 }
 
 export default plot3d
