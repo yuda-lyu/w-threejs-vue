@@ -5,7 +5,7 @@ import loadVtpAsGeometry from '../src/js/loadVtpAsGeometry.mjs'
 import parseVtpText, { readFloats, readInts, readVtpTags } from '../src/js/parseVtpText.mjs'
 import readVtpPieces from '../src/js/readVtpPieces.mjs'
 import loadArrayBuffer from '../src/js/loadArrayBuffer.mjs'
-import { cases, genDoc, genPiece, genPolys, genBin, daPts, genFaces, sumFaces, quiet } from './tools/cmpVtpLoad.mjs'
+import { cases, zipCases, calcByVtk, genDoc, genPiece, genPolys, genBin, daPts, genFaces, sumFaces, quiet } from './tools/cmpVtpLoad.mjs'
 import createFileServer from './tools/fileServer.mjs'
 
 
@@ -513,9 +513,9 @@ describe('unit-vtp-load', function() {
             }
         })
 
-        it('[載-7] 壓縮內容損毀者拒絕, 訊息為解壓函數所給者', async function() {
+        it('[載-7] 壓縮內容損毀者拒絕, 訊息為固定訊息而非解壓函數所給者', async function() {
             for (let mode of ['binary', 'raw', 'base64']) {
-                for (let [k, v, msg] of [[1, 0, 'unexpected EOF'], [2, 7, 'invalid block type']]) {
+                for (let [k, v] of [[1, 0], [2, 7]]) { //解壓函數之訊息依序為unexpected EOF、invalid block type
                     let content = genTyped({
                         mode,
                         zip: true,
@@ -524,9 +524,29 @@ describe('unit-vtp-load', function() {
                             return head
                         }
                     })
-                    assert.equal(await getMsg(content), msg, `${mode} ${k}`)
+                    assert.equal(await getMsg(content), msgCount, `${mode} ${k}`)
                 }
             }
+        })
+
+        it('[載-7] 多個壓縮區塊: 正常者(含末區塊較小、64位元標頭)與vtk.js之結果相同; 截斷、長度多於或少於宣告、非zlib內容、校驗值不符者皆以固定訊息拒絕', async function() {
+            let ns = { good: 0, bad: 0 }
+            let byName = new Map(zipCases.map(([name, content]) => [name, content]))
+            for (let [name, content, isGood] of zipCases) {
+                if (isGood) {
+                    let { position, index } = await load(content)
+                    let want = await calcByVtk(byName.get(name.replace(/^raw /, 'base64 '))) //vtk.js不能讀取部分以原始位元組附加者, 以內容相同之base64者對照
+                    let got = sumFaces(genFaces(position, index))
+                    assert.equal(want.err, undefined, name)
+                    assert.equal(JSON.stringify(got), JSON.stringify(want), name)
+                    ns.good++
+                }
+                else {
+                    assert.equal(await getMsg(content), msgCount, name)
+                    ns.bad++
+                }
+            }
+            assert.deepEqual(ns, { good: 24, bad: 108 })
         })
 
         it('[載-7] 附加資料之元素缺少、只有結尾標籤、無起始之底線或位移無效者, 視為不完整', async function() {

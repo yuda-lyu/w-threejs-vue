@@ -1,5 +1,6 @@
 import assert from 'assert/strict'
 import * as THREE from 'three'
+import calcMesh from '../src/js/calcMesh.mjs'
 import weldArrays from '../src/js/weldArrays.mjs'
 import { calcTransform } from '../src/js/atTransform.mjs'
 import { genFaces } from './tools/cmpVtpLoad.mjs'
@@ -80,6 +81,21 @@ describe('unit-weld', function() {
                 nMerged += ix === null ? nv - r.position.length / 3 : 0 //給索引者另含未被引用之頂點, 不計
             }
             assert.ok(nMerged > 500, `亂數資料應含大量重複頂點: ${nMerged}`)
+        })
+
+        it('[載-8] 任一頂點之任一座標單獨為非有限值者, 只剔除該三角形, 其餘依原次序; 有無索引皆同', function() {
+            let ps = Float32Array.from({ length: 4 * 9 }, (v, i) => i + 1) //4個三角形, 各值相異
+            for (let i = 0; i < ps.length; i++) {
+                for (let v of [NaN, Infinity, -Infinity]) {
+                    for (let index of [null, Uint32Array.from({ length: 12 }, (v, j) => j)]) {
+                        let bad = ps.slice()
+                        bad[i] = v
+                        let r = calcMesh(bad, index)
+                        assert.equal(r.count, 1)
+                        assert.deepEqual(Array.from(r.index).flatMap((k) => Array.from(r.position.slice(k * 3, k * 3 + 3))), Array.from(ps).filter((u, j) => Math.floor(j / 9) !== Math.floor(i / 9)))
+                    }
+                }
+            }
         })
 
         it('[載-9] 起點不在緩衝區開頭之陣列視圖亦正確', function() {

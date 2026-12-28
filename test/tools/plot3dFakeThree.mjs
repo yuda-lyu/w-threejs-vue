@@ -8,7 +8,7 @@ export * from 'three'
 
 export class WebGLRenderer {
 
-    constructor() {
+    constructor(opt) {
         if (globalThis.__plot3dFakes.errWebgl) {
             throw globalThis.__plot3dFakes.errWebgl //模擬無法建立WebGL
         }
@@ -19,6 +19,8 @@ export class WebGLRenderer {
         this.nClearStencil = 0
         this.localClippingEnabled = false
         this.disposed = false
+        this.opt = opt //建立時之設定
+        this.info = { render: { calls: 0, triangles: 0 } }
         globalThis.__plot3dFakes.webgl.push(this)
     }
 
@@ -34,6 +36,10 @@ export class WebGLRenderer {
         if (globalThis.__plot3dFakes.onRender) {
             globalThis.__plot3dFakes.onRender(this, scene, camera)
         }
+    }
+
+    getContext() {
+        return globalThis.__plot3dFakes.gl
     }
 
     clearStencil() {

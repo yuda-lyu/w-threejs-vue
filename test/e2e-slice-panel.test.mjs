@@ -255,9 +255,10 @@ describe('e2e-slice-panel', function() {
             }
         })
 
-        it('[畫-4] 窄圖台: 不足300者開啟期間不顯示圖例而用滿, 關閉後圖例恢復; 圖例名稱單行省略、最寬200px、title為完整名稱', async function() {
+        it('[畫-4] 窄圖台: 不足300者開啟期間不顯示圖例而用滿, 關閉後圖例恢復; 名稱變長使寬度不足者亦隱藏; 圖例名稱單行省略、最寬200px、title為完整名稱', async function() {
             let name = 'A very long model name that can not fit in the legend'
-            for (let [width, isLegend] of [[360, false], [560, true], [1280, true]]) {
+            //360: 開啟期間即不足而隱藏, 關閉面板後恢復; 560: 短名稱足夠, 名稱變長(圖例200)後只餘290, 不足300而隱藏; 1280: 皆足夠
+            for (let [width, isLegend, isLong] of [[360, false, true], [560, true, false], [1280, true, true]]) {
                 let p = await open({ slices: xs(1), labelTextFontSize: '13px' }, { width, height: 400 })
                 let legend = p.page.locator('[title="a"]')
                 assert.equal(await legend.isVisible(), isLegend, `${width}`)
@@ -273,7 +274,10 @@ describe('e2e-slice-panel', function() {
                 }
                 await p.call('setMeshLabelText', 0, name)
                 let long = p.page.locator(`[title="${name}"]`)
-                await long.waitFor()
+                await long.waitFor({ state: 'attached' })
+                await p.page.waitForFunction(([name, v]) => getComputedStyle(document.querySelector(`[title="${name}"]`)).visibility === v, [name, isLong ? 'visible' : 'hidden']) //版面於圖例變寬之後才重算
+                await p.flush()
+                assert.equal(await long.isVisible(), isLong, `${width}`)
                 let box = await p.rect(long.locator('xpath=ancestor::div[contains(@style,"max-width")][1]'))
                 near(box.width, 200, 0.01)
                 assert.ok(box.height < 45, `單行: ${box.height}`)

@@ -35,6 +35,10 @@ let evKeys = ['_events', '_eventsCount', 'addMesh', 'addMeshs', 'beginBatchUpdat
 let evKeysSlice = ['addSlice', 'getSliceBounds', 'getSlices', 'removeSlice', 'setSlices', 'updateSlice', 'setOptSlices', 'setSliceStyle', 'setSliceTexts']
 
 
+//精簡繪圖所增之鍵: getRenderStats為對外方法, setUseMoveLod供元件套用opt.useMoveLod
+let evKeysLite = ['getRenderStats', 'setUseMoveLod']
+
+
 //各鍵之非預設有效值, 其效果須可由場景、相機或控制器觀察到
 let alt = {
     backgroundColor: '#ff0000',
@@ -167,9 +171,9 @@ let sig = (p, key) => {
 
 describe('plot3d 執行期接線(Node替身)', function() {
 
-    it('ev物件之鍵集合為既有之鍵加上剖面之鍵', async function() {
+    it('ev物件之鍵集合為既有之鍵加上剖面與精簡繪圖之鍵', async function() {
         let p = await createPlot()
-        assert.deepStrictEqual(Object.keys(p.ev).sort(), [...evKeys, ...evKeysSlice].sort())
+        assert.deepStrictEqual(Object.keys(p.ev).sort(), [...evKeys, ...evKeysSlice, ...evKeysLite].sort())
         p.ev.dispose()
     })
 
@@ -1852,7 +1856,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 setMeshLabelTextFontSize: [1, '2rem'],
             }
             let skips = ['_events', '_eventsCount', 'dispose', 'addMesh', 'addMeshs', 'setMeshs', 'cleanMeshs'] //會改變模型者見下列各案
-            let names = [...evKeys, ...evKeysSlice].filter((name) => !skips.includes(name))
+            let names = [...evKeys, ...evKeysSlice, ...evKeysLite].filter((name) => !skips.includes(name))
             let n = 0
             for (let name of names) {
                 let key = name.slice(3, 4).toLowerCase() + name.slice(4)
@@ -1869,7 +1873,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 assert.deepStrictEqual(got.texts.filter((s) => ['a', 'b'].includes(s)), ['a', 'b'], name) //標註各一份, 文字於標註建立前不可設定
                 assert.ok(got.texts.every((s) => s !== 'NaN' && s !== 'Infinity'), `${name} ${got.texts}`)
             }
-            assert.strictEqual(n, evKeys.length + evKeysSlice.length - skips.length)
+            assert.strictEqual(n, evKeys.length + evKeysSlice.length + evKeysLite.length - skips.length)
         })
 
         it('[R12] 點選於首次正規化之前不發click-mesh: 座標尚無從換算', async function() {

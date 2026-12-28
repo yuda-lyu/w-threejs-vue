@@ -40,6 +40,10 @@ import { createLabel, createLabels, disposeLabels } from './atLabel.mjs'
 import { calcTransform, toOriginal, toOriginalText } from './atTransform.mjs'
 import createSlices from './atSlices.mjs'
 import createGuard from './createGuard.mjs'
+import createLoadCalc from './createLoadCalc.mjs'
+import createLods from './atLod.mjs'
+import createMoveState from './createMoveState.mjs'
+import isSoftwareGl, { getGlDevice, isSoftwareDevice } from './isSoftwareGl.mjs'
 import getCsrdFromMeshs, { isEmptyMesh } from './getCsrdFromMeshs.mjs'
 import { keysPlot3dAxis, normPlot3dOpt, normMeshColor, readPlot3dOpts } from './plot3dOpts.mjs'
 
@@ -198,8 +202,11 @@ async function plot3d(items, opt = {}) {
         useLightDirection, lightDirectionColor, lightDirectionIntensity, lightDirectionPos,
         cameraType, cameraFov, cameraNear, cameraFar, cameraOrthographicRatio, cameraPos, cameraAzimuthAngle, cameraPolarAngle,
         labelTextColor, labelTextFontFamily, labelTextFontSize,
-        useAutoRotate, autoRotateDeg, useAxis,
+        useAutoRotate, autoRotateDeg, useAxis, useLiteRender, useMoveLod,
     } = opts
+
+    //lite, 是否精簡繪圖(關閉邊緣平滑), 只於初始化時決定
+    let lite = useLiteRender === null ? isSoftwareGl() : useLiteRender
 
     let emitConfigChange = () => {}
     let batchUpdateDepth = 0
@@ -261,25 +268,68 @@ async function plot3d(items, opt = {}) {
         }
     }
 
+    //calcLoad, 載入模型檔時之計算; 首次改以主執行緒計算者只記下, 待該次載入完成時才告知, 使監聽者拋錯時載入已做完
+    let hasFallback = false
+    let calcLoad = createLoadCalc(() => {
+        hasFallback = true
+    })
+    let sendFallback = () => {
+        if (hasFallback) {
+            hasFallback = false
+            notify('warn', () => disposed ? null : { code: 'worker-fallback' })
+        }
+    }
+
+    //lods, 移動中所用之簡化模型
+    let lods = createLods(() => meshs)
+    let applyUseMoveLod = () => {
+        lods.setEnabled(useMoveLod === null ? lite : useMoveLod)
+    }
+    applyUseMoveLod()
+    let setUseMoveLod = (b) => {
+        useMoveLod = normPlot3dOpt('useMoveLod', b)
+        applyUseMoveLod()
+        render()
+    }
+
+    //move, 使用者移動視角之狀態; 自動旋轉期間亦為移動中
+    let { OFFSET, TOUCH_OFFSET, TOUCH_DOLLY_OFFSET } = CameraControls.ACTION
+    let move = createMoveState(OFFSET | TOUCH_OFFSET | TOUCH_DOLLY_OFFSET)
+    let isMoving = () => useAutoRotate || move.isMoving()
+
     //重繪: 內部一律呼叫render提出要求, 於目前同步程式結束後之微任務只畫一次; 對外之ev.render為renderSync, 呼叫返回時已畫
+    //啟用簡化模型時, 只有移動中之自動重繪以簡化模型繪製且不重排標註之次序, 其他一律為完整模型
     let fitted = false //模型是否已正規化, 首次載入完成正規化前不畫
     let renderPending = false //有要求而尚未畫
     let renderQueued = false //已排入微任務
+    let fullPending = false //下一次須畫完整模型, 不論是否移動中
+    let drawnMoving = false //上次所畫者是否為移動中之畫面
+    let drawnLod = false //上次所畫者是否含簡化模型
     let logDrawError = genLogError()
     let draw = () => {
         if (disposed || !fitted) {
             return
         }
         renderPending = false
+        drawnMoving = !fullPending && lods.isEnabled() && isMoving()
+        fullPending = false
+        let drawScene = () => {
+            renderer.render(scene, camera)
+        }
         let msgs = []
         try {
             msgs = slices.prepare()
-            renderer.render(scene, camera)
+            drawnLod = drawnMoving && lods.draw(drawScene)
+            if (!drawnMoving) {
+                drawScene()
+            }
+            rendererLabels.sortObjects = !drawnMoving
             rendererLabels.render(scene, camera)
         }
         catch (err) {
             logDrawError(err)
         }
+        lods.flush()
         guard(() => {
             each(msgs, (genMsg) => { //監聽者可能再改動剖面, 故於畫完後才發送
                 notify('warn', genMsg)
@@ -304,6 +354,7 @@ async function plot3d(items, opt = {}) {
             return
         }
         flushRefresh() //批次更新中被延後之重建先執行, 批次不因此結束
+        fullPending = true
         draw()
     }
 
@@ -647,7 +698,7 @@ async function plot3d(items, opt = {}) {
 
     //renderer
     let renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !lite,
         stencil: true, //切面重疊處只畫一次
     })
     renderer.setSize(rendererWidth, rendererHeight)
@@ -662,6 +713,7 @@ async function plot3d(items, opt = {}) {
         notify('warn', () => ({ code: 'context-lost' }))
     }
     let onContextRestored = () => {
+        fullPending = true
         render()
     }
     renderer.domElement.addEventListener('webglcontextlost', onContextLost)
@@ -808,9 +860,25 @@ async function plot3d(items, opt = {}) {
     bindControlsEvents = () => {
         if (controls && isfun(controls.addEventListener)) {
             controls.addEventListener('update', onControlsUpdate)
+            move.bind(controls)
         }
     }
     bindControlsEvents()
+
+    //視窗失去焦點時瀏覽器不再送來放開之事件; 控制器仍留著按下之指標, 不清除則其後改按他鍵並放開時不發controlend
+    let win = get(domPanel, 'ownerDocument.defaultView')
+    let onBlur = () => {
+        controls.cancel()
+        move.release()
+    }
+    if (isfun(get(win, 'addEventListener'))) {
+        win.addEventListener('blur', onBlur)
+    }
+    let disposeBlur = () => {
+        if (isfun(get(win, 'removeEventListener'))) {
+            win.removeEventListener('blur', onBlur)
+        }
+    }
 
     //group
     let group = createGroup(scene)
@@ -1711,6 +1779,7 @@ async function plot3d(items, opt = {}) {
             color: gc,
             opacity: a,
             signal: load.signal,
+            calc: calcLoad,
             onWarn: (msg) => {
                 warns.push(msg)
             },
@@ -1793,9 +1862,11 @@ async function plot3d(items, opt = {}) {
                 msgs.push({ seq: r.seq, name: 'warn', genMsg })
             })
         })
+        lods.touch()
         return sortBy(msgs, 'seq')
     }
     let sendMsgs = (msgs) => {
+        sendFallback()
         each(msgs, ({ name, genMsg }) => {
             notify(name, genMsg)
         })
@@ -1807,6 +1878,7 @@ async function plot3d(items, opt = {}) {
             return
         }
         guard(() => {
+            sendFallback()
             emit('error', err)
         }, [err])
     }
@@ -1869,6 +1941,7 @@ async function plot3d(items, opt = {}) {
     let clearGroup = () => {
         disposeGroup(scene, group)
         meshs = []
+        lods.touch()
         group = createGroup(scene)
     }
 
@@ -2149,6 +2222,7 @@ async function plot3d(items, opt = {}) {
 
         //須有csr各mesh才能translate與scale
         calcTransform(csr, meshs)
+        lods.sync()
 
         //剖面範圍與切割座標隨模型而變
         slices.refit()
@@ -2321,7 +2395,10 @@ async function plot3d(items, opt = {}) {
         if (stop) { //更新時會發change-view-angle, 監聽者可於其中銷毀圖台
             return
         }
-        let shouldRender = hasControlsUpdated
+        if (!hasControlsUpdated) {
+            move.settle()
+        }
+        let shouldRender = hasControlsUpdated || (drawnMoving && !isMoving()) //移動結束之該格畫完整模型
 
         //useAutoRotate
         if (useAutoRotate) {
@@ -2374,8 +2451,14 @@ async function plot3d(items, opt = {}) {
         //disposePick(移除點擊偵測監聽)
         disposePick()
 
+        //disposeBlur
+        disposeBlur()
+
         //disposeContextEvents, 須先於renderer之釋放(釋放時會使WebGL內容遺失)
         disposeContextEvents()
+
+        //lods
+        lods.dispose()
 
         //slices
         slices.dispose()
@@ -2478,6 +2561,7 @@ async function plot3d(items, opt = {}) {
             if (fitted) {
                 calcCsr({ onlyVisible }) //以可見集合重算 csr
                 calcTransform(csr, meshs) //用新 csr 由原始頂點重新正規化全部 mesh
+                lods.sync()
                 rebuildMeshLabels()
                 rebuildAxis()
             }
@@ -2613,8 +2697,20 @@ async function plot3d(items, opt = {}) {
         }
     }
 
+    //getRenderStats, 繪圖之現況, calls與triangles為最近一次繪製者; 已銷毀者為null
+    let getRenderStats = () => {
+        if (disposed) {
+            return null
+        }
+        let device = getGlDevice(renderer.getContext())
+        let { calls, triangles } = renderer.info.render
+        return { device, isSoftware: isSoftwareDevice(device), lite, lod: drawnLod, calls, triangles }
+    }
+
     //save
     ev.render = renderSync
+    ev.getRenderStats = getRenderStats
+    ev.setUseMoveLod = setUseMoveLod
     ev.resize = resize
     ev.dispose = disposeAll
     ev.getReady = getReady

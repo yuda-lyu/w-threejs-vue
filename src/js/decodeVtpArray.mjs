@@ -1,4 +1,4 @@
-import vtkXMLPolyDataReader from '@kitware/vtk.js/IO/XML/XMLPolyDataReader.js'
+import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js'
 import { isBlank, toText } from './parseVtpText.mjs'
 
 
@@ -41,40 +41,43 @@ let fromBase64 = (text) => {
 }
 
 
-//mark, 只含4個位元組之zlib區塊與其內容, 附於各區塊之後
-let mark = {
-    zip: [0x78, 0x01, 0x01, 0x04, 0x00, 0xfb, 0xff, 0x9d, 0x3a, 0xc5, 0x71, 0x05, 0x21, 0x02, 0x0e],
-    raw: [0x9d, 0x3a, 0xc5, 0x71],
+//calcAdler32, zlib之校驗值; 每3800個位元組取一次餘數, 使累加值不逾32位元整數
+let calcAdler32 = (u8) => {
+    let a = 1
+    let b = 0
+    for (let i = 0; i < u8.length;) {
+        for (let end = Math.min(i + 3800, u8.length); i < end; i++) {
+            a += u8[i]
+            b += a
+        }
+        a %= 65521
+        b %= 65521
+    }
+    return b * 65536 + a
 }
 
 
-//inflate, 以vtk.js之讀取器解壓各zlib區塊(sizes為各區塊壓縮後大小), 解得長度須為n
-//vtk.js對解得不足者留0而不報錯, 故於末端附加mark: 解得後mark不在預期位置即為長度不符
-let inflate = (blocks, sizes, n) => {
-    let head = new TextEncoder().encode('<VTKFile type="PolyData" compressor="vtkZLibDataCompressor"><PolyData><Piece NumberOfPoints="1"><Points><DataArray type="UInt8" format="appended" offset="0"/></Points></Piece></PolyData>\n<AppendedData encoding="raw">_')
-    let tail = new TextEncoder().encode('\0\n</AppendedData></VTKFile>')
-    let words = new Uint8Array(new Uint32Array([sizes.length + 1, 0, n + mark.raw.length, ...sizes, mark.zip.length]).buffer)
-    let input = new Uint8Array(head.length + words.length + blocks.length + mark.zip.length + tail.length)
-    let k = 0
-    for (let v of [head, words, blocks, mark.zip, tail]) {
-        input.set(v, k)
-        k += v.length
-    }
-    let reader = vtkXMLPolyDataReader.newInstance()
+//inflate, 依序解壓各zlib區塊, sizes為各區塊壓縮後大小, genSize(i)為第i個區塊解得後應有之大小, 合計為n; 任一區塊毀損、解得較多或較少者拋錯
+let inflate = (blocks, sizes, genSize, n) => {
     try {
-        reader.parseAsArrayBuffer(input.buffer)
+        let r = new Uint8Array(n + 1) //各區塊多給1個位元組: 解得較多者會用到, 據以判別
+        let at = 0
+        let k = 0
+        sizes.forEach((z, i) => {
+            let size = genSize(i)
+            let v = unzlibSync(blocks.subarray(at, at + z), { out: r.subarray(k, k + size + 1) })
+            at += z
+            let sum = new DataView(blocks.buffer, blocks.byteOffset + at - 4).getUint32(0)
+            if (v.length !== size || calcAdler32(v) !== sum) { //解壓函數不核對區塊結尾之校驗值
+                throw genErrCount()
+            }
+            k += size
+        })
+        return r
     }
-    catch (err) {
-        if (err instanceof RangeError) { //解得者多於所宣告
-            throw genErrCount()
-        }
-        throw err
-    }
-    let r = reader.getOutputData(0).getPoints().getData()
-    if (!mark.raw.every((v, i) => v === r[n + i])) {
+    catch (err) { //解壓函數之訊息不交給使用端
         throw genErrCount()
     }
-    return r.slice(0, n)
 }
 
 
@@ -109,12 +112,13 @@ let decode = (bytes, Type, w, isZip) => {
     word(2 + nb) //標頭須完整
     let sizes = Array.from({ length: nb }, (v, i) => word(3 + i))
     let nz = sizes.reduce((s, v) => s + v, 0)
-    let n = (nb - 1) * word(1) + (word(2) || word(1))
+    let genSize = (i) => i === nb - 1 ? word(2) || word(1) : word(1)
+    let n = (nb - 1) * word(1) + genSize(nb - 1)
     let start = (3 + nb) * w
     if (start + nz > bytes.length || n > nz * 1032) { //1032為deflate之最大壓縮倍率, 宣告超過者不配置記憶體
         throw genErrCount()
     }
-    return toArray(inflate(bytes.subarray(start, start + nz), sizes, n).buffer, n)
+    return toArray(inflate(bytes.subarray(start, start + nz), sizes, genSize, n).buffer, n)
 }
 
 

@@ -101,6 +101,7 @@ window.vm = new Vue({
             opt: {
                 width: 800,
                 height: 600,
+                useLiteRender: false,
                 items: ${JSON.stringify(vtpMeshes.map(([name, ox, color]) => ({ url: `/vtp/${name}.vtp`, name, color })))},
             },
         }
@@ -136,6 +137,10 @@ let server = http.createServer((req, res) => {
     else if ((m = u.match(/^\/pages\/(ex-\w+)\.html$/))) {
         let html = fs.readFileSync(path.join(dirTest, m[1] + '.html'), 'utf8')
         html = html.replace('../dist/w-threejs-vue.umd.js', '/umd.js')
+        if (html.split('opt: {').length !== 2) {
+            throw new Error(`${u}: opt not found`)
+        }
+        html = html.replace('opt: {', 'opt: { useLiteRender: false,') //無頭瀏覽器為軟體繪圖, 不指定即自動精簡
         send(html, 'text/html; charset=utf-8')
     }
     else {

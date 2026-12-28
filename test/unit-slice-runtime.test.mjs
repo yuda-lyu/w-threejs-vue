@@ -1,6 +1,6 @@
 import assert from 'assert/strict'
 import * as THREE from 'three'
-import arraysToGeometry from '../src/js/arraysToGeometry.mjs'
+import soupToGeometry from './tools/soupToGeometry.mjs'
 import { calcTransform } from '../src/js/atTransform.mjs'
 import createSlices from '../src/js/atSlices.mjs'
 import { createCutter } from '../src/js/sliceMesh.mjs'
@@ -122,7 +122,7 @@ let genStage = (soups, opt = {}) => {
     let cur = null
     let setSoups = (ss) => {
         cur = ss
-        meshs = ss.map((s) => new THREE.Mesh(arraysToGeometry(Float32Array.from(s), null), new THREE.MeshBasicMaterial({ color: '#f00' })))
+        meshs = ss.map((s) => new THREE.Mesh(soupToGeometry(Float32Array.from(s)), new THREE.MeshBasicMaterial({ color: '#f00' })))
         meshs.forEach(slices.addMesh)
         let b = getBox(concat(...ss))
         let r = 1 / Math.max(...b.max.map((v, k) => v - b.min[k])) / 1.7

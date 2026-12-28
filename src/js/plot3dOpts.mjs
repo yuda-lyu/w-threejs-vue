@@ -84,6 +84,8 @@ let rowsBase = [
     ['useAutoRotate', 'bol', false],
     ['autoRotateDeg', 'num', 20],
     ['useAxis', 'bol', false],
+    ['useLiteRender', 'bol', null], //null代表依繪圖裝置判定, 只在初始化時讀
+    ['useMoveLod', 'bol', null], //null代表隨精簡繪圖
     ['slices', 'arr', []], //元素由normSlices正規化
     ['sliceStyle', 'obj', Object.fromEntries(rowsSliceStyle.map((row) => [row[0], row[2]])), rowsSliceStyle],
     ['sliceTexts', 'obj', sliceTexts, rowsSliceTexts],
@@ -116,6 +118,33 @@ let rowsComp = [
     ['sliceTheme', 'enum', 'dark', ['dark', 'light']],
     ['sliceColors', 'obj', {}, rowsSliceColors], //子鍵為null代表取主題色
 ]
+
+
+//confWorker, 背景執行緒之常數, 時間單位為ms, 大小單位為位元組
+let confWorker = {
+    sizeMin: { stl: 1e6, vtp: 1e5 }, //小於此者於主執行緒計算不逾一格(16ms), 不起執行緒; vtp以壓縮者為準
+    numLoadMax: 2, //整頁同時載入之執行緒數
+    numLodMax: 1, //整頁同時簡化之執行緒數
+    timeout: 30000, //時限為timeout加每1e7位元組timeoutPer10MB
+    timeoutPer10MB: 10000,
+    numFailMax: 2, //連續失敗達此次數後, 該圖台不再嘗試
+}
+
+
+//confLod, 移動中所用簡化模型之常數
+let confLod = {
+    numTotal: 50000, //全部模型之三角形總數, 不逾此者不簡化
+    numMin: 2000, //不逾此之模型不簡化, 簡化者至少分配此數
+    numKeep: 1000, //簡化後少於此者不採用
+    ratioRange: 0.01, //簡化後任一軸之範圍改變逾模型範圍盒對角線之此倍數者不採用
+}
+
+
+//confMove, 控制器拖曳時之平滑時間(秒), smoothTimePan為以平移動作按住期間
+let confMove = {
+    smoothTime: 0.125,
+    smoothTimePan: 0.02,
+}
 
 
 //模型顏色未給或無效時之預設
@@ -324,6 +353,9 @@ let readPlot3dOpts = (opt, rd = getOptReader('w-threejs-vue plot3d', opt)) => {
 
 
 export {
+    confWorker,
+    confLod,
+    confMove,
     rowsPlot3d,
     rowsComp,
     rowsSliceStyle,

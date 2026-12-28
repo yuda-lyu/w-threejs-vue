@@ -1,4 +1,4 @@
-//比對兩版@kitware/vtk.js發布包: 自本套件用到之進入檔(XMLPolyDataReader、TriangleFilter)展開相對import之遞移封閉集, 逐檔比對內容(升版影響表之依據, 規則帳本R08)
+//比對兩版@kitware/vtk.js發布包: 自本套件用到之進入檔(PolyData、TriangleFilter)展開相對import之遞移封閉集, 逐檔比對內容(升版影響表之依據, 規則帳本R08)
 //用法: node test/tools/vtkClosureDiff.mjs <舊包package根> <新包package根> <輸出json>
 //取包: npm pack @kitware/vtk.js@<版> --pack-destination <暫存夾>, 解壓後各取其package夾
 //注意: JSDoc型別註解內之import('...')會被掃到而無法解析, 列於unresolved(皆為型別引用, 非執行期相依), 須人工確認其來源檔皆為註解
@@ -10,7 +10,7 @@ let [oldRoot, newRoot, outFp] = process.argv.slice(2)
 if (!oldRoot || !newRoot || !outFp) {
     throw new Error('usage: node test/tools/vtkClosureDiff.mjs <oldPackageRoot> <newPackageRoot> <out.json>')
 }
-let entries = ['IO/XML/XMLPolyDataReader.js', 'Filters/General/TriangleFilter.js']
+let entries = ['Common/DataModel/PolyData.js', 'Filters/General/TriangleFilter.js']
 
 let sha = (fp) => crypto.createHash('sha256').update(fs.readFileSync(fp)).digest('hex')
 

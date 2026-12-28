@@ -11,7 +11,7 @@
 | R03 | 本套件呼叫之 three／camera-controls 生命週期 API 仍存在 | 同檔 R03 |
 | R04 | 場景元件之建立與釋放(光源、輔助軸、網格、線、群組、場景) | 同檔 R04 |
 | R05 | STL 載入(`addStl`、`parseStl`) | 同檔 R05、`test/unit-stl-load.test.mjs`、`test/unit-mesh-input.test.mjs` |
-| R06 | VTP 載入時 vtk.js 之用法(解壓、三角化) | 同檔 R06、`test/unit-vtp-load.test.mjs` |
+| R06 | VTP 載入時 vtk.js 只用於多邊形之三角化 | 同檔 R06、`test/unit-vtp-load.test.mjs`、`test/unit-worker-build.test.mjs`([R06]) |
 | R07 | 真瀏覽器渲染煙霧:起頁、畫布尺寸、色彩、互動、銷毀釋放 WebGL、再掛載 | `test/e2e-render-smoke.test.mjs` |
 | R08 | 升版視覺回歸程序(並排比對,不新增標準圖) | 程序(見該條) |
 | R09 | 測試與工具不直接匯入未宣告之相依 | 盤點指令(見該條) |
@@ -25,6 +25,9 @@
 | R17 | 顯示給人看之座標一律為原始座標,且由同一反算(`toOriginal`)得出 | `test/unit-plot3d-axis.test.mjs`、`test/unit-slice-runtime.test.mjs`(標註)、`test/e2e-render-smoke.test.mjs`(設定更新) |
 | R18 | 各模型之個別設定跟著模型保存;顯隱旗標於寫入時判定,恆為布林值 | `test/unit-plot3d-runtime.test.mjs`(各模型之個別設定)、`test/e2e-render-smoke.test.mjs`(設定更新) |
 | R19 | 剖面面板:與公開方法共用同一清單與同一告知出口;計算、文字、顏色各只有一處;拖曳、鍵盤、焦點、版面 | `test/unit-slice-panel-calc.test.mjs`、`test/unit-slice-panel.test.mjs`、`test/e2e-slice-panel.test.mjs` |
+| R20 | 重繪出口與簡化模型之界線:只有移動中之自動重繪用簡化模型,其他讀取一律為完整模型;移動判定只讀控制器之事件與公開狀態 | `test/unit-lod.test.mjs`、`test/e2e-lite.test.mjs` |
+| R21 | 背景執行緒之產物須與原始檔同步 | `test/unit-worker-build.test.mjs`([R21]) |
+| R22 | 主執行緒不匯入簡化程式庫與背景計算之原始檔 | `test/unit-worker-build.test.mjs`([R22])、`test/e2e-lite.test.mjs`([敗-3]) |
 
 ## 破壞性變更紀錄(相依升級對本套件之影響)
 
@@ -53,10 +56,10 @@
 | `PCFSoftShadowMap`、`renderer.shadowMap`、`castShadow`、`receiveShadow` | r187(PCFSoft 移除) | 未使用 | `atLightDirection.mjs` 僅於註解有 `castShadow` |
 | `setPixelRatio`、`setViewport`、`setScissor` | r187(pixelRatio 僅於 viewport/scissor 套用) | 未使用 | 只呼叫 `renderer.setSize`;畫布位元尺寸等於 `opt.width/height`,於 R07 以 dpr 1、2 驗證 |
 | `WebGLRenderTarget`、`setRenderTarget` | r186(viewport 不再乘 pixelRatio) | 未使用 | — |
-| `setModelTransformMatrix` | vtk.js 37(改 column-major) | 未使用 | vtk.js 僅用於讀 VTP 與三角化,不用相機 |
+| `setModelTransformMatrix` | vtk.js 37(改 column-major) | 未使用 | vtk.js 僅用於多邊形之三角化,不用相機 |
 | `getColorTexture`、`setAverageIPScalarRange`、`vtk-lite`、`Point` 型別 | vtk.js 38 | 未使用 | — |
 
-使用中且已驗證仍存在之 API(R03、R04):`WebGLRenderer`(`setSize`、`dispose`、`forceContextLoss`)、`Timer`、`Fog`、`PerspectiveCamera`、`OrthographicCamera`、`Raycaster`、`MOUSE`、`Color`、`Group`、`MeshLambertMaterial`、`DoubleSide`、`BufferGeometry`／`BufferAttribute`、`Line`／`LineBasicMaterial`、`AmbientLight`／`DirectionalLight`／`PointLight`(及其 `dispose`)、`AxesHelper`／`GridHelper`(及其 `dispose`)、`three/addons/renderers/CSS2DRenderer.js`、vtk.js `IO/XML/XMLPolyDataReader.js`、`Common/DataModel/PolyData.js` 與 `Filters/General/TriangleFilter.js`.
+使用中且已驗證仍存在之 API(R03、R04):`WebGLRenderer`(`setSize`、`dispose`、`forceContextLoss`)、`Timer`、`Fog`、`PerspectiveCamera`、`OrthographicCamera`、`Raycaster`、`MOUSE`、`Color`、`Group`、`MeshLambertMaterial`、`DoubleSide`、`BufferGeometry`／`BufferAttribute`、`Line`／`LineBasicMaterial`、`AmbientLight`／`DirectionalLight`／`PointLight`(及其 `dispose`)、`AxesHelper`／`GridHelper`(及其 `dispose`)、`three/addons/renderers/CSS2DRenderer.js`、vtk.js `Common/DataModel/PolyData.js` 與 `Filters/General/TriangleFilter.js`、three 內附之 `libs/fflate.module.js`(解壓)與 `libs/meshopt_simplifier.module.js`(只在背景執行緒,R22).
 
 注意:three 0.187 中 `async dispose()` 屬 WebGPU 之 `renderers/common/Renderer.js`;本套件用之 `WebGLRenderer.dispose` 仍為同步(`WebGLRenderer.js` 之 `this.dispose = function`),銷毀流程中其後立即呼叫之 `forceContextLoss()` 順序無須改動(R07 銷毀案驗證 context 確實釋放;移除 `forceContextLoss` 之變異使該案轉紅).
 
@@ -87,7 +90,7 @@
 - **範例頁不含 VTP**:`test-html/ex-*.html` 一百頁只載入 STL,上列截圖不經過 vtk.js;故須另加一張合成 VTP 頁(四種編碼並排:ASCII、base64 未壓縮、appended raw 未壓縮、appended raw zlib 壓縮,幾何含四邊形、五邊形、三角帶),並以 Node 側之雜湊比對(`vtpGeomHash`)佐證解析結果逐位相同.
 - **視角變更用公開方法**(`getInst().setCameraViewAngle`)而非真滑鼠拖曳:拖曳後 `camera-controls` 之阻尼收斂隨幀時序,同版兩輪實測即有 292 像素(邊緣,通道差 ≤ 51)不同,不可作為比對依據;真滑鼠拖曳與滾輪由 R07 以語意斷言(畫面改變)驗證.
 - **工具(入版控,不放 `./tmp/`)**:`test/tools/visualShots.mjs`(編 UMD、截圖;`--label`、`--stl-dir`、`--rounds`、`--out`;穩定判定為 `captureStable` 連續兩次之結果逐位元相同才算,即至少 4 張相同,未穩定者於 `_meta.json` 記 `settled: false`;STL 載入同步點以 `pollUntil` 等請求完成數)、`test/tools/visualCompare.mjs`(經 `compareImageDirs` 逐像素比對,差異者〔RGBA 不相同且尺寸相同〕寫並排圖 `sbs-<檔名>`〔A|B|差異遮罩〕,輸出 `summary.json`〔鍵:`dirA`、`dirB`、`nA`、`nB`、`nCompared`、`onlyA`、`onlyB`、`nIdentical`、`nDiffer`、`totalDiffPixels`、`differ[{file,diffPixels,maxChannelDelta,bbox,sbs}或{file,sizeDiff}]`,與 2026-12-12 以前之報告相容〕;全同者不產並排圖,第 5 參數已移除,傳入只印警告,代表性畫面直接取 `<dirA>/<檔名>`;任一資料夾不存在即報錯;比對中途拋錯〔如含損毀 PNG〕時暫存夾 `_sbs_stage` 亦清除;兩夾檔名僅大小寫不同者報錯〔`compareImageDirs` 以 `existsSync` 判存在,於 Windows 不分大小寫,不擋則 `foo.png` 對 `FOO.png` 被當同一檔比對而 `nB` 多算一筆,改前為 `onlyA`/`onlyB` 各一〕)、`test/tools/vtpGen.mjs`(合成 VTP)、`test/tools/vtpGeomHash.mjs`(VTP 解析雜湊)、`test/tools/vtkClosureDiff.mjs`(兩版 vtk.js 發布包自進入檔展開之封閉集逐檔比對);STL 範例取自 `w-demores` 發布包(`npm pack w-demores` 解壓後之 `res/model/stl`).指令範例:`node test/tools/visualShots.mjs --label before --stl-dir <STL夾> --rounds 2`;升版後同指令改 `--label after`;`node test/tools/visualCompare.mjs <out>/shots/before-r1 <out>/shots/after-r1 <out>/cmp`(先以 `before-r1` 對 `before-r2` 驗同版決定性,應 0 差異).
-- 取兩版發布包比對:`npm pack @kitware/vtk.js@<舊>`、`@<新>` 解壓後 `node test/tools/vtkClosureDiff.mjs <舊package根> <新package根> <out.json>`;本套件用到之進入檔(XMLPolyDataReader、TriangleFilter)之封閉集內皆無差異者,可不改碼升版.
+- 取兩版發布包比對:`npm pack @kitware/vtk.js@<舊>`、`@<新>` 解壓後 `node test/tools/vtkClosureDiff.mjs <舊package根> <新package根> <out.json>`;本套件用到之進入檔(PolyData、TriangleFilter)之封閉集內皆無差異者,可不改碼升版.
 
 ## R09 測試與工具不直接匯入未宣告之相依(以 `pngjs` 為例)
 
@@ -98,12 +101,12 @@
 
 ## R10 設定鍵只在設定表定義一次
 
-- 規則:凡 `opt` 之設定鍵(`plot3d` 層 90 鍵;元件層之數值鍵 `width`、`height`、`menuYShift`、`legendHeight`、`legendHeightMax`、顏色鍵 `legendBackgroundColor` 與剖面面板之 10 鍵)於 `src/js/plot3dOpts.mjs` 各有一列(鍵名、種類、預設值、範圍);三軸同名鍵由 `rowsAxis` 一組列產生.`plot3d` 初始化以 `readPlot3dOpts` 讀表,每個 `set*` 以 `normPlot3dOpt` 正規化後才做原更新動作;元件層以 `normCompOpt`.未給、`null`、`undefined`、刪鍵、種類不合、超出範圍一律取預設;數字收數字字串(`isenum`),整數收整數字串(`iseint`).物件類之鍵(種類 `obj`)以子鍵之列為範圍,逐子鍵套用同一規則;陣列類之鍵(種類 `arr`)只判是否為陣列,元素由使用處正規化(R14);元素限於固定清單者用種類 `list`,濾除未知與重複者,次序依清單.新增鍵須同時:表加一列、`unit-plot3d-opts` 之獨立預期表加一列、元件 `@vue-prop` 寫範圍;座標軸鍵之 `set*` 由表產生,不手寫.
+- 規則:凡 `opt` 之設定鍵(`plot3d` 層 92 鍵;元件層之數值鍵 `width`、`height`、`menuYShift`、`legendHeight`、`legendHeightMax`、顏色鍵 `legendBackgroundColor` 與剖面面板之 10 鍵)於 `src/js/plot3dOpts.mjs` 各有一列(鍵名、種類、預設值、範圍);三軸同名鍵由 `rowsAxis` 一組列產生.`plot3d` 初始化以 `readPlot3dOpts` 讀表,每個 `set*` 以 `normPlot3dOpt` 正規化後才做原更新動作;元件層以 `normCompOpt`.未給、`null`、`undefined`、刪鍵、種類不合、超出範圍一律取預設;數字收數字字串(`isenum`),整數收整數字串(`iseint`).物件類之鍵(種類 `obj`)以子鍵之列為範圍,逐子鍵套用同一規則;陣列類之鍵(種類 `arr`)只判是否為陣列,元素由使用處正規化(R14);元素限於固定清單者用種類 `list`,濾除未知與重複者,次序依清單.新增鍵須同時:表加一列、`unit-plot3d-opts` 之獨立預期表加一列、元件 `@vue-prop` 寫範圍;座標軸鍵之 `set*` 由表產生,不手寫.
 - 顏色鍵分兩類:會被 wsemi `color` 解析者用種類 `color`(解析拋錯即無效,取預設,不得使初始化失敗);只寫入 CSS 者(`labelTextColor`、座標軸之標題與刻度文字顏色)用種類 `str`,不檢測.站點全集:`backgroundColor`、`lightAmbientColor`、`lightPointColor`、`lightDirectionColor`、三軸各 `LineColor`／`TickLineColor`／`GridLineColor`、`legendBackgroundColor` 共 14 鍵.`items[].color` 不入表,以同檔之 `normMeshColor` 判定,未給或無法解析取 `'#fff'`.新增會被解析之顏色鍵時種類須為 `color`.
 - 刻意不入表:容器尺寸之讀取(`gs`)、`domPanel`、`signal`、`onMeshs`、`onProg`(元件交給 `plot3d` 之中止訊號、換上新模型時之回呼、首次載入之進度回呼,非使用端設定)、方法選項(`renderNow`、`onlyVisible`、`resetCamera`)、mesh 層之 `set*`(`setMeshColor`、`setMeshLabelText` 等,非 `opt` 設定鍵)、元件之字串與真布林鍵(原有單一讀取處).
 - 點選:只收 `button === 0` 且 `isPrimary` 之按下與放開,放開之 `pointerId` 須等於按下者;非主要指標(第二指)按下即清除起點;移動超過 5 px 不發.
 - 盤點指令:①`git grep -nE "\b(isnum|ispint|isp0int|cdbl|cint)\b" -- src/js` 須無輸出;②`git grep -nE "get\(opt, *'" -- src/js/plot3d.mjs` 只列 `domPanel`、`signal`(2 處)、`onProg`、`onMeshs`、`renderNow`、`onlyVisible`(2 處)、`resetCamera` 共 9 處(8 行,起始載入之一行含 `signal` 與 `onProg`);③`git grep -n "normCompOpt(" -- src/components/WThreejsVue.vue` 列出元件層 16 處,每鍵 1 處(匯入另計).
-- 站點全集(2026-12-28):`plot3d.mjs` 之初始化讀取 90 鍵(全部經表)、設定用 `set*` 87 個(含剖面之 `setSliceStyle`、`setSliceTexts` 與 `setOptSlices`,後者之元素由 `normSlices` 正規化)(54 個座標軸者由表產生;30 個非座標軸者逐個呼叫 `normPlot3dOpt`,含 `setCameraViewAngle`;`cameraPos`、`labelText*` 四鍵無 `set*`;另 8 個 mesh 操作之 `set*` 不屬設定鍵)、元件層 5 個數值鍵、1 個顏色鍵與剖面面板之 10 鍵;`addStl`／`addVtp` 之 `opacity` 以 `isenum(…, { use: 'ratio' })`.
+- 站點全集(2026-12-28):`plot3d.mjs` 之初始化讀取 92 鍵(全部經表)、設定用 `set*` 88 個(含剖面之 `setSliceStyle`、`setSliceTexts` 與 `setOptSlices`,後者之元素由 `normSlices` 正規化)(54 個座標軸者由表產生;31 個非座標軸者逐個呼叫 `normPlot3dOpt`,含 `setCameraViewAngle`;`cameraPos`、`labelText*` 四鍵與只在初始化時讀取之 `useLiteRender` 無 `set*`;另 8 個 mesh 操作之 `set*` 不屬設定鍵)、元件層 5 個數值鍵、1 個顏色鍵與剖面面板之 10 鍵;`addStl`／`addVtp` 之 `opacity` 以 `isenum(…, { use: 'ratio' })`.
 - 元件對 `opt` 之讀取只有一處:計算屬性 `optNow`,以 `src/js/copyOpt.mjs` 逐層逐鍵複製,讀取拋錯之鍵視為未給(陣列之元素為 `undefined`),其餘鍵照常;元件內其他各處一律讀 `optNow`.盤點:`git grep -nE "vo\.opt\b|this\.opt\b|'opt'" -- src/components/WThreejsVue.vue` 只列 1 處.測試:`test/unit-copy-opt.test.mjs` 與 `test/unit-slice-runtime.test.mjs`([介-1]).
 - `debug` 與 `funLog` 不入表,於每次提示時讀取現值:圖台之 `warn` 不得於初始化時取用一次後沿用;元件交給圖台者為讀取 `optNow` 之存取器.
 
@@ -118,7 +121,7 @@
 
 ## R12 重繪出口
 
-- 內部一律呼叫 `render()`:只登記要求並排一個微任務,同一段同步程式不論呼叫幾次只畫一次.`plot3d.mjs` 內直接呼叫 `renderer.render`、`rendererLabels.render` 者只有 `draw()` 一處;新增之設定函數、事件處理不得自行畫,也不得以旗標參數要求「不畫」.標註層於同一次 `draw()` 以同一場景與相機繪製;繪製拋錯者記於主控台而不外拋.
+- 內部一律呼叫 `render()`:只登記要求並排一個微任務,同一段同步程式不論呼叫幾次只畫一次.`plot3d.mjs` 內直接呼叫 `renderer.render`、`rendererLabels.render` 者只有 `draw()` 一處(移動中是否改畫簡化模型亦只在此決定,R20);新增之設定函數、事件處理不得自行畫,也不得以旗標參數要求「不畫」.標註層於同一次 `draw()` 以同一場景與相機繪製;繪製拋錯者記於主控台而不外拋.
 - 對外之 `ev.render` 為 `renderSync()`:先執行批次中被延後之輔助網格與座標軸重建,再立即畫;呼叫返回時畫布已是現況,且不使批次提早結束.
 - 批次更新(`beginBatchUpdate`／`endBatchUpdate`)期間不自動畫,結束時才提出要求.元件之批次只包同步套用設定之段落,不得把 `await` 下載包在內(否則下載期間視角改變不會重繪).
 - 首次載入完成正規化(`fitMeshs()`)前不畫(`fitted`),`init` 發出時畫面已是正規化後之模型.
@@ -138,11 +141,11 @@
 
 ## R13 載入
 
-- 入口:VTP 只經 `loadVtpAsGeometry(url, opt)`,STL 只經 `addStl`;兩者之下載都經 `loadArrayBuffer`、幾何都經 `arraysToGeometry`(剔除非有限座標 → `weldArrays` 合併 → 範圍盒與範圍球),產出 geometry 恆有 `position` 與 `index`、無 `normal`;材質恆為 `flatShading: true`,STL 內附之法線不採用.
-- 載入程式(`addStl.mjs`、`addVtp.mjs`)用到時才以 `import()` 匯入,不自行保留匯入之 Promise:成功者由模組系統保留;失敗者(區塊下載失敗)若被保留,其後之載入恆失敗.盤點:`git grep -nE "import\(" -- src/js` 只列 `plot3d.mjs` 內之 2 處,且無模組層變數保存其結果.
+- 入口:VTP 只經 `loadVtpAsGeometry(url, opt)`,STL 只經 `addStl`;兩者之下載都經 `loadArrayBuffer`、計算都經 `calcMesh`(剔除非有限座標 → `weldArrays` 合併)、幾何都經 `bufferToGeometry`(→ `arraysToGeometry` 建幾何、範圍盒與範圍球),產出 geometry 恆有 `position` 與 `index`、無 `normal`;材質恆為 `flatShading: true`,STL 內附之法線不採用.
+- 載入程式(`addStl.mjs`、`addVtp.mjs`)用到時才以 `import()` 匯入,不自行保留匯入之 Promise:成功者由模組系統保留;失敗者(區塊下載失敗)若被保留,其後之載入恆失敗.兩個背景執行緒之產物亦同.盤點:`git grep -nE "import\(" -- "src/js/*.mjs"` 只列 `plot3d.mjs` 內之 2 處、`createLoadCalc.mjs` 與 `atLod.mjs` 各 1 處,且無模組層變數保存其結果.
 - STL 不用 three 之 `FileLoader`:它對同一網址之並行請求共用一個下載,中止其一會連累其他.
 - VTP 先以 `parseVtpText` 快速解析,只收單一 Piece、純文字、全為三角形且個數相符之 `PolyData`;不符者回 `null`,由 `readVtpPieces` 讀取,不得自行猜測.兩路徑之結果須相同,索引檢查與錯誤訊息亦同.
-- VTP 只讀 `Points` 與 `Polys`,其他區段一律不解析,檔案內容不得整份交給 vtk.js.vtk.js 只用於兩處:zlib 區塊之解壓(每個陣列組成只含該陣列之文件)與多邊形之三角化(只交已檢查之點與面).附加資料各段之起訖以全部 `appended` 元素之位移劃分,不因該元素未使用而略過.
+- VTP 只讀 `Points` 與 `Polys`,其他區段一律不解析,檔案內容不得整份交給 vtk.js.zlib 區塊以 three 內附之 `fflate` 逐區塊解壓(`decodeVtpArray.mjs`),逐區塊核對解得之長度與區塊結尾之 Adler-32 校驗值(解壓函數不核對後者,由 `calcAdler32` 自算),多、少、毀損皆以固定訊息拒絕,不得把第三方之訊息交給使用端.vtk.js 只用於多邊形之三角化(只交已檢查之點與面).附加資料各段之起訖以全部 `appended` 元素之位移劃分,不因該元素未使用而略過.
 - 數值內容先略去註解、取出 CDATA、還原數字之字元參照後才解析.快速解析不處理字元參照,見之即回 `null`.
 - 索引與面偏移量以檔內原值檢查後才轉型:純文字於存入前比對,二進位之 64 位元者連同高位比對;不得先存為該型別再查.
 - 個數:純文字宣告超過整檔位元組數者、二進位解得個數與宣告不同者以固定訊息拒絕;配置記憶體以內容所能容納之個數為限,不依宣告.純文字之宣告多於或少於實際而未超過上述者,缺少之點視為不存在(被引用時為索引錯誤),多出者不讀.
@@ -157,7 +160,10 @@
 - `warn` 與逐檔之 `error` 一律經 `notify`:`init` 發出前暫存,發出後依發生之次序補發,銷毀時丟棄.
 - 平移縮放(`atTransform`):一律由原始頂點算出正規化後之頂點(`calcTransform`),不得由已正規化之頂點還原後再算,否則捨入誤差隨每次加入、移除、隱藏、重設累積.原始頂點、範圍盒與範圍球於加入模型時存一份(`keepOriginal`,每百萬三角形約多 6 MB),範圍計算(`getCsrdFromMeshs`)與剖面(`atSlices`)共用.首次之結果與 three 之 `translate` 後 `scale` 逐位相同(含倍率為 0 時得 `+0`).不得有由正規化後之頂點還原之函數.
 - 對照集:`test/baseline/vtp-load.json` 為 91 個 VTP 輸入以「只取第一個 Piece、一律經 `TriangleFilter`」所得之逐面座標(超過長度者存雜湊),由 `node test/tools/cmpVtpLoad.mjs <輸出json>` 以 vtk.js 直接計算;`unit-vtp-load` 之 `diffs` 列出 40 個刻意不同者及其規則,其餘 51 個須逐面相同.vtk.js 升版後重跑產生程式,結果須不變;惟「appended raw 截斷末200位元組」一案之基準為本套件自己之錯誤訊息,產生程式所得為 `Invalid typed array length: 288`,該案之訊息不同者不計.
-- 盤點:①`git grep --untracked -nE "FileLoader|STLLoader|XMLPolyDataReader.newInstance|TriangleFilter.newInstance" -- src/js` 之站點為 `decodeVtpArray.mjs` 之讀取器(解壓)與 `loadVtpAsGeometry.mjs` 之三角化各 1 處;②`git grep -nE "emit\('warn'" -- src/js` 須無輸出(一律經 `notify`);③`git grep -nE "await buildMeshs|endLoad\(" -- src/js/plot3d.mjs` 之 4 個 `await buildMeshs` 次行皆為 `endLoad`;④`git grep -nE "resetTransform|calcTransform\(" -- src/js/plot3d.mjs` 只列 `calcTransform(`,為首次與增刪後之正規化、`resetView` 2 處.
+- 盤點:①`git grep --untracked -nE "FileLoader|STLLoader|XMLPolyDataReader|TriangleFilter.newInstance" -- "src/js/*.mjs"` 只列 `calcVtp.mjs` 之三角化 1 處;②`git grep -nE "emit\('warn'" -- src/js` 須無輸出(一律經 `notify`);③`git grep -nE "await buildMeshs|endLoad\(" -- src/js/plot3d.mjs` 之 4 個 `await buildMeshs` 次行皆為 `endLoad`;④`git grep -nE "resetTransform|calcTransform\(" -- src/js/plot3d.mjs` 只列 `calcTransform(`,為首次與增刪後之正規化、`resetView` 2 處.
+- 計算之分工:檔案內容 → `position`、`index`、剔除數之計算為 `calcStl.mjs`、`calcVtp.mjs`,只收送陣列,不匯入 three 本體、不使用 DOM;背景執行緒(`workerLoad.mjs`)與主執行緒用同一份.平移縮放需全部模型之範圍,留在主執行緒.
+- 背景計算只經 `createLoadCalc.mjs`(每個圖台一份)與 `createWorkerRunner.mjs`:小於門檻(`confWorker.sizeMin`,依格式)者直接於主執行緒計算,不起執行緒亦不告知;每檔起一個執行緒,不論成功、拋錯、逾時、中止皆於結束時終止;同時執行之個數有上限(`numLoadMax`),整頁共用一個佇列,中止者於排隊中即結束並放掉所送之內容(其工作至排到前仍留在佇列).時限自排到後起算,為 30 秒加每 10 MB 10 秒.
+- 背景計算之失敗處置:不能建立、拋錯、逾時、無回應者,以**已下載之內容**於主執行緒計算,不得重新下載;連續 2 次失敗後該圖台不再嘗試,停用後才完成之先前成功者不使其恢復;每個圖台至多發一次 `warn`(`{ code: 'worker-fallback' }`),不帶第三方之訊息,且只記下而於該次載入完成時才與其他提示一併發出(`sendFallback`;失敗者先於 `error`),使監聽者拋錯時載入已做完(R12).檔案內容本身有錯(計算以 `Error` 拋出固定訊息)不是執行緒之失敗:不重算,以原訊息回報.送往執行緒者為副本,原內容於其後仍須可用.測試與變異:逾時後不終止、失敗後重新下載、逐檔告知、時限不隨檔案大小增加、結束後不清除計時器、同時載入之個數不受限,於 `unit-worker-load` 各使對應案轉紅(2026-12-28).
 - 更新設定:元件之 `refreshCore` 以 `optTemp`(最近一次套用者)比對差異,同步套用之段落結束即更新 `optTemp`(載入模型者其 `items` 除外,載入完成而未中止才更新).於整次更新(含下載)結束才更新者,下載期間改為中間值又改回之設定會殘留中間值.
 
 ## R14 剖面之元素與套用
@@ -255,6 +261,36 @@
 - 盤點:①`git grep --untracked -nE "#[0-9a-fA-F]{3,8}\b|rgba?\(" -- src/components/slice` 只列 `SlicePanel.vue` 之陰影 2 處;②`git grep --untracked -nE "addEventListener|setTimeout|setInterval" -- src/components/slice src/js/watchEsc.mjs` 只列 `watchEsc.mjs` 2 處;`git grep --untracked -nE "watchEsc\(|domDragPointer\(" -- src/components/slice` 為 `SliceNum.vue`、`SlicePanel.vue` 各 1 處,各於拖曳結束與元件移除時呼叫所回傳之清除函數;③`git grep --untracked -nE "getSlicePanel\(" -- src` 之呼叫只列 `WThreejsVue.vue` 1 處.
 - 對照(規格之每句 → 測試):見三個測試檔之案名所標之編號.
 
+## R20 重繪出口與簡化模型之界線
+
+- 簡化模型(`atLod.mjs`)只在 `plot3d.mjs` 之 `draw()` 內、於移動中之自動重繪時代替完整模型,畫完該次即換回:`mesh.geometry` 在 `draw()` 以外恆為完整模型.對外之 `render()`、WebGL 內容復原後之重畫、點選、範圍、剖面之計算、事件內容一律為完整模型.切面不簡化.
+- 移動判定只有 `createMoveState.mjs` 一處,只讀控制器之 `controlstart`、`control`、`controlend` 事件、`update()` 之回傳值與 `currentAction`,不自行計算滑鼠鍵與觸控:
+  - 開始:`controlstart` 或 `control`(滾輪只發後者).
+  - 結束:未按住,且該格 `update()` 回 `false`;該格以完整模型畫一次.按住不動仍為移動中,期間因設定改變而重繪者仍用簡化模型.
+  - 不得以控制器之 `active` 或兩次重繪之間隔判定.起始、程式設定視角、`resetView`、改尺寸不算移動.
+  - 重建控制器時歸為靜止並重掛監聽;視窗失去焦點、指標被系統取消者視為放開,失去焦點時另以控制器之 `cancel()` 放掉所留之指標(不放掉者,其後改按他鍵並放開時不發 `controlend`,狀態停在按住);自動旋轉期間為移動中.
+- 移動中標註不重排前後次序(`rendererLabels.sortObjects`),停止後之該次恢復.停止後之畫面與停用簡化者逐像素相同.
+- 平移動作(`currentAction` 含 `OFFSET`、`TOUCH_OFFSET`、`TOUCH_DOLLY_OFFSET`)按住期間 `draggingSmoothTime` 為 0.02,放開、取消、失去焦點、重建控制器後皆為 0.125;其他動作一律 0.125.新增含平移之動作綁定時一併加入該集合.
+- 精簡繪圖(`useLiteRender`)只於建立繪圖器時決定,只影響邊緣平滑與簡化模型之預設;是否為軟體繪圖由 `isSoftwareGl.mjs` 判定,同一頁只判定一次,不能建立 WebGL 者不沿用其結果.
+- `getRenderStats().lod` 指該次有顯示中之模型以簡化模型畫出,模型皆隱藏者為 `false`.簡化於完整模型畫出之後才開始,算完之前移動者畫完整模型;不能簡化(無執行緒、不允許 WebAssembly、任一軸之任一端改變逾範圍盒對角線之 1%、所餘過少)者移動中畫完整模型,不發警告.
+- 釋放:模型移除或取代、停用、銷毀時立即釋放其簡化模型並終止計算中之執行緒.簡化模型為另一份幾何,不與完整模型共用緩衝;不得以更換完整模型之索引代替(釋放時只移除當下掛著之緩衝).
+- 常數於 `plot3dOpts.mjs` 之 `confLod`、`confMove`、`confWorker`,數值之依據見 `sgud/exp/experience.md`〈背景執行緒載入與精簡繪圖(th1542h)〉.
+- 盤點:`git grep --untracked -nE "lods\.draw\(|sortObjects|draggingSmoothTime" -- "src/js/*.mjs"` 之 `lods.draw(` 與 `sortObjects` 各 1 處(`draw()`),`draggingSmoothTime` 1 處(`createMoveState.mjs`).
+- 瀏覽器測試以軟體繪圖執行,不指定即自動精簡:驗完整繪圖者(R07、R08、`e2e-slice*`)須明確給 `useLiteRender: false`.
+- 測試與變異:停止後不換回完整模型、改以 `active` 判定、不聽 `control`、重建控制器後不歸為靜止、自動旋轉不算移動、不處理失去焦點、`render()` 依移動狀態畫、`useMoveLod` 為 `false` 仍產生、更換模型不釋放、標註次序不恢復、精簡仍開邊緣平滑、平移不改平滑時間,於 `unit-lod` 與 `e2e-lite` 各使對應案轉紅;加入模型後未更新沿用之簡化模型、重建控制器後仍算按住、中止後之拒絕未接、同時簡化之個數不受限,於 `unit-lod` 各使對應案轉紅(2026-12-28).
+
+## R21 背景執行緒之產物與原始檔同步
+
+- 原始檔為 `src/js/workerLoad.mjs`(解析、剔除、合併頂點)與 `src/js/workerLod.mjs`(簡化),產物為同名之 `.wk.umd.js`,只由 `node toolg/gDistRollupWorkerFuncs.mjs` 產生,不手改;產製失敗須以非 0 結束.兩者分開:簡化程式庫於匯入當下即啟動 WebAssembly,合為一個則不允許者連載入也不能用.
+- 改動原始檔或其匯入者(`calcStl`、`calcVtp`、`calcMesh`、`parseStl`、`parseVtpText`、`readVtpPieces`、`decodeVtpArray`、`weldArrays`),或升級 three、vtk.js、w-package-tools 後,須重新產製並一併提交.
+- 產物不列入 eslint 之檢查範圍(`npx eslint --ignore-pattern "*.wk.umd.js"`).
+- 測試:`unit-worker-build` 於暫存處重新產製後與版控內者逐字比對;並以植入之原始檔改動確認比對會轉紅,植入語法錯誤者離開碼須非 0.產物缺少函數者由 `unit-worker-load` 之兩條路比對轉紅.
+
+## R22 主執行緒之匯入界線
+
+- 主執行緒之模組不得匯入 `meshopt_simplifier`、`workerLoad.mjs`、`workerLod.mjs`:簡化程式庫於匯入當下即啟動 WebAssembly,頁面之安全性原則不允許者即有未處理之拒絕.產物只以動態匯入載入,用到時才取.
+- 盤點:`git grep --untracked -nE "meshopt_simplifier|workerLoad|workerLod" -- "src/js/*.mjs"`,`meshopt_simplifier` 只列 `workerLod.mjs`;兩個產物之匯入只在 `createLoadCalc.mjs` 與 `atLod.mjs`.
+
 ## 改動範圍 → 測試對照
 
 | 改動範圍 | 須跑 |
@@ -268,7 +304,9 @@
 | `src/js/plot3d.mjs` 之 `setMesh*` 與模型標註 | `unit-plot3d-runtime`(各模型之個別設定)+ `e2e-render-smoke`(R18) |
 | `src/js/plot3dOpts.mjs`、`plot3d.mjs` 之讀取與 `set*` 或點選 | `unit-plot3d-opts`、`unit-plot3d-runtime`、`unit-component-opts`、`e2e-render-smoke`,並依 R08 做視覺回歸 |
 | `src/js/at*.mjs`、`getCsrdFromMeshs.mjs`、`addStl.mjs`、`parseStl.mjs` | `unit-three-vtk-api`(R04、R05)+ `unit-stl-load` + `unit-weld`(平移縮放)+ `unit-mesh-input` + `unit-plot3d-runtime`(空模型之範圍與標註只在此驗)+ `e2e-render-smoke` |
-| `src/js/loadVtpAsGeometry.mjs`、`parseVtpText.mjs`(`parseStl` 亦用其讀數函數)、`readVtpPieces.mjs`、`decodeVtpArray.mjs`、`arraysToGeometry.mjs`、`weldArrays.mjs`、`loadArrayBuffer.mjs`、`addVtp.mjs` | `unit-vtp-load` + `unit-stl-load` + `unit-weld` + `unit-three-vtk-api`(R05、R06)+ `unit-mesh-input` |
+| `src/js/loadVtpAsGeometry.mjs`、`parseVtpText.mjs`(`parseStl` 亦用其讀數函數)、`readVtpPieces.mjs`、`decodeVtpArray.mjs`、`calcMesh.mjs`、`calcStl.mjs`、`calcVtp.mjs`、`bufferToGeometry.mjs`、`arraysToGeometry.mjs`、`weldArrays.mjs`、`loadArrayBuffer.mjs`、`addVtp.mjs` | 先重新產製背景執行緒之產物(R21);`unit-worker-build` + `unit-worker-load` + `unit-vtp-load` + `unit-stl-load` + `unit-weld` + `unit-three-vtk-api`(R05、R06)+ `unit-mesh-input` |
+| `src/js/workerLoad.mjs`、`createWorkerRunner.mjs`、`createLoadCalc.mjs`、`toolg/gDistRollupWorkerFuncs.mjs`,`w-package-tools` 升版 | 重新產製(R21);`unit-worker-build` + `unit-worker-load` + `unit-plot3d-runtime` + `e2e-lite`(R13、R21) |
+| `src/js/workerLod.mjs`、`atLod.mjs`、`createMoveState.mjs`、`isSoftwareGl.mjs`,`plot3d.mjs` 之 `draw()`、`update()` 與控制器之建立,`camera-controls` 升版 | `unit-lod` + `unit-worker-build` + `unit-plot3d-runtime` + `e2e-lite` + `e2e-render-smoke`(R20、R22) |
 | `src/js/plot3d.mjs`、`WThreejsVue.vue` 之載入、中止、提示 | `unit-plot3d-runtime` + `unit-component-opts` + `e2e-render-smoke` |
 | `src/js/normSlices.mjs`、`sliceMesh.mjs`、`atSlices.mjs`,`plot3d.mjs` 與 `WThreejsVue.vue` 之剖面接線,`w-gis` 升版 | `unit-slice-opts` + `unit-slice-mesh` + `unit-slice-runtime` + `e2e-slice` |
 | `src/components/slice/`、`src/js/slicePanelCalc.mjs`、`sliceTexts.mjs`、`sliceThemes.mjs`、`watchEsc.mjs`、`atSlices.mjs` 之面板通道,`w-component-vue` 或 `wsemi` 升版 | `unit-slice-panel-calc` + `unit-slice-panel` + `unit-watch-esc` + `e2e-slice-panel`(R19) |

@@ -15,11 +15,14 @@
 
 ## 功能(對外為單一 Vue2 元件 `WThreejsVue`,以 `opt` 設定)
 
-- 載入並顯示三維模型:`opt.items[]`(STL 以自有之 `parseStl` 解析;VTP 之純文字三角形檔以快速解析,其餘由 `readVtpPieces` 讀取各 Piece 之 `Points` 與 `Polys`,其他區段不解析,vtk.js 只用於 zlib 解壓與多邊形三角化;兩者皆合併相同頂點為有索引而無 `normal` 之 `BufferGeometry`,以面法線上色;R13);每項可設 `name`、`color`(含透明度);顯示圖例(可開關、可設高度)與各 mesh 之標籤(`CSS2DRenderer`).
+- 載入並顯示三維模型:`opt.items[]`(STL 以自有之 `parseStl` 解析;VTP 之純文字三角形檔以快速解析,其餘由 `readVtpPieces` 讀取各 Piece 之 `Points` 與 `Polys`,其他區段不解析,壓縮者以 three 內附之 fflate 逐區塊解壓,vtk.js 只用於多邊形三角化;兩者皆合併相同頂點為有索引而無 `normal` 之 `BufferGeometry`,以面法線上色;R13);每項可設 `name`、`color`(含透明度);顯示圖例(可開關、可設高度)與各 mesh 之標籤(`CSS2DRenderer`).
 - 場景:背景色、尺寸(`opt.width/height`,畫布位元尺寸等於設定值,**不乘 `devicePixelRatio`**)、相機(透視/正交,fov/near/far/比例,方位角/極角)、自動旋轉、環境光/點光源(可多個)/平行光、輔助軸(`AxesHelper`)與輔助網格(`GridHelper`)、座標軸(X/Y/Z 之標題、軸線、刻度、刻度標籤、網格線,皆可設色/寬/字型/距離).刻度標籤為該刻度位置所對應之模型原始座標,首尾刻度恰為外框兩端;三軸範圍不同者各依自己之方向(R17).
 - 各模型之個別設定:以 `setMeshLabelText`、`setMeshLabelVisible`、`setMeshLabelTextColor`、`setMeshLabelTextFontSize`、`setMeshLabelTextFontFamily` 設定之標註文字、顯隱與樣式跟著模型保存,重設視角、增減模型後沿用;`setMeshVisible` 與 `setMeshLabelVisible` 以後設定者為準;顯隱旗標只收布林值,其他值沿用原值(R18).
 - 互動:`camera-controls` 作用於標籤層(拖曳旋轉、滾輪縮放、平移),左側選單(設定、輔助軸、網格、透視、座標軸、自動旋轉、XY/XZ/YZ 視角、圖例);點擊 mesh 觸發 `click-mesh`,其 `point` 為原始座標(R17).對外沒有場景座標;只供輸入之場景座標鍵列於 README〈座標〉.
 - 載入成敗:各檔各自成敗,失敗者略過並各發一次 `error`(`itemIndex`、`itemName`);不完整、個數與宣告不符、索引超出範圍、面不為 3 個頂點(純文字 STL)、沒有面者皆為失敗,訊息固定;含非有限座標之三角形剔除並發 `warn`;再次更新 `items`、再次呼叫 `setMeshs` 或 `init`、銷毀元件時中止前一次之下載(R13).
+- 背景執行緒載入(R13、R21):STL 1 MB、VTP 100 KB 以上者,解析、剔除、合併頂點於背景執行緒計算,整頁同時至多 2 個,用完即終止;較小者直接於主執行緒.逾時(30 秒加每 10 MB 10 秒)、執行緒本身失敗者以已下載之內容於主執行緒重算,每個圖台發一次 `warn`(`code: 'worker-fallback'`),連續 2 次失敗後不再嘗試;檔案有錯者直接回報,不重算.兩條路之結果逐位相同.剖面之計算仍於主執行緒.
+- 精簡繪圖(R20):選項 `useLiteRender`(只於初始化讀取,預設依繪圖裝置名稱自動判定是否為軟體繪圖)關閉邊緣平滑;選項 `useMoveLod`(預設隨前者,執行中可改,另有 `setUseMoveLod`)於移動中以簡化模型繪製,三角形總數逾 5 萬者簡化至約 5 萬,停止後以完整模型重畫.簡化於背景執行緒計算,不能執行者移動中照畫完整模型.有顯示卡者預設不變.
+- 平移期間模型緊跟指標,放開即停(平滑時間 0.02,其他動作 0.125;R20).`getInst().getRenderStats()` 回傳繪圖裝置名稱、是否軟體繪圖、是否精簡、最近一次是否以簡化模型繪製與其繪製次數、三角形數.
 - 模型之顯示座標一律由另存之原始頂點算出,任何次數之增減、顯隱、重設視角後與單獨載入時逐位相同;首次正規化之前呼叫 `resetView` 等方法不損壞模型(R12、R13).
 - 進度:首次載入期間之 `prog` 亦送達使用端(R13);`opt.debug`、`opt.funLog` 於執行期改變即生效(R10).
 - 事件之監聽者(`getInst().on`)拋錯時,該操作先做完再拋出第一個錯誤;`dispose` 仍釋放全部資源(R12).
@@ -31,7 +34,7 @@
 - 圖例之選色器為扁平版面;圖例最寬 200 px,名稱單行省略.
 - 元件只讀 `opt` 之副本(`copyOpt`,R10):讀取拋錯之鍵視為未給,不使初始化失敗.剖面兩鍵一律先樣式後剖面套用,首次下載期間所改者於 `init` 之前生效,載入被使用端之 `setMeshs` 取代者仍套用(R14).
 - 事件:`init`、`loading`、`prog`、`error`、`warn`、`resize`、`change-view-angle`、`click-mesh`、`dispose`(見下〈已知缺口〉)等;方法:`getInst`、`resetView`、`getMeshs`、`getMeshColor`、`setMeshColor`、`getParam`、`setParam` 等.
-- 設定鍵(`plot3d` 層 90 鍵、元件層 16 鍵)之種類、預設值與範圍只定義於 `src/js/plot3dOpts.mjs`(規則帳本 R10):初始化與更新(`opt` 變更、`set*`)共用同一套檢測,無效、`null`、刪鍵一律回預設;會被解析之顏色鍵無法解析時亦取預設,模型之 `color` 取 `'#fff'`;點選只收主要按鍵與主要指標.
+- 設定鍵(`plot3d` 層 92 鍵、元件層 16 鍵)之種類、預設值與範圍只定義於 `src/js/plot3dOpts.mjs`(規則帳本 R10):初始化與更新(`opt` 變更、`set*`)共用同一套檢測,無效、`null`、刪鍵一律回預設;會被解析之顏色鍵無法解析時亦取預設,模型之 `color` 取 `'#fff'`;點選只收主要按鍵與主要指標.
 - 對外 props、事件、方法名稱與預設值未改;晚於 1.0.141 之各版行為改變見 README〈Breaking changes〉.
 
 ## 測試(`npm test` = `mocha --parallel "test/*.test.mjs" --timeout 180000`)
@@ -40,16 +43,19 @@
 |---|---|---|---|
 | `test/all.test.mjs` | 佔位 | 1 | — |
 | `test/unit-three-vtk-api.test.mjs` | unit | 45 | R01–R06 |
-| `test/unit-plot3d-opts.test.mjs` | unit | 118 | R10(表之內容、每鍵初始化=更新、讀取方式) |
+| `test/unit-plot3d-opts.test.mjs` | unit | 120 | R10(表之內容、每鍵初始化=更新、讀取方式) |
 | `test/unit-plot3d-runtime.test.mjs` | unit(假 three/控制器跑真 `plot3d`) | 166 | R10(各 `set*`、點選)、R12(含動畫排程、首次正規化之前)、R13、R18(各模型之個別設定) |
 | `test/unit-plot3d-listener.test.mjs` | unit(同上) | 124 | R12(事件 × 監聽者拋錯、銷毀、再呼叫公開方法) |
 | `test/unit-plot3d-original.test.mjs` | unit(同上) | 7 | R13(原始頂點不失真,隨機 200 組操作) |
 | `test/unit-plot3d-axis.test.mjs` | unit(同上) | 13 | R17(刻度標籤之數值、刻度數 2～200) |
-| `test/unit-component-opts.test.mjs` | unit(多為真 Vue 實例) | 37 | R10(元件層數值鍵與顏色鍵、`debug`)、R11、R12、R13(含首次載入之進度)、選單與事件轉發 |
+| `test/unit-component-opts.test.mjs` | unit(多為真 Vue 實例) | 38 | R10(元件層數值鍵與顏色鍵、`debug`)、R11、R12、R13(含首次載入之進度)、選單與事件轉發 |
 | `test/unit-mesh-input.test.mjs` | unit | 9 | R10(`opacity`)、R13(上色、剔除、下載進度與中止) |
 | `test/unit-stl-load.test.mjs` | unit | 25 | R13(STL 二進位與純文字之讀取、檢查、檔尾附資料) |
-| `test/unit-vtp-load.test.mjs` | unit | 140 | R06、R13(91 案對照集、解析、檢查、下載) |
-| `test/unit-weld.test.mjs` | unit | 9 | R13(頂點合併、平移縮放) |
+| `test/unit-vtp-load.test.mjs` | unit | 141 | R06、R13(91 案對照集、解析、壓縮區塊、檢查、下載) |
+| `test/unit-worker-load.test.mjs` | unit(真執行緒跑產物,失敗情形以假執行緒) | 31 | R13(背景計算、逾時、失敗、中止、門檻、佇列) |
+| `test/unit-worker-build.test.mjs` | unit(於沙箱以子行程執行產製腳本) | 4 | R06、R21(產物與原始檔同步、產製失敗之離開碼)、R22(匯入界線) |
+| `test/unit-lod.test.mjs` | unit(假 three/控制器/執行緒跑真 `plot3d`) | 41 | R20(軟體繪圖之判定、簡化之條件與釋放、移動判定、平滑時間)、R22 |
+| `test/unit-weld.test.mjs` | unit | 10 | R13(剔除非有限頂點、頂點合併、平移縮放) |
 | `test/unit-copy-opt.test.mjs` | unit | 5 | R10(`opt` 之逐鍵複製、讀取拋錯、循環) |
 | `test/unit-slice-opts.test.mjs` | unit | 50 | R14(元素各鍵、`patch`、名稱、樣式) |
 | `test/unit-slice-mesh.test.mjs` | unit | 103 | R15(平面、容許值、55 個對照案之面積、順序無關、等於聯集、上下層) |
@@ -59,9 +65,12 @@
 | `test/unit-watch-esc.test.mjs` | unit(假 `window`) | 5 | R19(拖曳中之 Esc:攔截一次、組字、失焦、卸除) |
 | `test/e2e-slice-panel.test.mjs` | e2e(真滑鼠真鍵盤之語意斷言,無標準圖) | 73 | R19(操作、版面、焦點、彈窗、釋放、告知中改動清單、手勢中斷與多指、輸入法組字、捲軸) |
 | `test/e2e-slice.test.mjs` | e2e(像素之語意斷言,無標準圖) | 12 | R15、R16(切除、重疊、半透明、共面、點選、標註、50 輪釋放、內容復原) |
+| `test/e2e-lite.test.mjs` | e2e(真滑鼠與觸控之逐次繪製斷言,無標準圖) | 19 | R13、R20、R21(精簡繪圖、移動中簡化、停止後與未啟用者逐像素相同、20 次換模型之釋放、頁面安全性原則 4 種) |
 | `test/e2e-render-smoke.test.mjs` | e2e(語意斷言,無標準圖) | 16(dpr 1、2 各 3;設定更新與點選 4;疊放 1;圖例 1;圖台 1;重繪 3) | R07、R10、R11、R12、R17、R18 |
 
-最近一次驗證:2026-12-28(th1542g,另加隱藏剖面之警告一處),three 0.187.0 / vtk.js 38.3.1 / w-gis 1.1.86 / wsemi 1.9.129 / w-component-vue 2.5.125 / `w-package-tools-e2e` 1.0.103,w-jsonview-tree 1.0.60,`npm test`(經測試閘取鎖)1112 passing、0 failing、0 pending.e2e 以軟體 WebGL(SwiftShader)headless 執行.
+最近一次驗證:2026-12-28(th1542h 及其外審修正),three 0.187.0 / vtk.js 38.3.1 / w-gis 1.1.86 / wsemi 1.9.129 / w-component-vue 2.5.125 / `w-package-tools-e2e` 1.0.103,w-jsonview-tree 1.0.60,`npm test`(經測試閘取鎖)1212 passing、0 failing、0 pending.e2e 以軟體 WebGL(SwiftShader)headless 執行.
+
+視覺回歸(R08)2026-12-28(th1542h,背景執行緒載入與精簡繪圖):範例頁與 VTP 頁 53 張,1.0.147 對現況而給 `useLiteRender: false` 者全部逐像素相同.精簡繪圖之畫面(邊緣不平滑)與移動中之簡化模型由 `e2e-lite` 驗,不在上列張數之內.
 
 視覺回歸(R08)2026-12-28(th1542f、th1542g,剖面面板及其外審修正):範例頁與 VTP 頁 53 張,1.0.146 對現況而以 `useMenuItemSlice: false` 收起新選單項者逐像素相同;以預設值者差異只落在左側選單末端(新增之一項,與原末項下緣之圓角).面板之畫面由 `e2e-slice-panel` 驗,不在上列張數之內.
 
@@ -76,7 +85,7 @@
 
 ## 剖面需求之進度(2026-12-28)
 
-依使用端需求分批改善:前三批(既有缺陷、載入改寫、合併重繪)發布於 1.0.143,第四批(剖面核心)發布於 1.0.144,第五批(剖面面板)及其外審修正已完成(功能見上).背景執行緒計算與精簡繪圖尚未開始:現行切割於主執行緒進行.
+依使用端需求分批改善:前三批(既有缺陷、載入改寫、合併重繪)發布於 1.0.143,第四批(剖面核心)發布於 1.0.144,第五批(剖面面板)及其外審修正發布於 1.0.147,第六批(背景執行緒載入與精簡繪圖)已完成(功能見上).剖面之切割不在第六批範圍,仍於主執行緒進行.
 
 ## 已知缺口與待辦
 
@@ -85,7 +94,10 @@
 - 沒有移除單一模型之方法;須以 `setMeshs` 整批更換,或以 `setMeshVisible` 隱藏.
 - 標註之文字與樣式須於 `init` 之後設定;首次正規化之前標註尚未建立,呼叫者不動作.
 - 剖面之設計事實(已寫入 README 或 JSDoc):模型內有封閉面與外框接觸於一點且面方向相同者視為實體;兩實體穿插且共面而其中一個面方向全部相反者,重疊之一部分可能不填;厚度小於模型最大邊長約 2e-5 倍之層可能不填滿.
-- 剖面 1～100 片等分於大模型時,每次改變位置皆於主執行緒計算,片數多者操作不順;背景計算屬尚未開始之批次.
+- 剖面 1～100 片等分於大模型時,每次改變位置皆於主執行緒計算,片數多者操作不順;背景執行緒目前只用於載入與簡化模型.
+- 以背景執行緒載入時,主執行緒仍有一段停頓:取回結果、建幾何、正規化與首次繪製(100 萬個三角形約 60 ms);軟體繪圖者另有一段為瀏覽器讀回首次畫面(20 萬約 36 ms、100 萬約 86 ms),不用執行緒者亦有.故含首次顯示之停頓不是每種檔案都降到改前之 25% 以下(20 萬之純文字 VTP 與 STL、100 萬之 STL 未達).
+- 背景執行緒之產物由 `w-package-tools` 產製,其訊息形式不支援轉移記憶體,位元組與結果各複製一次.
+- 頁面之安全性原則不允許 `blob:` 之執行緒或要求 Trusted Types 者,瀏覽器於主控台印出違規訊息,載入改於主執行緒,無簡化模型;本套件無法消除該訊息.
 - 更換文字表而兩種剖面名稱之範本相同者,後者改取未使用之號碼,改回後不恢復原號碼(主控 2026-12-28 裁示不修;README 與 R19 已寫明,辨識用 `id`).
 - 由程式(非關閉鈕)關閉剖面面板時,原在面板內之鍵盤焦點不移至選單.
 - 選色彈窗中沒有改變顏色而以滑鼠按確認者,焦點落在 `body`;改了顏色或以鍵盤確認者回到色塊.屬 `w-component-vue` 選色元件之行為,已列回饋 #40.

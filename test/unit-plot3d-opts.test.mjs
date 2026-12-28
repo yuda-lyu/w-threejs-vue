@@ -44,6 +44,8 @@ let want = {
     useAutoRotate: ['bol', false],
     autoRotateDeg: ['num', 20, {}],
     useAxis: ['bol', false],
+    useLiteRender: ['bol', null],
+    useMoveLod: ['bol', null],
     slices: ['arr', []],
     sliceStyle: ['obj', { opacity: 1, frameWidth: 1, frameColor: 'rgba(255,255,255,0.45)', lineWidth: 1, lineColor: 'rgba(26,26,26,1)' }],
     sliceTexts: ['obj', wantTexts],
@@ -222,7 +224,7 @@ describe('plot3dOpts 設定表', function() {
 
         it('plot3d之設定鍵集合、種類、預設值、範圍與規格一致, 三軸同名鍵由同一組列產生', function() {
             assert.strictEqual(rowsPlot3d.length, Object.keys(want).length) //無重複鍵
-            assert.strictEqual(rowsPlot3d.length, 90)
+            assert.strictEqual(rowsPlot3d.length, 92)
             assert.deepStrictEqual(rowsPlot3d.map((r) => r[0]).sort(), Object.keys(want).sort())
             for (let [key, kind, def, range] of rowsPlot3d) {
                 let [k2, d2, r2] = want[key]
@@ -379,7 +381,7 @@ describe('plot3dOpts 設定表', function() {
             }
         })
 
-        it('回傳值涵蓋全部90鍵且不含其他鍵', function() {
+        it('回傳值涵蓋全部92鍵且不含其他鍵', function() {
             assert.deepStrictEqual(Object.keys(readPlot3dOpts({ items: [], domPanel: {}, zzz: 1 })).sort(), Object.keys(want).sort())
         })
 

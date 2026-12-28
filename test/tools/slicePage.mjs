@@ -182,6 +182,7 @@ let createSlicePage = async({ dir, models, init = null }) => {
                     useAxis: false,
                     useHelperAxes: false,
                     useHelperGrid: false,
+                    useLiteRender: false, //無頭瀏覽器為軟體繪圖, 不指定即自動精簡
                     ...opt,
                     items: items.map(([name, color]) => ({ url: `/${name}.stl`, name, color })),
                 },

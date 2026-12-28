@@ -74,6 +74,7 @@ window.vm = new Vue({
             opt: Object.assign({
                 width: 640,
                 height: 480,
+                useLiteRender: false, //無頭瀏覽器為軟體繪圖, 不指定即自動精簡
                 items: [
                     { url: '/cube.stl', name: 'Cube', color: 'rgba(214, 92, 92, 1)' },
                 ],

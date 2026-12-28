@@ -3,9 +3,9 @@ import isenum from 'wsemi/src/isenum.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import oc from 'wsemi/src/color.mjs'
 import * as THREE from 'three'
-import arraysToGeometry from './arraysToGeometry.mjs'
+import bufferToGeometry from './bufferToGeometry.mjs'
+import calcStl from './calcStl.mjs'
 import loadArrayBuffer from './loadArrayBuffer.mjs'
-import parseStl from './parseStl.mjs'
 
 
 let addStl = async(ev, url, opt = {}) => {
@@ -34,8 +34,8 @@ let addStl = async(ev, url, opt = {}) => {
         genErr: (res) => Object.assign(new Error(`fetch for "${res.url}" responded with ${res.status}: ${res.statusText}`), { response: res }),
     })
 
-    //geometry, 只取頂點; STL內附之法線可能為0或反向, 故不採用, 由材質以面法線上色
-    let geometry = arraysToGeometry(parseStl(new Uint8Array(buffer)), null, { onWarn: get(opt, 'onWarn') })
+    //geometry
+    let geometry = await bufferToGeometry('stl', buffer, calcStl, opt)
 
     //material, MeshLambertMaterial, MeshPhysicalMaterial
     let material = new THREE.MeshLambertMaterial({

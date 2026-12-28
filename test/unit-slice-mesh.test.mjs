@@ -1,7 +1,7 @@
 import assert from 'assert/strict'
 import * as THREE from 'three'
 import calcMeshSection from 'w-gis/src/calcMeshSection.mjs'
-import arraysToGeometry from '../src/js/arraysToGeometry.mjs'
+import soupToGeometry from './tools/soupToGeometry.mjs'
 import { calcTransform } from '../src/js/atTransform.mjs'
 import { normSlice } from '../src/js/normSlices.mjs'
 import { calcRange, getCenter, getMaxSpan, getAxes, isApart, getPlace, getPlanes, moveLine, explodeSlice, calcExtent, fitOffset, getTols, fillPolygons, calcSection, createCutter, calcFrame, orderSections } from '../src/js/sliceMesh.mjs'
@@ -21,7 +21,7 @@ let sum = (vs) => vs.reduce((r, v) => r + v, 0)
 
 //setup, 由各模型之三角形陣列(模型座標)建立切割器, 經與載入相同之焊接與正規化; 正規化之中心與倍率刻意不同於剖面範圍(現行程式以外接球推得)
 let setup = (soups) => {
-    let gs = soups.map((s) => arraysToGeometry(Float32Array.from(s), null))
+    let gs = soups.map((s) => soupToGeometry(Float32Array.from(s)))
     let boxes = gs.map((g) => ({ min: g.boundingBox.min.toArray(), max: g.boundingBox.max.toArray() }))
     let range = calcRange(boxes)
     let span = getMaxSpan(range)

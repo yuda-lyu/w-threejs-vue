@@ -1,6 +1,6 @@
 import assert from 'assert/strict'
 import * as THREE from 'three'
-import arraysToGeometry from '../src/js/arraysToGeometry.mjs'
+import soupToGeometry from './tools/soupToGeometry.mjs'
 import { keepOriginal, getOriginal, calcTransform, calcPositions } from '../src/js/atTransform.mjs'
 import getCsrdFromMeshs from '../src/js/getCsrdFromMeshs.mjs'
 import { createPlot } from './tools/plot3dHarness.mjs'
@@ -257,7 +257,7 @@ describe('模型之原始頂點', function() {
 
     it('keepOriginal: 保存載入當下之頂點、範圍盒、範圍球之副本, 其後改動模型不影響; calcTransform與calcPositions皆由此算出', function() {
         let ps = [1, 2, 3, 5, 2, 3, 1, 6, 3, 1, 2, 9]
-        let gen = () => new THREE.Mesh(arraysToGeometry(new Float32Array(ps), new Uint32Array([0, 1, 2, 0, 1, 3])), new THREE.MeshBasicMaterial())
+        let gen = () => new THREE.Mesh(soupToGeometry(new Float32Array(ps), new Uint32Array([0, 1, 2, 0, 1, 3])), new THREE.MeshBasicMaterial())
         let mesh = gen()
         assert.equal(getOriginal(mesh), undefined)
         keepOriginal(mesh)

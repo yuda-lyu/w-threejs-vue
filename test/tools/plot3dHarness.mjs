@@ -1,4 +1,4 @@
-//於Node內執行真plot3d之harness: 只把plot3d匯入之three(WebGLRenderer、Timer)、CSS2DRenderer、camera-controls換成替身, 其餘(場景、光源、座標軸、標籤、拾取)皆真程式
+//於Node內執行真plot3d之harness: 只把plot3d匯入之three(WebGLRenderer、Timer)、CSS2DRenderer、camera-controls與兩個Worker產物換成替身, 其餘(場景、光源、座標軸、標籤、拾取)皆真程式
 import { registerHooks } from 'node:module'
 import { installFakeDom, FakeElement } from './plot3dFakeDom.mjs'
 
@@ -12,20 +12,36 @@ let fakes = new Map([
     ['camera-controls', new URL('./plot3dFakeControls.mjs', import.meta.url).href],
 ])
 
+//fakeWorkers, Worker產物之替身, 於Node內產物不能使用
+let fakeWorkers = new Map([
+    ['./workerLoad.wk.umd.js', 'load'],
+    ['./workerLod.wk.umd.js', 'lod'],
+])
+
 let targets = new Set()
+
+//toTarget, 匯入者所屬之plot3d副本之網址, 不屬者為undefined; 其他載入掛鉤(例如變異測試工具)可於網址後再加查詢字串, 故不以完全相等判定
+let toTarget = (u = '') => [...targets].find((t) => u === t || u.startsWith(`${t}&`))
 
 //importFails, 「匯入者網址 匯入字串」對應尚須失敗之次數
 let importFails = new Map()
 
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        let key = `${context.parentURL} ${specifier}`
+        let target = toTarget(context.parentURL)
+        let key = `${target} ${specifier}`
         if (importFails.get(key) > 0) {
             importFails.set(key, importFails.get(key) - 1)
             throw new Error(`import failed: ${specifier}`)
         }
-        if (context.parentURL && targets.has(context.parentURL) && fakes.has(specifier)) {
+        if (target && fakes.has(specifier)) {
             return { url: fakes.get(specifier), shortCircuit: true }
+        }
+        if (fakeWorkers.has(specifier)) {
+            return { url: `${new URL('./plot3dFakeWorker.mjs', import.meta.url).href}?kind=${fakeWorkers.get(specifier)}`, shortCircuit: true }
+        }
+        if (target && specifier === './isSoftwareGl.mjs') { //判定結果保存於模組內, 故各份plot3d各用一份
+            return { url: `${new URL(specifier, context.parentURL).href}?for=${encodeURIComponent(context.parentURL)}`, shortCircuit: true }
         }
         return nextResolve(specifier, context)
     },

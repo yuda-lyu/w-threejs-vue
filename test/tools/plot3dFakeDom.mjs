@@ -90,7 +90,7 @@ let installFakeDom = () => {
         __fake: true,
         body,
         createElement: (tag) => new FakeElement(tag),
-        defaultView: { Element: FakeElement },
+        defaultView: Object.assign(new FakeElement('window'), { Element: FakeElement }),
     }
     globalThis.requestAnimationFrame = (fn) => {
         globalThis.__plot3dFakes.raf.push(fn)
@@ -116,7 +116,8 @@ let installFakeDom = () => {
 //登記表: 各替身之實例
 if (!globalThis.__plot3dFakes) {
     //errWebgl: 有值時建立WebGLRenderer即拋出該錯誤; onRender: 每次實際繪製時呼叫(renderer, scene, camera)
-    globalThis.__plot3dFakes = { webgl: [], css2d: [], controls: [], raf: [], rafCanceled: [], errWebgl: null, onRender: null }
+    //gl: 各繪圖器之WebGL內容(只供讀取裝置名稱); genWorkers: Worker產物之產生函數{ load, lod }, 未給者不能建立
+    globalThis.__plot3dFakes = { webgl: [], css2d: [], controls: [], raf: [], rafCanceled: [], errWebgl: null, onRender: null, gl: null, genWorkers: {} }
 }
 
 

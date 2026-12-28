@@ -28,6 +28,7 @@ let addVtp = async(ev, url, opt = {}) => {
         },
         onWarn: get(opt, 'onWarn'),
         signal: get(opt, 'signal'),
+        calc: get(opt, 'calc'),
     })
 
     let material = new THREE.MeshLambertMaterial({

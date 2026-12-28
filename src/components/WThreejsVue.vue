@@ -185,13 +185,15 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
 
 
 /**
- * @vue-prop {Object} [opt={}] 輸入設定物件，預設{}；下列各設定鍵之初始化與其後更新(改值、設null、刪鍵)套用同一套規則，未給或無效值一律回到預設值(cameraPos、labelTextColor、labelTextFontFamily、labelTextFontSize僅於初始化讀取，其後之更新不生效)
+ * @vue-prop {Object} [opt={}] 輸入設定物件，預設{}；下列各設定鍵之初始化與其後更新(改值、設null、刪鍵)套用同一套規則，未給或無效值一律回到預設值(cameraPos、labelTextColor、labelTextFontFamily、labelTextFontSize、useLiteRender僅於初始化讀取，其後之更新不生效)
  * @vue-prop {Number} [opt.width=0] 輸入元件寬度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0
  * @vue-prop {Number} [opt.height=0] 輸入元件高度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0
  * @vue-prop {Array} [opt.items=[]] 輸入3D場景中要渲染的物件資料陣列，預設[]；元素之color未給或無法解析時取'#fff'；載入失敗之元素略過，其餘照常顯示，setMeshColor等方法所用之模型索引依已載入者之順序
  * @vue-prop {String} [opt.backgroundColor='#222'] 輸入場景背景色字串，須為可解析之顏色，未給或無效取預設'#222'
  * @vue-prop {Boolean} [opt.useAutoRotate=false] 輸入是否啟用自動旋轉布林值，只收true或false，未給或無效取預設false
  * @vue-prop {Number} [opt.autoRotateDeg=20] 輸入自動旋轉角度數字，單位度，須為有限數或數字字串，未給或無效取預設20
+ * @vue-prop {Boolean} [opt.useLiteRender=null] 輸入是否使用精簡繪圖布林值，只收true或false，未給或無效取預設null，代表自動：以軟體繪圖(無顯示卡)者使用；精簡繪圖關閉邊緣平滑；僅於初始化讀取，其後之更新不生效
+ * @vue-prop {Boolean} [opt.useMoveLod=null] 輸入移動視角期間是否以簡化模型繪製布林值，只收true或false，未給或無效取預設null，代表使用精簡繪圖時才啟用；停止移動後恢復完整模型，全部模型合計不逾50000個三角形者不簡化；點選、範圍、剖面與getInst().render()一律取自完整模型；頁面不能使用背景執行緒或WebAssembly者，移動期間亦畫完整模型
  * @vue-prop {Boolean} [opt.useHelperAxes=true] 輸入是否顯示輔助軸線布林值，只收true或false，未給或無效取預設true
  * @vue-prop {Number} [opt.helperAxesLengthRatio=1] 輸入輔助軸線長度比例數字，須為大於等於0之有限數或數字字串，未給或無效取預設1
  * @vue-prop {Boolean} [opt.useHelperGrid=true] 輸入是否顯示輔助網格布林值，只收true或false，未給或無效取預設true
@@ -344,7 +346,7 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Number} [opt.legendHeight] 輸入圖例區域固定高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
  * @vue-prop {Number} [opt.legendHeightMax] 輸入圖例區域最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
  * @vue-event {Error} error 初始化或模型載入失敗時發出；模型載入失敗者每檔發出一次，其餘模型照常顯示，並另帶itemIndex(該檔於opt.items之索引)與itemName(該檔之名稱)
- * @vue-event {Object} warn 發生不影響使用之狀況時發出，內容為{code,index,sliceId,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫；以下三者index為模型索引，sliceId為剖面之id，同一剖面於同一模型之同一情形在消失前只發一次：'slice-open-mesh'為模型不封閉，該處只畫交線而不填滿，'slice-repeated-face'為模型有部分重複或缺少之面，切面可能缺塊或多填，'slice-fill-mismatch'為切面填滿失敗，該塊只畫交線
+ * @vue-event {Object} warn 發生不影響使用之狀況時發出，內容為{code,index,sliceId,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫；'worker-fallback'為不能以背景執行緒計算較大之模型檔，已改於主執行緒計算，結果相同，只是計算期間畫面可能停頓，每個元件至多發一次；以下三者index為模型索引，sliceId為剖面之id，同一剖面於同一模型之同一情形在消失前只發一次：'slice-open-mesh'為模型不封閉，該處只畫交線而不填滿，'slice-repeated-face'為模型有部分重複或缺少之面，切面可能缺塊或多填，'slice-fill-mismatch'為切面填滿失敗，該塊只畫交線
  * @vue-event {Object} prog 下載模型檔期間發出(含首次載入)，內容為{url,prog,loaded,total}，prog為0至100之百分比，總長度未知時為null，loaded與total為位元組數
  * @vue-event {Object} click-mesh 點擊模型時發出，內容為{index,name,color,visible,point}，index為模型索引，point為點擊處之原始座標{x,y,z}(與模型檔、座標軸之刻度標籤、剖面之座標一致)
  * @vue-event {Array} change-slices 以剖面面板或getInst()之addSlice、updateSlice、removeSlice、setSlices改動剖面且內容確有變更時發出，第一個引數為剖面陣列(同getSlices)，第二個引數為{done}：於面板拖曳之過程為false，放開或取消時為true，其餘皆為true；opt.slices之套用不發出；於監聽者內再改動剖面者，該次之事件排在本次送完全部監聽者之後，故各監聽者收到之次序相同，最後一次即為現況，一次操作所引起者逾100次時視為不收斂，捨棄其後之事件並拋出錯誤
@@ -1528,6 +1530,9 @@ export default {
 
                     debug: 'live',
                     funLog: 'live',
+
+                    useLiteRender: 'live', //只在初始化時採用, 其後變更不套用
+                    useMoveLod: 'ev.setUseMoveLod',
 
                     width: 'resize',
                     height: 'resize',

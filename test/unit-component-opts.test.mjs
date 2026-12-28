@@ -368,6 +368,33 @@ describe('WThreejsVue 之更新流程(真Vue實例)', function() {
         assert.strictEqual(bg(), '00ff00')
     })
 
+    it('[LW14] 更新設定: useMoveLod改變者套用於圖台; useLiteRender只於初始化時採用, 其後改變者不套用亦不列為未知之鍵', async function() {
+        let { vm, change } = await open({ useLiteRender: true })
+        assert.strictEqual(vm.getInst().getRenderStats().lite, true)
+        let gots = []
+        let { setUseMoveLod } = vm.ev
+        vm.ev.setUseMoveLod = (v) => {
+            gots.push(v)
+            setUseMoveLod(v)
+        }
+        let logs = []
+        let log = console.log
+        console.log = (...a) => logs.push(a)
+        try {
+            await change((opt) => {
+                k.Vue.set(opt, 'useMoveLod', false)
+                k.Vue.set(opt, 'useLiteRender', false)
+            })
+            await change((opt) => k.Vue.set(opt, 'useMoveLod', true))
+        }
+        finally {
+            console.log = log
+        }
+        assert.deepStrictEqual(gots, [false, true])
+        assert.deepStrictEqual(logs, [])
+        assert.strictEqual(vm.getInst().getRenderStats().lite, true)
+    })
+
     it('[繪-1] 更新items時批次只包同步套用之設定: 下載期間所改之設定已畫出, 旋轉視角照常重繪', async function() {
         let fs = await createFileServer()
         try {

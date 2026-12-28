@@ -230,6 +230,93 @@ let cases = [
 ].map(([name, v]) => [name, typeof v === 'string' ? enc(v) : v])
 
 
+//genZipped, 格網之各陣列以多個區塊壓縮之檔; edit(name, head, blocks)可就地改動各陣列之標頭([區塊數, 區塊大小, 末區塊大小, 各區塊壓縮後大小])與各壓縮區塊, name為Points、connectivity、offsets
+let genZipped = ({ mode = 'raw', headerType = 'UInt32', size = 256, n = 12, edit = () => {} } = {}) => {
+    let { pts, conn, offs } = genGrid(n)
+    let datas = []
+    let gen = (type, name, ta, nc = 0) => {
+        let raw = Buffer.from(ta.buffer)
+        let blocks = []
+        for (let i = 0; i < raw.length; i += size) {
+            blocks.push(zlib.deflateSync(raw.subarray(i, i + size)))
+        }
+        let head = [blocks.length, size, raw.length % size, ...blocks.map((b) => b.length)]
+        edit(name, head, blocks)
+        let h = Buffer.from((headerType === 'UInt64' ? BigUint64Array.from(head, BigInt) : Uint32Array.from(head)).buffer)
+        let body = Buffer.concat(blocks)
+        if (mode === 'binary') {
+            return da(type, name, nc, h.toString('base64') + body.toString('base64'), 'binary')
+        }
+        let offset = datas.reduce((s, v) => s + v.length, 0)
+        datas.push(mode === 'raw' ? Buffer.concat([h, body]) : Buffer.from(h.toString('base64') + body.toString('base64')))
+        return da(type, name, nc, '', `appended" offset="${offset}`)
+    }
+    let piece = {
+        np: pts.length / 3,
+        npo: offs.length,
+        pts: gen('Float32', 'Points', Float32Array.from(pts), 3),
+        polys: gen('Int32', 'connectivity', Int32Array.from(conn)) + gen('Int32', 'offsets', Int32Array.from(offs)),
+    }
+    let doc = genDoc(piece, { attr: `type="PolyData" version="1.0" byte_order="LittleEndian" header_type="${headerType}" compressor="vtkZLibDataCompressor"`, tail: '' })
+    if (datas.length === 0) {
+        return toAb(Buffer.from(`${doc}</VTKFile>`))
+    }
+    return toAb(Buffer.concat([Buffer.from(`${doc}<AppendedData encoding="${mode}">_`), ...datas, Buffer.from('</AppendedData></VTKFile>')]))
+}
+
+
+//zipCases, 壓縮之對照案(不計入91案): [名稱, 檔案內容, 是否可讀取]
+let zipCases = []
+for (let mode of ['binary', 'raw', 'base64']) {
+    for (let headerType of ['UInt32', 'UInt64']) {
+        let add = (name, isGood, opt = {}) => {
+            zipCases.push([`${mode} ${headerType} ${name}`, genZipped({ mode, headerType, ...opt }), isGood])
+        }
+
+        //edit只改name所指之陣列
+        let on = (name, fun) => ({ edit: (key, head, blocks) => key === name ? fun(head, blocks) : undefined })
+        for (let name of ['Points', 'connectivity']) {
+            add(`${name} 多區塊, 末區塊較小`, true)
+            add(`${name} 單一區塊`, true, { size: 65536 })
+            add(`${name} 首區塊內容截斷`, false, on(name, (head, blocks) => {
+                blocks[0] = blocks[0].subarray(0, blocks[0].length >> 1)
+                head[3] = blocks[0].length
+            }))
+            add(`${name} 末區塊內容截斷`, false, on(name, (head, blocks) => {
+                let b = blocks.pop()
+                blocks.push(b.subarray(0, b.length >> 1))
+                head[head.length - 1] = b.length >> 1
+            }))
+            add(`${name} 宣告長度多4`, false, on(name, (head) => {
+                head[2] += 4
+            }))
+            add(`${name} 宣告長度少4`, false, on(name, (head) => {
+                head[2] -= 4
+            }))
+            add(`${name} 區塊大小多4`, false, on(name, (head) => {
+                head[1] += 4
+            }))
+            add(`${name} 非zlib位元組`, false, on(name, (head, blocks) => {
+                blocks[1].fill(0x41)
+            }))
+            add(`${name} 中間區塊損毀`, false, on(name, (head, blocks) => {
+                blocks[1][2] = 7
+            }))
+            add(`${name} 可解壓而長度相符, 內容與校驗值不符`, false, on(name, (head, blocks) => {
+                let sum = blocks[1].subarray(-4)
+                let raw = zlib.inflateSync(blocks[1])
+                raw[0] ^= 1
+                blocks[1] = Buffer.concat([zlib.deflateSync(raw).subarray(0, -4), sum])
+                head[4] = blocks[1].length
+            }))
+            add(`${name} 末區塊之校驗值損毀`, false, on(name, (head, blocks) => {
+                blocks.at(-1)[blocks.at(-1).length - 1] ^= 1
+            }))
+        }
+    }
+}
+
+
 //genFaces, 由頂點座標與索引(未給代表每3個頂點為一個三角形)取得逐面座標, 各面為9個值以逗號相連之字串; -0視同0, 取不到者為NaN
 let genFaces = (position, index = null) => {
     let n = index ? index.length : position.length / 3
@@ -323,5 +410,7 @@ export {
     genFaces,
     sumFaces,
     quiet,
-    calcByVtk
+    calcByVtk,
+    genZipped,
+    zipCases
 }
