@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+    <meta charset="utf-8">
+    <title>sliceThemes.mjs - Documentation</title>
+    
+    
+    <script src="scripts/prettify/prettify.js"></script>
+    <script src="scripts/prettify/lang-css.js"></script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc.css">
+    <script src="scripts/nav.js" defer></script>
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+
+<input type="checkbox" id="nav-trigger" class="nav-trigger" />
+<label for="nav-trigger" class="navicon-button x">
+  <div class="navicon"></div>
+</label>
+
+<label for="nav-trigger" class="overlay"></label>
+
+<nav >
+    
+    
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-SlicePanel.html">SlicePanel</a></li><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#calcExtent">calcExtent</a></li><li><a href="global.html#calcFrame">calcFrame</a></li><li><a href="global.html#calcPanelLayout">calcPanelLayout</a></li><li><a href="global.html#calcRange">calcRange</a></li><li><a href="global.html#calcReorder">calcReorder</a></li><li><a href="global.html#calcSection">calcSection</a></li><li><a href="global.html#copyOpt">copyOpt</a></li><li><a href="global.html#createCutter">createCutter</a></li><li><a href="global.html#createSlices">createSlices</a></li><li><a href="global.html#explodeSlice">explodeSlice</a></li><li><a href="global.html#fillPolygons">fillPolygons</a></li><li><a href="global.html#fillText">fillText</a></li><li><a href="global.html#fitOffset">fitOffset</a></li><li><a href="global.html#genSamples">genSamples</a></li><li><a href="global.html#getAxes">getAxes</a></li><li><a href="global.html#getColorTexts">getColorTexts</a></li><li><a href="global.html#getLimits">getLimits</a></li><li><a href="global.html#getMarks">getMarks</a></li><li><a href="global.html#getMovePatch">getMovePatch</a></li><li><a href="global.html#getNewPlace">getNewPlace</a></li><li><a href="global.html#getPlace">getPlace</a></li><li><a href="global.html#getPlanes">getPlanes</a></li><li><a href="global.html#getSliceColors">getSliceColors</a></li><li><a href="global.html#getStep">getStep</a></li><li><a href="global.html#getTols">getTols</a></li><li><a href="global.html#isInside">isInside</a></li><li><a href="global.html#moveLine">moveLine</a></li><li><a href="global.html#nameSlices">nameSlices</a></li><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#normSlice">normSlice</a></li><li><a href="global.html#normSlices">normSlices</a></li><li><a href="global.html#orderSections">orderSections</a></li><li><a href="global.html#outSlice">outSlice</a></li><li><a href="global.html#patchSlice">patchSlice</a></li><li><a href="global.html#pickTicks">pickTicks</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li><li><a href="global.html#renameSlices">renameSlices</a></li><li><a href="global.html#watchEsc">watchEsc</a></li></ul>
+    
+</nav>
+
+<div id="main">
+    
+    <h1 class="page-title">sliceThemes.mjs</h1>
+    
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import oc from 'wsemi/src/color.mjs'
+
+
+//剖面面板之主題色(opt.sliceTheme、opt.sliceColors)
+//對比之下限: 文字4.5; 圖示、邊框、軌道、範圍、標記、焦點框3. 面板底色為半透明, 故以疊在白底與黑底場景後各算一次, 皆須達下限
+//例外: 標記疊在等分範圍上時兩者顏色相近, 改以標記外之2px外框線(markOutline)辨識
+let sliceThemes = {
+    dark: {
+        panelBackground: 'rgba(32,33,36,0.94)',
+        headBackground: '#2b2d31', //標題列、彈窗
+        groupBackground: '#45484f',
+        inputBackground: '#141518',
+        text: '#e8e8ea',
+        subText: '#b4b6bb',
+        hiddenText: '#a0a2a7', //只用於面板底色上
+        tickText: '#d0d2d6',
+        icon: '#c3c5c9',
+        border: '#85888f',
+        track: '#7a7d84', //滑桿、位置軌道、寬度把手
+        range: '#e4e6ea', //等分範圍
+        mark: '#ffffff',
+        focus: '#5cc8e6', //焦點框、作用中圖示
+        warn: '#ffc861',
+    },
+    light: {
+        panelBackground: 'rgba(255,255,255,0.96)',
+        headBackground: '#f0f1f3',
+        groupBackground: '#e2e4e8',
+        inputBackground: '#ffffff',
+        text: '#24262a',
+        subText: '#54575d',
+        hiddenText: '#62656b',
+        tickText: '#54575d',
+        icon: '#4a4d53',
+        border: '#7c8087',
+        track: '#868a91',
+        range: '#33363b',
+        mark: '#0f1114',
+        focus: '#0b6f8c',
+        warn: '#8a5200',
+    },
+}
+
+
+//設定表之列[鍵名, 種類, 預設值], 預設null代表取主題色
+let rowsSliceColors = Object.keys(sliceThemes.dark).map((key) => [key, 'color', null])
+
+
+/**
+ * 取得面板所用之全部顏色
+ *
+ * @param {String} theme 輸入主題, 可選'dark'、'light'
+ * @param {Object} colors 輸入各子鍵之自訂顏色, 為null者取主題色
+ * @returns {Object} 回傳各子鍵之顏色, 另含hover與press(滑過與按下時疊加於底色上之顏色, 為主要文字色之10%與16%)、markOutline(標記之外框線, 為面板底色之不透明值)
+ */
+let getSliceColors = (theme, colors) => {
+    let r = Object.fromEntries(Object.entries(sliceThemes[theme]).map(([key, color]) => [key, colors[key] === null ? color : colors[key]]))
+    let withAlpha = (color, ratio) => {
+        let c = oc.toRgba(color)
+        return oc.toRgbaString({ ...c, a: c.a * ratio })
+    }
+    return {
+        ...r,
+        hover: withAlpha(r.text, 0.1),
+        press: withAlpha(r.text, 0.16),
+        markOutline: oc.toRgbaString({ ...oc.toRgba(r.panelBackground), a: 1 }),
+    }
+}
+
+
+export {
+    sliceThemes,
+    rowsSliceColors,
+    getSliceColors
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+    
+    
+</div>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 28 2026 16:17:02 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+</footer>
+
+<script>prettyPrint();</script>
+<script src="scripts/polyfill.js"></script>
+<script src="scripts/linenumber.js"></script>
+
+
+
+</body>
+</html>

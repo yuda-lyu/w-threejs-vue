@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+    <meta charset="utf-8">
+    <title>sliceTexts.mjs - Documentation</title>
+    
+    
+    <script src="scripts/prettify/prettify.js"></script>
+    <script src="scripts/prettify/lang-css.js"></script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc.css">
+    <script src="scripts/nav.js" defer></script>
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+
+<input type="checkbox" id="nav-trigger" class="nav-trigger" />
+<label for="nav-trigger" class="navicon-button x">
+  <div class="navicon"></div>
+</label>
+
+<label for="nav-trigger" class="overlay"></label>
+
+<nav >
+    
+    
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-SlicePanel.html">SlicePanel</a></li><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#calcExtent">calcExtent</a></li><li><a href="global.html#calcFrame">calcFrame</a></li><li><a href="global.html#calcPanelLayout">calcPanelLayout</a></li><li><a href="global.html#calcRange">calcRange</a></li><li><a href="global.html#calcReorder">calcReorder</a></li><li><a href="global.html#calcSection">calcSection</a></li><li><a href="global.html#copyOpt">copyOpt</a></li><li><a href="global.html#createCutter">createCutter</a></li><li><a href="global.html#createSlices">createSlices</a></li><li><a href="global.html#explodeSlice">explodeSlice</a></li><li><a href="global.html#fillPolygons">fillPolygons</a></li><li><a href="global.html#fillText">fillText</a></li><li><a href="global.html#fitOffset">fitOffset</a></li><li><a href="global.html#genSamples">genSamples</a></li><li><a href="global.html#getAxes">getAxes</a></li><li><a href="global.html#getColorTexts">getColorTexts</a></li><li><a href="global.html#getLimits">getLimits</a></li><li><a href="global.html#getMarks">getMarks</a></li><li><a href="global.html#getMovePatch">getMovePatch</a></li><li><a href="global.html#getNewPlace">getNewPlace</a></li><li><a href="global.html#getPlace">getPlace</a></li><li><a href="global.html#getPlanes">getPlanes</a></li><li><a href="global.html#getSliceColors">getSliceColors</a></li><li><a href="global.html#getStep">getStep</a></li><li><a href="global.html#getTols">getTols</a></li><li><a href="global.html#isInside">isInside</a></li><li><a href="global.html#moveLine">moveLine</a></li><li><a href="global.html#nameSlices">nameSlices</a></li><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#normSlice">normSlice</a></li><li><a href="global.html#normSlices">normSlices</a></li><li><a href="global.html#orderSections">orderSections</a></li><li><a href="global.html#outSlice">outSlice</a></li><li><a href="global.html#patchSlice">patchSlice</a></li><li><a href="global.html#pickTicks">pickTicks</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li><li><a href="global.html#renameSlices">renameSlices</a></li><li><a href="global.html#watchEsc">watchEsc</a></li></ul>
+    
+</nav>
+
+<div id="main">
+    
+    <h1 class="page-title">sliceTexts.mjs</h1>
+    
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>//剖面之介面文字(opt.sliceTexts)之子鍵與預設; 大括號內為代入位置, 自訂文字未含者不代入
+
+
+let sliceTexts = {
+
+    //自動名稱, {n}為流水號
+    nameX: 'X{n}',
+    nameY: 'Y{n}',
+    nameLine: 'Oblique {n}',
+    nameXSplit: 'X multi {n}',
+    nameYSplit: 'Y multi {n}',
+    nameLineSplit: 'Oblique multi {n}',
+
+    //標題列
+    head: 'Slice tool',
+    dock: 'Position',
+    dockTopLeft: 'Top left',
+    dockTopRight: 'Top right',
+    dockBottomLeft: 'Bottom left',
+    dockBottomRight: 'Bottom right',
+    close: 'Close',
+    dragWidth: 'Drag to change width, double-click to reset',
+
+    //群組
+    groupX: 'X slices',
+    groupY: 'Y slices',
+    groupLine: 'Oblique slices',
+    fold: 'Collapse',
+    unfold: 'Expand',
+    empty: 'No slice yet',
+    add: 'Add single slice',
+    split: 'Add multiple slices',
+    showAll: 'Show all',
+    hideAll: 'Hide all',
+    rulerTip: 'Double-click to add a slice here',
+    shiftTip: 'Distance from the model center',
+
+    //列
+    show: 'Show',
+    hide: 'Hide',
+    edit: 'Edit',
+    remove: 'Delete',
+    move: 'Drag to reorder',
+    rename: 'Double-click to rename',
+
+    //編輯區
+    name: 'Name',
+    pos: 'Position',
+    shift: 'Shift',
+    azimuth: 'Azimuth',
+    dip: 'Dip',
+    elevation: 'Elevation of the tilt axis',
+    pointA: 'Point A',
+    pointB: 'Point B',
+    coordX: 'X',
+    coordY: 'Y',
+    splitNum: 'Slices',
+    splitRange: 'Range',
+    splitFrom: 'From',
+    splitTo: 'To',
+    splitSummary: '{num} slices, {blocks} blocks', //{blocks}為片數加1
+    splitSize: '{size} per block',
+    explode: 'Break into single slices',
+    sectPosition: 'Position',
+    sectStyle: 'Appearance',
+    opacity: 'Face opacity',
+    opacityHint: 'The filled face of the slice',
+    frame: 'Frame line',
+    frameHint: 'The outer outline of the slice',
+    line: 'Intersection lines',
+    lineHint: 'Where the slice crosses each solid',
+    lineWidth: 'Line width',
+    lineColor: 'Line color',
+    applyAll: 'Apply lines to all slices',
+
+    //切除
+    clip: 'Clip model',
+    clipNone: 'None',
+    clipXPositive: 'Larger X side',
+    clipXNegative: 'Smaller X side',
+    clipYPositive: 'Larger Y side',
+    clipYNegative: 'Smaller Y side',
+    clipLinePositive: 'Right side of A to B',
+    clipLineNegative: 'Left side of A to B',
+
+    //復原與警告
+    undo: 'Undo',
+    warnOpenMesh: 'The model is not closed, so part of this slice is not filled',
+    warnRepeatedFace: 'The model has repeated or missing triangles, so part of this slice may be wrong',
+    warnFillMismatch: 'Part of this slice could not be filled, so only its lines are drawn',
+
+    //選色器
+    colorConfirm: 'Confirm',
+    colorField: 'Color field',
+    colorPalette: 'Palette',
+    colorPick: 'Pick from screen',
+    colorHue: 'Hue',
+    colorAlpha: 'Alpha',
+    colorOri: 'Current',
+    colorNew: 'New',
+
+}
+
+
+//設定表之列[鍵名, 種類, 預設值]
+let rowsSliceTexts = Object.entries(sliceTexts).map(([key, text]) => [key, 'str', text])
+
+
+/**
+ * 將文字內之{鍵名}換為所給之值, 未給值之鍵名維持原文
+ *
+ * @param {String} text 輸入文字
+ * @param {Object} values 輸入{ 鍵名: 值 }
+ * @returns {String} 回傳代入後之文字
+ */
+let fillText = (text, values) => text.replace(/\{(\w+)\}/g, (s, key) => Object.hasOwn(values, key) ? String(values[key]) : s)
+
+
+/**
+ * 取得選色器(WColorSelect)各文字屬性
+ *
+ * @param {Object} texts 輸入文字表
+ * @returns {Object} 回傳WColorSelect之屬性
+ */
+let getColorTexts = (texts) => ({
+    btnText: texts.colorConfirm,
+    menuIconHsvaTooltip: texts.colorField,
+    menuIconLumpTooltip: texts.colorPalette,
+    menuIconEyeDropperTooltip: texts.colorPick,
+    hueTooltip: texts.colorHue,
+    alphaTooltip: texts.colorAlpha,
+    colorBlockOriTooltip: texts.colorOri,
+    colorBlockNewTooltip: texts.colorNew,
+})
+
+
+export {
+    sliceTexts,
+    rowsSliceTexts,
+    fillText,
+    getColorTexts
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+    
+    
+</div>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 28 2026 16:17:02 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+</footer>
+
+<script>prettyPrint();</script>
+<script src="scripts/polyfill.js"></script>
+<script src="scripts/linenumber.js"></script>
+
+
+
+</body>
+</html>

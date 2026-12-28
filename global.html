@@ -29,7 +29,7 @@
 <nav >
     
     
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#calcExtent">calcExtent</a></li><li><a href="global.html#calcFrame">calcFrame</a></li><li><a href="global.html#calcRange">calcRange</a></li><li><a href="global.html#calcSection">calcSection</a></li><li><a href="global.html#copyOpt">copyOpt</a></li><li><a href="global.html#createCutter">createCutter</a></li><li><a href="global.html#createSlices">createSlices</a></li><li><a href="global.html#explodeSlice">explodeSlice</a></li><li><a href="global.html#fillPolygons">fillPolygons</a></li><li><a href="global.html#fitOffset">fitOffset</a></li><li><a href="global.html#genSamples">genSamples</a></li><li><a href="global.html#getAxes">getAxes</a></li><li><a href="global.html#getPlace">getPlace</a></li><li><a href="global.html#getPlanes">getPlanes</a></li><li><a href="global.html#getTols">getTols</a></li><li><a href="global.html#isInside">isInside</a></li><li><a href="global.html#moveLine">moveLine</a></li><li><a href="global.html#nameSlices">nameSlices</a></li><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#normSlice">normSlice</a></li><li><a href="global.html#normSlices">normSlices</a></li><li><a href="global.html#orderSections">orderSections</a></li><li><a href="global.html#outSlice">outSlice</a></li><li><a href="global.html#patchSlice">patchSlice</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-SlicePanel.html">SlicePanel</a></li><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#calcExtent">calcExtent</a></li><li><a href="global.html#calcFrame">calcFrame</a></li><li><a href="global.html#calcPanelLayout">calcPanelLayout</a></li><li><a href="global.html#calcRange">calcRange</a></li><li><a href="global.html#calcReorder">calcReorder</a></li><li><a href="global.html#calcSection">calcSection</a></li><li><a href="global.html#copyOpt">copyOpt</a></li><li><a href="global.html#createCutter">createCutter</a></li><li><a href="global.html#createSlices">createSlices</a></li><li><a href="global.html#explodeSlice">explodeSlice</a></li><li><a href="global.html#fillPolygons">fillPolygons</a></li><li><a href="global.html#fillText">fillText</a></li><li><a href="global.html#fitOffset">fitOffset</a></li><li><a href="global.html#genSamples">genSamples</a></li><li><a href="global.html#getAxes">getAxes</a></li><li><a href="global.html#getColorTexts">getColorTexts</a></li><li><a href="global.html#getLimits">getLimits</a></li><li><a href="global.html#getMarks">getMarks</a></li><li><a href="global.html#getMovePatch">getMovePatch</a></li><li><a href="global.html#getNewPlace">getNewPlace</a></li><li><a href="global.html#getPlace">getPlace</a></li><li><a href="global.html#getPlanes">getPlanes</a></li><li><a href="global.html#getSliceColors">getSliceColors</a></li><li><a href="global.html#getStep">getStep</a></li><li><a href="global.html#getTols">getTols</a></li><li><a href="global.html#isInside">isInside</a></li><li><a href="global.html#moveLine">moveLine</a></li><li><a href="global.html#nameSlices">nameSlices</a></li><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#normSlice">normSlice</a></li><li><a href="global.html#normSlices">normSlices</a></li><li><a href="global.html#orderSections">orderSections</a></li><li><a href="global.html#outSlice">outSlice</a></li><li><a href="global.html#patchSlice">patchSlice</a></li><li><a href="global.html#pickTicks">pickTicks</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li><li><a href="global.html#renameSlices">renameSlices</a></li><li><a href="global.html#watchEsc">watchEsc</a></li></ul>
     
 </nav>
 
@@ -569,6 +569,164 @@
 
     
 
+    <h4 class="name" id="calcPanelLayout"><span class="type-signature"></span>calcPanelLayout<span class="signature">(v)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>計算面板之版面</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="slicePanelCalc.mjs.html">slicePanelCalc.mjs</a>, <a href="slicePanelCalc.mjs.html#line249">line 249</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>v</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入{ width, menu, legend, space, want }, width為圖台寬度, menu為選單右緣之位置, legend為圖例寬度(不顯示為0), space為間距, want為指定之寬度(未指定為null), 單位px</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳{ isLegend, width, widthMax, left }, isLegend為是否仍顯示圖例, left為停駐左側時之位置</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
     <h4 class="name" id="calcRange"><span class="type-signature"></span>calcRange<span class="signature">(boxes)</span><span class="type-signature"> &rarr; {Object|null}</span></h4>
 
     
@@ -715,6 +873,212 @@
 |
 
 <span class="param-type">null</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id="calcReorder"><span class="type-signature"></span>calcReorder<span class="signature">(boxes, from, move)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>計算拖曳列時各列之位移</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="slicePanelCalc.mjs.html">slicePanelCalc.mjs</a>, <a href="slicePanelCalc.mjs.html#line216">line 216</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>boxes</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入按下時各列之{ top, height }, 依序</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>from</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入被拖曳列之索引</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>move</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入指標之移動量, 單位px</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳{ index, shifts }, index為放開後之索引, shifts為各列之位移; 被拖曳列不移出清單</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
 
 
 
@@ -1376,7 +1740,7 @@ console.log(copyOpt(opt))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="atSlices.mjs.html">atSlices.mjs</a>, <a href="atSlices.mjs.html#line54">line 54</a>
+        <a href="atSlices.mjs.html">atSlices.mjs</a>, <a href="atSlices.mjs.html#line55">line 55</a>
     </li></ul></dd>
     
 
@@ -1710,7 +2074,7 @@ console.log(copyOpt(opt))
 
             
 
-            <td class="description last"><p>輸入清單內容由操作改變時之函數, 格式為(slices)=&gt;{}</p></td>
+            <td class="description last"><p>輸入清單內容由操作改變時之函數, 格式為(slices, done)=&gt;{}, done於拖曳過程為false, 其餘為true</p></td>
         </tr>
 
     
@@ -1777,6 +2141,38 @@ console.log(copyOpt(opt))
             
 
             <td class="description last"><p>輸入sliceStyle之正規化結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>sliceTexts</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>輸入sliceTexts之正規化結果</p></td>
         </tr>
 
     
@@ -2287,6 +2683,188 @@ console.log(copyOpt(opt))
     <dd>
         
 <span class="param-type">Object</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id="fillText"><span class="type-signature"></span>fillText<span class="signature">(text, values)</span><span class="type-signature"> &rarr; {String}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>將文字內之{鍵名}換為所給之值, 未給值之鍵名維持原文</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="sliceTexts.mjs.html">sliceTexts.mjs</a>, <a href="sliceTexts.mjs.html#line116">line 116</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>text</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入文字</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>values</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入{ 鍵名: 值 }</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳代入後之文字</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">String</span>
 
 
 
@@ -2931,6 +3509,994 @@ console.log(copyOpt(opt))
 
     
 
+    <h4 class="name" id="getColorTexts"><span class="type-signature"></span>getColorTexts<span class="signature">(texts)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>取得選色器(WColorSelect)各文字屬性</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="sliceTexts.mjs.html">sliceTexts.mjs</a>, <a href="sliceTexts.mjs.html#line125">line 125</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>texts</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入文字表</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳WColorSelect之屬性</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id="getLimits"><span class="type-signature"></span>getLimits<span class="signature">(slice, key, bounds)</span><span class="type-signature"> &rarr; {Array}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>計算標記可移動之範圍: 起點與終點維持原次序, 兩者至少相距1個步進</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="slicePanelCalc.mjs.html">slicePanelCalc.mjs</a>, <a href="slicePanelCalc.mjs.html#line101">line 101</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>slice</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入剖面</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>key</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入標記之key</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>bounds</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入剖面範圍</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳[小,大], 軌道值</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Array</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id="getMarks"><span class="type-signature"></span>getMarks<span class="signature">(slice, bounds)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>計算剖面於軌道上之標記</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="slicePanelCalc.mjs.html">slicePanelCalc.mjs</a>, <a href="slicePanelCalc.mjs.html#line77">line 77</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>slice</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入剖面</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>bounds</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">null</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入剖面範圍</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳{ marks: [{ key, value }], parts: [各片之軌道值] }, 單一剖面之key為'pos'(斜向者為'shift'), 等分剖面為'from'與'to'; 無模型時皆為空陣列</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id="getMovePatch"><span class="type-signature"></span>getMovePatch<span class="signature">(slice, key, value, bounds)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>產生將標記移至某軌道值之更新內容, 供updateSlice使用</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="slicePanelCalc.mjs.html">slicePanelCalc.mjs</a>, <a href="slicePanelCalc.mjs.html#line125">line 125</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>slice</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入剖面, 斜向者為按下時之內容, 使連續拖曳不累積誤差</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>key</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入標記之key</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>value</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入軌道值</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>bounds</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入剖面範圍</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳更新內容, 只含所改之鍵</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id="getNewPlace"><span class="type-signature"></span>getNewPlace<span class="signature">(type, slices, bounds)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>決定新增單一剖面之位置</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="slicePanelCalc.mjs.html">slicePanelCalc.mjs</a>, <a href="slicePanelCalc.mjs.html#line143">line 143</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入剖面種類</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>slices</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入現有之全部剖面</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>bounds</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">null</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入剖面範圍</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳位置鍵: 範圍中點尚無同型之平面者為{}(未定, 隨模型中點), 否則為最大空隙之中點</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
     <h4 class="name" id="getPlace"><span class="type-signature"></span>getPlace<span class="signature">(slice, range, getExtent)</span><span class="type-signature"> &rarr; {Object}</span></h4>
 
     
@@ -3331,6 +4897,349 @@ console.log(copyOpt(opt))
     <dd>
         
 <span class="param-type">Object</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id="getSliceColors"><span class="type-signature"></span>getSliceColors<span class="signature">(theme, colors)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>取得面板所用之全部顏色</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="sliceThemes.mjs.html">sliceThemes.mjs</a>, <a href="sliceThemes.mjs.html#line56">line 56</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>theme</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入主題, 可選'dark'、'light'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>colors</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入各子鍵之自訂顏色, 為null者取主題色</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳各子鍵之顏色, 另含hover與press(滑過與按下時疊加於底色上之顏色, 為主要文字色之10%與16%)、markOutline(標記之外框線, 為面板底色之不透明值)</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id="getStep"><span class="type-signature"></span>getStep<span class="signature">(bounds)</span><span class="type-signature"> &rarr; {Number}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>計算步進: 剖面範圍水平較大邊長之千分之一以下之10之次方</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="slicePanelCalc.mjs.html">slicePanelCalc.mjs</a>, <a href="slicePanelCalc.mjs.html#line35">line 35</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>bounds</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">null</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入剖面範圍</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳步進, 無模型或水平範圍為0時為1</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Number</span>
 
 
 
@@ -3942,7 +5851,7 @@ console.log(copyOpt(opt))
 
     
 
-    <h4 class="name" id="nameSlices"><span class="type-signature"></span>nameSlices<span class="signature">(slices)</span><span class="type-signature"> &rarr; {Array}</span></h4>
+    <h4 class="name" id="nameSlices"><span class="type-signature"></span>nameSlices<span class="signature">(slices, texts)</span><span class="type-signature"> &rarr; {Array}</span></h4>
 
     
 
@@ -3958,7 +5867,7 @@ console.log(copyOpt(opt))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="normSlices.mjs.html">normSlices.mjs</a>, <a href="normSlices.mjs.html#line251">line 251</a>
+        <a href="normSlices.mjs.html">normSlices.mjs</a>, <a href="normSlices.mjs.html#line253">line 253</a>
     </li></ul></dd>
     
 
@@ -4051,6 +5960,30 @@ console.log(copyOpt(opt))
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>texts</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入文字表</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -4100,7 +6033,7 @@ console.log(copyOpt(opt))
 
     
 
-    <h4 class="name" id="normCompOpt"><span class="type-signature"></span>normCompOpt<span class="signature">(key, v)</span><span class="type-signature"> &rarr; {Number|String|null}</span></h4>
+    <h4 class="name" id="normCompOpt"><span class="type-signature"></span>normCompOpt<span class="signature">(key, v)</span><span class="type-signature"> &rarr; {*}</span></h4>
 
     
 
@@ -4116,7 +6049,7 @@ console.log(copyOpt(opt))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line279">line 279</a>
+        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line295">line 295</a>
     </li></ul></dd>
     
 
@@ -4205,7 +6138,7 @@ console.log(copyOpt(opt))
 
             
 
-            <td class="description last"><p>輸入設定鍵名字串, 須為width、height、menuYShift、legendHeight、legendHeightMax、legendBackgroundColor之一</p></td>
+            <td class="description last"><p>輸入設定鍵名字串, 須為rowsComp所列之鍵</p></td>
         </tr>
 
     
@@ -4266,13 +6199,7 @@ console.log(copyOpt(opt))
     </dt>
     <dd>
         
-<span class="param-type">Number</span>
-|
-
-<span class="param-type">String</span>
-|
-
-<span class="param-type">null</span>
+<span class="param-type">*</span>
 
 
 
@@ -4304,7 +6231,7 @@ console.log(copyOpt(opt))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line288">line 288</a>
+        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line304">line 304</a>
     </li></ul></dd>
     
 
@@ -4465,7 +6392,7 @@ console.log(copyOpt(opt))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line269">line 269</a>
+        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line285">line 285</a>
     </li></ul></dd>
     
 
@@ -4699,7 +6626,7 @@ console.log(copyOpt(opt))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="normSlices.mjs.html">normSlices.mjs</a>, <a href="normSlices.mjs.html#line100">line 100</a>
+        <a href="normSlices.mjs.html">normSlices.mjs</a>, <a href="normSlices.mjs.html#line101">line 101</a>
     </li></ul></dd>
     
 
@@ -4904,7 +6831,7 @@ console.log(copyOpt(opt))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="normSlices.mjs.html">normSlices.mjs</a>, <a href="normSlices.mjs.html#line170">line 170</a>
+        <a href="normSlices.mjs.html">normSlices.mjs</a>, <a href="normSlices.mjs.html#line171">line 171</a>
     </li></ul></dd>
     
 
@@ -5273,7 +7200,7 @@ console.log(copyOpt(opt))
 
     
 
-    <h4 class="name" id="outSlice"><span class="type-signature"></span>outSlice<span class="signature">(slice, sliceStyle, place)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    <h4 class="name" id="outSlice"><span class="type-signature"></span>outSlice<span class="signature">(slice, sliceStyle, place, texts)</span><span class="type-signature"> &rarr; {Object}</span></h4>
 
     
 
@@ -5289,7 +7216,7 @@ console.log(copyOpt(opt))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="normSlices.mjs.html">normSlices.mjs</a>, <a href="normSlices.mjs.html#line282">line 282</a>
+        <a href="normSlices.mjs.html">normSlices.mjs</a>, <a href="normSlices.mjs.html#line306">line 306</a>
     </li></ul></dd>
     
 
@@ -5430,6 +7357,30 @@ console.log(copyOpt(opt))
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>texts</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入文字表</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -5496,7 +7447,7 @@ console.log(copyOpt(opt))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="normSlices.mjs.html">normSlices.mjs</a>, <a href="normSlices.mjs.html#line203">line 203</a>
+        <a href="normSlices.mjs.html">normSlices.mjs</a>, <a href="normSlices.mjs.html#line204">line 204</a>
     </li></ul></dd>
     
 
@@ -5826,6 +7777,295 @@ console.log(copyOpt(opt))
 
     
 
+    <h4 class="name" id="pickTicks"><span class="type-signature"></span>pickTicks<span class="signature">(range, width, measure, pad<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Array}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>產生共用刻度: 刻度皆落在範圍內, 個數依文字寬度取可放下之最多者; 兩端之文字超出軌道容許外伸者內移</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="slicePanelCalc.mjs.html">slicePanelCalc.mjs</a>, <a href="slicePanelCalc.mjs.html#line188">line 188</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>range</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array</span>
+|
+
+<span class="param-type">null</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入軌道範圍[小,大]</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>width</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入軌道寬度, 單位px</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>measure</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入量測文字寬度之函數, 格式為(text)=&gt;寬度px</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>pad</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>0</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入文字於軌道兩端各可外伸之寬度, 單位px, 預設0</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳[{ value, text, x, xText }], x為刻度之位置, xText為文字中心之位置, 單位px; 無模型或寬度為0時為空陣列</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Array</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
     <h4 class="name" id="readPlot3dOpts"><span class="type-signature"></span>readPlot3dOpts<span class="signature">(opt, rd<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Object}</span></h4>
 
     
@@ -5837,13 +8077,13 @@ console.log(copyOpt(opt))
     
     <dt class="tag-description">Description:</dt>
     <dd class="tag-description"><ul class="dummy"><li><p>依設定表讀取plot3d之全部設定鍵, 只讀opt之自有屬性且每鍵一次</p>
-<p>剖面之鍵(slices、sliceStyle)給了而無效者, 於opt.debug為true時提示</p></li></ul></dd>
+<p>剖面之鍵(slices、sliceStyle、sliceTexts)給了而無效者, 於opt.debug為true時提示</p></li></ul></dd>
     
 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line300">line 300</a>
+        <a href="plot3dOpts.mjs.html">plot3dOpts.mjs</a>, <a href="plot3dOpts.mjs.html#line316">line 316</a>
     </li></ul></dd>
     
 
@@ -6025,6 +8265,347 @@ console.log(copyOpt(opt))
 
 
         
+            
+
+    
+
+    <h4 class="name" id="renameSlices"><span class="type-signature"></span>renameSlices<span class="signature">(slices, texts)</span><span class="type-signature"> &rarr; {Array}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>文字表更換後重新檢視自動名稱之流水號: 保留原號, 只有與明確給過之名稱或前面之自動名稱相同者重編</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="normSlices.mjs.html">normSlices.mjs</a>, <a href="normSlices.mjs.html#line280">line 280</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>slices</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入內部定義陣列, 其no會被寫入</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>texts</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入更換後之文字表</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳輸入之陣列</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Array</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id="watchEsc"><span class="type-signature"></span>watchEsc<span class="signature">(fun)</span><span class="type-signature"> &rarr; {function}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>監看拖曳期間之Esc: 按下時執行fun一次即結束監看, 該次按鍵不交給頁面其他元素; 輸入法組字中者不算
+於window之捕獲階段攔截, 故不得留到拖曳之後: 視窗失去焦點時(可能收不到放開)亦結束監看, 使其後之Esc照常交給頁面</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="watchEsc.mjs.html">watchEsc.mjs</a>, <a href="watchEsc.mjs.html#line8">line 8</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>fun</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>輸入按Esc時執行之函數</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳結束監看之函數, 可重複呼叫</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">function</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
     
 
     
@@ -6044,7 +8625,7 @@ console.log(copyOpt(opt))
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Sun Dec 27 2026 23:20:52 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 28 2026 16:17:02 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>
