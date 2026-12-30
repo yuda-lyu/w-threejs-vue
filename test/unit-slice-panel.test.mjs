@@ -786,7 +786,7 @@ describe('unit-slice-panel', function() {
             let rows = [
                 ['menuSliceIcon', 'icon-a', () => menu().icon],
                 ['menuSliceTooltip', '剖面', () => menu().tooltip],
-                ['slicePanelHeightMax', 321, () => vm.slicePanelHeightMaxInp],
+                ['slicePanelHeightMax', 321, () => vm.slicePanelHeights.heightMax],
                 ['sliceTexts', { head: 'A' }, () => ({ head: vm.sliceTexts.head })],
                 ['useMenuItemSlice', false, () => !!menu()],
             ]

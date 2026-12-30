@@ -4,6 +4,8 @@ node toolg/modifyReadme.mjs
 node toolg/cleanFolder.mjs
 ./node_modules/.bin/jsdoc -c .jsdoc
 
+node toolg/gDistRollupWorkerFuncs.mjs
+
 node toolg/gDistApp.mjs
 
 node toolg/gExtractHtml.mjs

@@ -31,10 +31,30 @@ let createGuard = (ev) => {
         }
     }
 
-    //emit, 發送事件, 監聽者拋錯之處置同call
-    let emit = (...args) => {
+    //send, 發送一次, 逐一呼叫監聽者: 某監聽者拋錯者, 其餘照常呼叫; 同步拋出之錯誤依序加入list
+    let send = (name, args, list) => {
+        let isSync = true
+        evEmit(ev, name, args, {
+            funError: (err) => {
+                if (isSync) {
+                    list.push(err)
+                }
+                else {
+                    Promise.reject(err) //監聽者回傳之Promise被拒絕者, 維持為未處理之拒絕, 不吞掉
+                }
+            },
+        })
+        isSync = false
+    }
+
+    //emit, 發送事件, 全部監聽者皆呼叫後才拋出第一個錯誤, 其處置同call
+    let emit = (name, ...args) => {
         call(() => {
-            ev.emit(...args)
+            let list = []
+            send(name, args, list)
+            if (list.length > 0) {
+                throw list[0]
+            }
         })
     }
 
@@ -45,22 +65,6 @@ let createGuard = (ev) => {
         //queue, 本次最外層之呼叫所受理之各次引數(含已送出者), 不在發送中時為null
         let queue = null
 
-        //send, 發送一次, 逐一呼叫監聽者, 同步拋出之錯誤加入list
-        let send = (args, list) => {
-            let isSync = true
-            evEmit(ev, name, args, {
-                funError: (err) => {
-                    if (isSync) {
-                        list.push(err)
-                    }
-                    else {
-                        Promise.reject(err) //監聽者回傳之Promise被拒絕者, 維持為未處理之拒絕, 不吞掉
-                    }
-                },
-            })
-            isSync = false
-        }
-
         let run = () => {
             let list = []
             let isOver = () => queue.length > numEmitMax
@@ -68,7 +72,7 @@ let createGuard = (ev) => {
                 if (isStop() || isOver()) {
                     break
                 }
-                send(args, list)
+                send(name, args, list)
             }
             if (isOver()) {
                 throw new Error(`${name}: listeners keep causing the event, stopped after ${numEmitMax} times in one call`)

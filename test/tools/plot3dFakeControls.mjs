@@ -1,4 +1,4 @@
-//plot3d測試用之camera-controls替身: 只保存方位角與極角, 不移動相機; 動作之位元取自真套件, 事件與每格是否更新由測試指定
+//plot3d測試用之camera-controls替身: 只保存方位角、極角與平移量, 不移動相機; 動作之位元取自真套件, 事件與每格是否更新由測試指定
 import CameraControlsReal from 'camera-controls'
 
 
@@ -17,6 +17,8 @@ export default class CameraControls {
         this.isUpdated = false //update之回傳
         this.disposed = false
         this.numCancel = 0 //cancel之呼叫次數
+        this.focalOffset = [0, 0, 0] //平移量之現值與目標
+        this.focalOffsetEnd = [0, 0, 0]
         this.listeners = new Map()
         globalThis.__plot3dFakes.controls.push(this)
     }
@@ -43,6 +45,18 @@ export default class CameraControls {
 
     update() {
         return this.isUpdated
+    }
+
+    getFocalOffset(out, receiveEndValue = true) {
+        let [x, y, z] = receiveEndValue ? this.focalOffsetEnd : this.focalOffset
+        return { x, y, z }
+    }
+
+    setFocalOffset(x, y, z, enableTransition = false) {
+        this.focalOffsetEnd = [x, y, z]
+        if (!enableTransition) {
+            this.focalOffset = [x, y, z]
+        }
     }
 
     dispose() {

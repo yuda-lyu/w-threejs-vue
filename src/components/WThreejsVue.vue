@@ -120,7 +120,7 @@
 
         <!-- 剖面面板, 左側兩角者位於選單與圖例右方 -->
         <SlicePanel
-            :style="`${slicePanelPosition.startsWith('top')?`top:${space+menuYShiftInp}px;`:`bottom:${space}px;`} ${slicePanelPosition.endsWith('left')?`left:${slicePanelLayout.left}px;`:`right:${space}px;`}`"
+            :style="`${slicePanelPosition.startsWith('top')?`top:${slicePanelHeights.start}px;`:`bottom:${slicePanelHeights.start}px;`} ${slicePanelPosition.endsWith('left')?`left:${slicePanelLayout.left}px;`:`right:${space}px;`}`"
             :ctl="slicePanelCtl"
             :texts="sliceTexts"
             :colors="sliceColors"
@@ -129,7 +129,7 @@
             :folds="sliceGroupsFold"
             :width="slicePanelLayout.width"
             :widthMax="slicePanelLayout.widthMax"
-            :heightMax="slicePanelHeightMaxInp"
+            :heightMax="slicePanelHeights.heightMax"
             v-if="!loading&&useSlice&&slicePanelCtl!==null"
             @close="onPanelClose"
             @change="onPanelChange"
@@ -152,6 +152,7 @@ import omit from 'lodash-es/omit.js'
 import pick from 'lodash-es/pick.js'
 import pull from 'lodash-es/pull.js'
 import isEqual from 'lodash-es/isEqual.js'
+import isObjectLike from 'lodash-es/isObjectLike.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
 import waitFun from 'wsemi/src/waitFun.mjs'
 import haskey from 'wsemi/src/haskey.mjs'
@@ -173,7 +174,7 @@ import WColorSelect from 'w-component-vue/src/components/WColorSelect.vue'
 import plot3d, { getMeshKeys, getSlicePanel } from '../js/plot3d.mjs'
 import copyOpt from '../js/copyOpt.mjs'
 import { normCompOpt, normPlot3dOpt } from '../js/plot3dOpts.mjs'
-import { calcPanelLayout } from '../js/slicePanelCalc.mjs'
+import { calcPanelLayout, calcPanelHeight } from '../js/slicePanelCalc.mjs'
 import { getColorTexts } from '../js/sliceTexts.mjs'
 import { getSliceColors } from '../js/sliceThemes.mjs'
 import SlicePanel from './slice/SlicePanel.vue'
@@ -185,10 +186,14 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
 
 
 /**
- * @vue-prop {Object} [opt={}] 輸入設定物件，預設{}；下列各設定鍵之初始化與其後更新(改值、設null、刪鍵)套用同一套規則，未給或無效值一律回到預設值(cameraPos、labelTextColor、labelTextFontFamily、labelTextFontSize、useLiteRender僅於初始化讀取，其後之更新不生效)
+ * @vue-prop {Object} [opt={}] 輸入設定物件，預設{}，未給、null、不為物件或無法讀取者視為{}；下列各設定鍵之初始化與其後更新(改值、設null、刪鍵)套用同一套規則，未給或無效值一律回到預設值(cameraPos、labelTextColor、labelTextFontFamily、labelTextFontSize、useLiteRender僅於初始化讀取，其後之更新不生效)
  * @vue-prop {Number} [opt.width=0] 輸入元件寬度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0
  * @vue-prop {Number} [opt.height=0] 輸入元件高度數字，單位px，須為大於等於0之有限數或數字字串，未給或無效取預設0
- * @vue-prop {Array} [opt.items=[]] 輸入3D場景中要渲染的物件資料陣列，預設[]；元素之color未給或無法解析時取'#fff'；載入失敗之元素略過，其餘照常顯示，setMeshColor等方法所用之模型索引依已載入者之順序
+ * @vue-prop {Array} [opt.items=[]] 輸入3D場景中要渲染的物件資料陣列，預設[]；元素之color未給或無法解析時取'#fff'；載入失敗之元素略過，其餘照常顯示，setMeshColor等方法所用之模型索引依已載入者之順序；元素之各鍵如下
+ * @vue-prop {String} opt.items[].url 輸入模型檔之網址字串
+ * @vue-prop {String} [opt.items[].type] 輸入模型檔之格式字串，可選'stl'、'vtp'，不分大小寫，未給時取url之副檔名(不計第一個?或#以後之部分)；url沒有副檔名(如blob:網址)者必填，否則該檔載入失敗
+ * @vue-prop {String} [opt.items[].name] 輸入名稱字串，用於圖例與模型之標籤
+ * @vue-prop {String} [opt.items[].color='#fff'] 輸入顏色字串，可含透明度，未給或無法解析時取預設'#fff'
  * @vue-prop {String} [opt.backgroundColor='#222'] 輸入場景背景色字串，須為可解析之顏色，未給或無效取預設'#222'
  * @vue-prop {Boolean} [opt.useAutoRotate=false] 輸入是否啟用自動旋轉布林值，只收true或false，未給或無效取預設false
  * @vue-prop {Number} [opt.autoRotateDeg=20] 輸入自動旋轉角度數字，單位度，須為有限數或數字字串，未給或無效取預設20
@@ -272,9 +277,9 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Number} [opt.cameraNear=0.1] 輸入相機近裁剪面數字，須為大於0之有限數或數字字串，未給或無效取預設0.1
  * @vue-prop {Number} [opt.cameraFar=1000] 輸入相機遠裁剪面數字，須為大於0之有限數或數字字串，未給或無效取預設1000
  * @vue-prop {Number} [opt.cameraOrthographicRatio=0.5] 輸入正交相機比例數字，須為大於0之有限數或數字字串，未給或無效取預設0.5
- * @vue-prop {Number} [opt.cameraAzimuthAngle=130] 輸入相機方位角(水平角度)數字，因可通過UI改變導致Vue無法監聽變數有變而觸發computed，故建議直接使用setCameraAzimuthAngle變更，須為有限數或數字字串，未給或無效取預設130
- * @vue-prop {Number} [opt.cameraPolarAngle=50] 輸入相機極角(垂直角度)數字，因可通過UI改變導致Vue無法監聯變數有變而觸發computed，故建議直接使用setCameraPolarAngle變更，須為有限數或數字字串，未給或無效取預設50
- * @vue-prop {Array} [opt.cameraPos] 輸入相機初始位置座標陣列，須為座標陣列[x,y,z]，元素為有限數或數字字串(未給之元素視為0)，未給或無效取預設[1,1,1]
+ * @vue-prop {Number} [opt.cameraAzimuthAngle=130] 輸入相機方位角(水平角度)數字，單位度，因可通過UI改變導致Vue無法監聽變數有變而觸發computed，故建議直接使用setCameraAzimuthAngle變更，須為有限數或數字字串；未給或無效時，有給opt.cameraPos者取該位置之方位角，否則取預設130
+ * @vue-prop {Number} [opt.cameraPolarAngle=50] 輸入相機極角(垂直角度)數字，單位度，因可通過UI改變導致Vue無法監聽變數有變而觸發computed，故建議直接使用setCameraPolarAngle變更，須為有限數或數字字串；未給或無效時，有給opt.cameraPos者取該位置之極角，否則取預設50
+ * @vue-prop {Array} [opt.cameraPos] 輸入相機初始位置座標陣列，須為座標陣列[x,y,z]，元素為有限數或數字字串(未給之元素視為0)，未給或無效取預設[1,1,1]；相機由該位置看向原點，另給opt.cameraAzimuthAngle或opt.cameraPolarAngle者，該角度以其為準；正上方與正下方之位置沒有方位角，取0；只決定方向，遠近由opt.cameraFov與模型範圍決定
  * @vue-prop {String} [opt.labelTextColor='#fff'] 輸入區塊標籤文字顏色字串，須為非空字串，未給或無效取預設'#fff'
  * @vue-prop {String} [opt.labelTextFontFamily='Microsoft JhengHei'] 輸入區塊標籤字型字串，須為非空字串，未給或無效取預設'Microsoft JhengHei'
  * @vue-prop {String} [opt.labelTextFontSize='0.8rem'] 輸入區塊標籤字型大小字串，須為非空字串，未給或無效取預設'0.8rem'
@@ -303,48 +308,55 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Array} [opt.sliceGroupsFold=[]] 輸入剖面面板收合之群組陣列，元素可選'x'、'y'、'line'，未知元素濾除，未給或無效取預設[]；套用時機同opt.useSlice
  * @vue-prop {String} [opt.slicePanelPosition='top-left'] 輸入剖面面板停駐角落字串，可選'top-left'、'top-right'、'bottom-left'、'bottom-right'，未給或無效取預設'top-left'；左側兩角者位於選單與圖例右方；套用時機同opt.useSlice
  * @vue-prop {Number} [opt.slicePanelWidth=null] 輸入剖面面板寬度數字，單位px，須為大於等於300之有限數或數字字串，未給或無效取預設null，即420，可用寬度不足時縮小；可用寬度不足300時，面板開啟期間不顯示圖例；套用時機同opt.useSlice
- * @vue-prop {Number} [opt.slicePanelHeightMax=null] 輸入剖面面板最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效取預設null，即圖台高度減上下間距；內容超過時只捲動清單
+ * @vue-prop {Number} [opt.slicePanelHeightMax=null] 輸入剖面面板最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效取預設null，即圖台高度減上下間距；停駐上緣者之上間距含opt.menuYShift，停駐下緣者不受其影響；面板一律不超出圖台上下緣；內容超過時只捲動清單
  * @vue-prop {Object} [opt.sliceTexts] 輸入剖面之文字物件，含面板、自動名稱與選色器之文字，未給或非空字串以外之子鍵取預設之英文；自動名稱之子鍵為nameX、nameY、nameLine、nameXSplit、nameYSplit、nameLineSplit，其內之{n}代入流水號；全部子鍵見README
  * @vue-prop {String} [opt.sliceTheme='dark'] 輸入剖面面板主題字串，可選'dark'、'light'，未給或無效取預設'dark'
  * @vue-prop {Object} [opt.sliceColors={}] 輸入剖面面板自訂顏色物件，值須為可解析之顏色，未給或無效之子鍵取主題之顏色；可給panelBackground、headBackground、groupBackground、inputBackground、text、subText、hiddenText、tickText、icon、border、track、range、mark、focus、warn
- * @vue-prop {Number} [opt.menuYShift=0] 輸入選單區域頂部位移數字，單位px，正值向下移動，須為有限數或數字字串，未給或無效取預設0
+ * @vue-prop {Number} [opt.menuYShift=0] 輸入選單區域頂部位移數字，單位px，正值向下移動，停駐上緣之剖面面板隨之移動，須為有限數或數字字串，未給或無效取預設0
  * @vue-prop {Boolean} [opt.useSetting=true] 輸入是否顯示設定選單布林值，預設true；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況
- * @vue-prop {String} [opt.menuSettingIcon] 輸入設定選單圖示SVG path字串，預設mdiCogOutline
+ * @vue-prop {String} [opt.menuSettingIcon] 輸入設定選單圖示字串，可為SVG path(如@mdi/js所匯出者)，或圖示字型之類名(如'mdi-cog'、'fas fa-cog')，後者之字型樣式表由使用端自行載入，預設mdiCogOutline
  * @vue-prop {String} [opt.menuSettingTooltip='Settings'] 輸入設定選單tooltip文字字串，預設'Settings'
  * @vue-prop {Boolean} [opt.useMenuItemHelperAxes=true] 輸入是否顯示輔助軸線選單項目布林值，預設true
- * @vue-prop {String} [opt.menuHelperAxesIcon] 輸入輔助軸線圖示SVG path字串，預設mdiAxis
+ * @vue-prop {String} [opt.menuHelperAxesIcon] 輸入輔助軸線圖示字串，可為SVG path或圖示字型之類名(見opt.menuSettingIcon)，預設mdiAxis
  * @vue-prop {String} [opt.menuHelperAxesTooltip='Help axes'] 輸入輔助軸線tooltip文字字串，預設'Help axes'
  * @vue-prop {Boolean} [opt.useMenuItemHelperGrid=true] 輸入是否顯示輔助網格選單項目布林值，預設true
- * @vue-prop {String} [opt.menuHelperGridIcon] 輸入輔助網格圖示SVG path字串，預設mdiGrid
+ * @vue-prop {String} [opt.menuHelperGridIcon] 輸入輔助網格圖示字串，可為SVG path或圖示字型之類名(見opt.menuSettingIcon)，預設mdiGrid
  * @vue-prop {String} [opt.menuHelperGridTooltip='Help grid'] 輸入輔助網格tooltip文字字串，預設'Help grid'
  * @vue-prop {Boolean} [opt.useMenuItemPerspective=true] 輸入是否顯示透視切換選單項目布林值，預設true
- * @vue-prop {String} [opt.menuPerspectiveIcon] 輸入透視切換圖示SVG path字串，預設mdiProjectorScreenOutline
+ * @vue-prop {String} [opt.menuPerspectiveIcon] 輸入透視切換圖示字串，可為SVG path或圖示字型之類名(見opt.menuSettingIcon)，預設mdiProjectorScreenOutline
  * @vue-prop {String} [opt.menuPerspectiveTooltip='Perspective'] 輸入透視切換tooltip文字字串，預設'Perspective'
  * @vue-prop {Boolean} [opt.useMenuItemAxis=true] 輸入是否顯示座標軸選單項目布林值，預設true
- * @vue-prop {String} [opt.menuAxisIcon] 輸入座標軸圖示SVG path字串，預設mdiPackageVariantClosed
+ * @vue-prop {String} [opt.menuAxisIcon] 輸入座標軸圖示字串，可為SVG path或圖示字型之類名(見opt.menuSettingIcon)，預設mdiPackageVariantClosed
  * @vue-prop {String} [opt.menuAxisTooltip='Axis'] 輸入座標軸tooltip文字字串，預設'Axis'
  * @vue-prop {Boolean} [opt.useMenuItemAutoRotate=true] 輸入是否顯示自動旋轉選單項目布林值，預設true
- * @vue-prop {String} [opt.menuAutoRotateIcon] 輸入自動旋轉圖示SVG path字串，預設mdiAxisZRotateCounterclockwise
+ * @vue-prop {String} [opt.menuAutoRotateIcon] 輸入自動旋轉圖示字串，可為SVG path或圖示字型之類名(見opt.menuSettingIcon)，預設mdiAxisZRotateCounterclockwise
  * @vue-prop {String} [opt.menuAutoRotateTooltip='Auto rotate'] 輸入自動旋轉tooltip文字字串，預設'Auto rotate'
  * @vue-prop {Boolean} [opt.useMenuItemViewXY=true] 輸入是否顯示XY平面視角選單項目布林值，預設true
- * @vue-prop {String} [opt.menuViewXYIcon] 輸入XY平面視角圖示SVG path字串
+ * @vue-prop {String} [opt.menuViewXYIcon] 輸入XY平面視角圖示字串，可為SVG path或圖示字型之類名(見opt.menuSettingIcon)
  * @vue-prop {String} [opt.menuViewXYTooltip='XY plane'] 輸入XY平面視角tooltip文字字串，預設'XY plane'
  * @vue-prop {Boolean} [opt.useMenuItemViewXZ=true] 輸入是否顯示XZ平面視角選單項目布林值，預設true
- * @vue-prop {String} [opt.menuViewXZIcon] 輸入XZ平面視角圖示SVG path字串
+ * @vue-prop {String} [opt.menuViewXZIcon] 輸入XZ平面視角圖示字串，可為SVG path或圖示字型之類名(見opt.menuSettingIcon)
  * @vue-prop {String} [opt.menuViewXZTooltip='XZ plane'] 輸入XZ平面視角tooltip文字字串，預設'XZ plane'
  * @vue-prop {Boolean} [opt.useMenuItemViewYZ=true] 輸入是否顯示YZ平面視角選單項目布林值，預設true
- * @vue-prop {String} [opt.menuViewYZIcon] 輸入YZ平面視角圖示SVG path字串
+ * @vue-prop {String} [opt.menuViewYZIcon] 輸入YZ平面視角圖示字串，可為SVG path或圖示字型之類名(見opt.menuSettingIcon)
  * @vue-prop {String} [opt.menuViewYZTooltip='YZ plane'] 輸入YZ平面視角tooltip文字字串，預設'YZ plane'
  * @vue-prop {Boolean} [opt.useMenuItemSlice=true] 輸入是否顯示剖面選單項目布林值，預設true，按下時切換剖面面板之顯示
- * @vue-prop {String} [opt.menuSliceIcon] 輸入剖面圖示SVG path字串，預設mdiBoxCutter
+ * @vue-prop {String} [opt.menuSliceIcon] 輸入剖面圖示字串，可為SVG path或圖示字型之類名(見opt.menuSettingIcon)，預設mdiBoxCutter
  * @vue-prop {String} [opt.menuSliceTooltip='Slice'] 輸入剖面tooltip文字字串，預設'Slice'
  * @vue-prop {Boolean} [opt.useLegend=true] 輸入是否顯示圖例布林值，預設true；為起始值與變更指令，只在此鍵本身之值改變時套用，其他設定改變時保留使用者手動切換之現況
  * @vue-prop {Boolean} [opt.useMenuItemLegend=true] 輸入是否顯示圖例選單項目布林值，預設true
- * @vue-prop {String} [opt.menuLegendIcon] 輸入圖例圖示SVG path字串，預設mdiListBoxOutline
+ * @vue-prop {String} [opt.menuLegendIcon] 輸入圖例圖示字串，可為SVG path或圖示字型之類名(見opt.menuSettingIcon)，預設mdiListBoxOutline
  * @vue-prop {String} [opt.menuLegendTooltip='Legend'] 輸入圖例tooltip文字字串，預設'Legend'
  * @vue-prop {String} [opt.legendBackgroundColor='rgba(90,90,90,0.5)'] 輸入圖例區域背景色字串，須為可解析之顏色，未給或無效取預設'rgba(90,90,90,0.5)'
  * @vue-prop {Number} [opt.legendHeight] 輸入圖例區域固定高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
  * @vue-prop {Number} [opt.legendHeightMax] 輸入圖例區域最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
+ * @vue-prop {Boolean} [opt.debug=false] 輸入是否提示無效之輸入布林值，須恰為true才生效，預設false；為true時提示被略過之剖面、無效之方法引數與3D場景之設定值，可隨時改變
+ * @vue-prop {Function} [opt.funLog] 輸入接收提示之函數，格式為(msg,info)=>{}，msg為提示文字，opt.debug為true時才呼叫，未給或非函數則以console.warn輸出
+ * @vue-event init 首次載入結束且圖台可用時發出，無引數；部分模型載入失敗者仍發出；此時getInst()已可取得圖台
+ * @vue-event {Boolean} loading 首次載入開始時發出true，結束(含初始化失敗)時發出false，期間圖台不顯示；其後更換opt.items者不發出
+ * @vue-event {Object} resize 圖台依元件尺寸或瀏覽器視窗尺寸之改變調整後發出，內容為{sold,snew,from}等，sold與snew為改變前後之尺寸{w,h}，from為'dom'(元件)或'window'(視窗)
+ * @vue-event {Object} change-view-angle 視角改變時發出，包括使用者操作、自動旋轉與以方法變更者，內容為{azimuthAngle,polarAngle}，單位度，依序為方位角與極角
+ * @vue-event dispose 圖台被銷毀時發出一次，無引數，包括元件被移除與呼叫getInst().dispose()；圖台尚未建立即移除元件，或元件重新初始化而更換圖台者不發出；其後getInst()所得物件之各方法皆不動作
  * @vue-event {Error} error 初始化或模型載入失敗時發出；模型載入失敗者每檔發出一次，其餘模型照常顯示，並另帶itemIndex(該檔於opt.items之索引)與itemName(該檔之名稱)
  * @vue-event {Object} warn 發生不影響使用之狀況時發出，內容為{code,index,sliceId,count}，只含適用者：'non-finite-vertex'為剔除含非有限座標之三角形，index為模型索引，count為剔除之數量；'context-lost'為WebGL內容遺失，復原後自動重畫；'worker-fallback'為不能以背景執行緒計算較大之模型檔，已改於主執行緒計算，結果相同，只是計算期間畫面可能停頓，每個元件至多發一次；以下三者index為模型索引，sliceId為剖面之id，同一剖面於同一模型之同一情形在消失前只發一次：'slice-open-mesh'為模型不封閉，該處只畫交線而不填滿，'slice-repeated-face'為模型有部分重複或缺少之面，切面可能缺塊或多填，'slice-fill-mismatch'為切面填滿失敗，該塊只畫交線
  * @vue-event {Object} prog 下載模型檔期間發出(含首次載入)，內容為{url,prog,loaded,total}，prog為0至100之百分比，總長度未知時為null，loaded與total為位元組數
@@ -488,10 +500,11 @@ export default {
     },
     computed: {
 
-        //optNow, opt之現值之副本, 讀取拋錯之鍵視為未給; 元件內一律由此讀取opt
+        //optNow, opt之現值之副本, 讀取拋錯之鍵視為未給, opt本身不為物件或無法讀取者視為{}; 元件內一律由此讀取opt
         optNow: function() {
             let vo = this
-            return copyOpt(vo.opt)
+            let opt = copyOpt(vo.opt)
+            return isObjectLike(opt) ? opt : {}
         },
 
         widthInp: function() {
@@ -675,11 +688,15 @@ export default {
             })
         },
 
-        slicePanelHeightMaxInp: function() {
+        //slicePanelHeights, 面板停駐側之間距與最大高度; 只有停駐上緣者隨選單之位移
+        slicePanelHeights: function() {
             let vo = this
-            let h = vo.heightInp - vo.space * 2 - vo.menuYShiftInp
-            let hMax = normCompOpt('slicePanelHeightMax', get(vo, 'optNow.slicePanelHeightMax', null))
-            return Math.max(hMax === null ? h : Math.min(h, hMax), 0)
+            return calcPanelHeight({
+                height: vo.heightInp,
+                start: vo.slicePanelPosition.startsWith('top') ? vo.space + vo.menuYShiftInp : vo.space,
+                space: vo.space,
+                want: normCompOpt('slicePanelHeightMax', get(vo, 'optNow.slicePanelHeightMax', null)),
+            })
         },
 
         items: function() {
@@ -891,6 +908,13 @@ export default {
 
         },
 
+        //refreshItemsSelects, 使選單之作用中狀態與現況一致; 改變任一選單項之現況者須於同一次操作內呼叫, 不等計時器
+        refreshItemsSelects: function() {
+            let vo = this
+            vo.syncItemsSelectIds()
+            vo.updateItemsSelects(false)
+        },
+
         refreshControlState: function() {
             let vo = this
 
@@ -919,8 +943,7 @@ export default {
                 vo.useAxis = t
             }
 
-            vo.syncItemsSelectIds()
-            vo.updateItemsSelects(false)
+            vo.refreshItemsSelects()
 
         },
 
@@ -1095,7 +1118,8 @@ export default {
 
             //vo.items會因為computed自動變更, 故不須另外處理
 
-            //updateItemsSelects, vo.itemsSelects只通過timer偵測id來變更, 若有更新icon或tooltip因id不變而不須變更, 故此處須使用強制變更
+            //updateItemsSelects, 更新icon或tooltip者id不變, 故此處須使用強制變更
+            vo.syncItemsSelectIds()
             vo.updateItemsSelects(true)
 
         },
@@ -1339,13 +1363,11 @@ export default {
                     // console.log('warn', msg)
                     vo.$emit('warn', msg)
                 })
-                ev.on('dispose', () => {
-                    if (vo.disposed || nid !== vo.nidInit) {
-                        resolveInit()
-                        return
+                ev.once('dispose', () => { //元件銷毀時亦發出, 故不檢測vo.disposed; 重新初始化而釋放前一個圖台者不發
+                    if (nid === vo.nidInit) {
+                        // console.log('dispose')
+                        vo.$emit('dispose')
                     }
-                    // console.log('dispose')
-                    vo.$emit('dispose')
                     resolveInit()
                 })
                 ev.on('change-view-angle', (msg) => {
@@ -1998,8 +2020,7 @@ export default {
         showSlicePanel: function(b) {
             let vo = this
             vo.useSlice = b
-            vo.syncItemsSelectIds()
-            vo.updateItemsSelects(false)
+            vo.refreshItemsSelects()
             vo.emitSlicePanel()
         },
 
@@ -2038,6 +2059,7 @@ export default {
             let kp = {
                 setting: () => {
                     vo.useSetting = !vo.useSetting
+                    vo.refreshItemsSelects()
                 },
                 helperAxes: () => {
                     vo.toggleParam('useHelperAxes')
@@ -2070,6 +2092,7 @@ export default {
                 },
                 legend: () => {
                     vo.useLegend = !vo.useLegend
+                    vo.refreshItemsSelects()
                 },
                 slice: () => {
                     vo.showSlicePanel(!vo.useSlice)

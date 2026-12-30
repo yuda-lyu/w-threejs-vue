@@ -35,6 +35,7 @@ let createLods = (getMeshs, gen = loadGen) => {
     let lods = new Map()
     let enabled = false
     let dirty = false //模型或啟用狀態已改變而尚未重新分配
+    let timer = null //flush所排定之重新分配
 
     //syncOne, 由完整模型之現值更新簡化模型之頂點
     let syncOne = (mesh, { geometry, map }) => {
@@ -80,7 +81,7 @@ let createLods = (getMeshs, gen = loadGen) => {
         let index = mesh.geometry.index.array
         let conf = { ratioRange: confLod.ratioRange, numKeep: confLod.numKeep }
         let r = await runner.run([positions, index, num, conf], { size: positions.byteLength + index.byteLength, signal: ac.signal })
-        if (r === null || r.value.data === null) {
+        if (r === null || r.value.data === null || ac.signal.aborted) { //算完後至此之間仍可能被中止(drop), 其後不再有人釋放
             return
         }
         let geometry = new THREE.BufferGeometry()
@@ -123,17 +124,18 @@ let createLods = (getMeshs, gen = loadGen) => {
         dirty = enabled
     }
 
-    //setEnabled, 停用者立即釋放
+    //setEnabled, 停用者立即釋放, 已排定之重新分配一併取消
     let setEnabled = (b) => {
         enabled = b
         dirty = b
         if (!b) {
+            clearTimeout(timer)
+            timer = null
             update()
         }
     }
 
     //flush, 完整模型畫出後呼叫, 有待分配者於其後之工作才開始, 使簡化不延後該次之顯示
-    let timer = null
     let flush = () => {
         if (!dirty || timer !== null) {
             return

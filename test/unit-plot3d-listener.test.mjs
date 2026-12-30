@@ -48,6 +48,44 @@ describe('createGuard', function() {
         assert.throws(() => emit('a'), { message: 'x' })
     })
 
+    it('同一事件有多個監聽者時, 前者拋錯者其後者照常收到同樣之引數, 之後拋出第一個錯誤; 在一段之內外皆同', function() {
+        let { ev, emit, guard, steps } = gen()
+        let got = []
+        ev.on('a', (...a) => got.push(['1', ...a]))
+        ev.on('a', fail('first'))
+        ev.once('a', (...a) => got.push(['2', ...a]))
+        ev.on('a', fail('second'))
+        ev.on('a', (...a) => got.push(['3', ...a]))
+        assert.throws(() => emit('a', 5, 6), { message: 'first' })
+        assert.deepEqual(got, [['1', 5, 6], ['2', 5, 6], ['3', 5, 6]])
+        got.length = 0
+        assert.throws(() => guard(() => {
+            emit('a', 7)
+            steps.push(1)
+        }), { message: 'first' })
+        assert.deepEqual([got, steps], [[['1', 7], ['3', 7]], [1]]) //once者只一次
+    })
+
+    it('監聽者回傳之Promise被拒絕者仍為未處理之拒絕, 不吞掉亦不視為同步之錯誤', async function() {
+        let { ev, emit } = gen()
+        let errs = []
+        let olds = process.listeners('unhandledRejection')
+        process.removeAllListeners('unhandledRejection')
+        process.on('unhandledRejection', (err) => errs.push(err.message))
+        try {
+            ev.on('a', async() => {
+                throw new Error('async')
+            })
+            emit('a')
+            await until(() => errs.length > 0, 'unhandledRejection')
+            assert.deepEqual(errs, ['async'])
+        }
+        finally {
+            process.removeAllListeners('unhandledRejection')
+            olds.forEach((fun) => process.on('unhandledRejection', fun))
+        }
+    })
+
     it('guard: 監聽者拋錯者其後之步驟仍全部做完, 之後拋出第一個錯誤; 沒有錯誤者不拋', function() {
         let { ev, emit, guard, steps } = gen()
         ev.on('a', fail('first'))

@@ -14,6 +14,7 @@ let gapTick = 6
 //面板未指定寬度時之預設, 與最小寬度, 單位px
 let widthPanel = 420
 let widthPanelMin = 300
+let heightPanelBar = 38 //標題列與復原列各自之高度
 
 
 //去除浮點數運算之尾差
@@ -257,8 +258,23 @@ let calcPanelLayout = ({ width, menu, legend, space, want }) => {
 }
 
 
+/**
+ * 計算面板之上下位置與最大高度, 任何情形皆不超出圖台上下緣; 圖台低於標題列與復原列合計者除外
+ *
+ * @param {Object} msg 輸入{ height, start, space, want }: 圖台高、停駐側之間距(停駐上緣者含選單之位移, 可為負或超出圖台)、另一側之間距、指定之最大高度(null為未指定)
+ * @returns {Object} 回傳{ start, heightMax }, start為停駐側之間距, heightMax為最大高度
+ */
+let calcPanelHeight = ({ height, start, space, want }) => {
+    let r = clamp(start, [0, Math.max(height - 2 * heightPanelBar, 0)]) //清單高為0時仍留有標題列與復原列
+    let h = height - r - space
+    return { start: r, heightMax: Math.max(want === null ? h : Math.min(h, want), 0) }
+}
+
+
 export {
     widthPanelMin,
+    heightPanelBar,
+    calcPanelHeight,
     clean,
     clamp,
     getStep,

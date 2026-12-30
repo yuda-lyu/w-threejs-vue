@@ -66,11 +66,11 @@ describe('unit-three-vtk-api', function() {
             check('@kitware/vtk.js')
         })
 
-        it('宣告已達本輪升級目標: three ^0.187.0、@kitware/vtk.js ^38.2.2(主控已定1)', function() {
+        it('宣告已達升級目標: three ^0.188.0、@kitware/vtk.js ^38.3.3', function() {
             let t = parseVer(pkg.dependencies.three)
             let v = parseVer(pkg.dependencies['@kitware/vtk.js'])
-            assert.ok(t[0] === 0 && t[1] >= 187, `three宣告為${pkg.dependencies.three}, 應不低於^0.187.0`)
-            assert.ok(v[0] > 38 || (v[0] === 38 && (v[1] > 2 || (v[1] === 2 && v[2] >= 2))), `@kitware/vtk.js宣告為${pkg.dependencies['@kitware/vtk.js']}, 應不低於^38.2.2`)
+            assert.ok(t[0] === 0 && t[1] >= 188, `three宣告為${pkg.dependencies.three}, 應不低於^0.188.0`)
+            assert.ok(v[0] > 38 || (v[0] === 38 && (v[1] > 3 || (v[1] === 3 && v[2] >= 3))), `@kitware/vtk.js宣告為${pkg.dependencies['@kitware/vtk.js']}, 應不低於^38.3.3`)
         })
 
     })
@@ -96,6 +96,10 @@ describe('unit-three-vtk-api', function() {
             ['setScissor', /\.setScissor\s*\(/],
             ['WebGLRenderTarget(r186起viewport不再乘pixelRatio)', /\bWebGLRenderTarget\b/],
             ['setRenderTarget', /\.setRenderTarget\s*\(/],
+            ['MeshStandardMaterial(r188光照計算改變)', /\bMeshStandardMaterial\b/],
+            ['MeshPhysicalMaterial(r188光照計算改變)', /\bMeshPhysicalMaterial\b/],
+            ['MeshStandardNodeMaterial(r188光照計算改變)', /\bMesh(Standard|Physical)NodeMaterial\b/],
+            ['拾取結果之normal與uv(r188改由頂點屬性內插)', /\bit\.(normal|uv1?|face|barycoord)\b/],
             ['setModelTransformMatrix(vtk.js 37改column-major)', /\bsetModelTransformMatrix\b/],
             ['getColorTexture(vtk.js 38移除)', /\bgetColorTexture\b/],
             ['setAverageIPScalarRange(vtk.js 38移除)', /\bsetAverageIPScalarRange\b/],

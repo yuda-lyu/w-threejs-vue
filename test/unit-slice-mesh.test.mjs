@@ -673,6 +673,36 @@ describe('slice 計算', function() {
             assert.deepEqual(orderSections([[[sq(5, 60, 95, 62)]], plate], 1e-6), [1, 0])
         })
 
+        it('含孔洞者: 被包住者之外側緊鄰極多孔洞時, 仍可察覺其所蓋住之一個小孔洞', function() {
+            let n = 600
+            let v = [[sq(0, 0, 10, 10)]]
+            let sides = {
+                left: (s, e) => sq(-1, s, 0, e),
+                right: (s, e) => sq(10, s, 11, e),
+                below: (s, e) => sq(s, -1, e, 0),
+                above: (s, e) => sq(s, 10, e, 11),
+            }
+            for (let [name, gen] of Object.entries(sides)) {
+                let holes = Array.from({ length: n }, (_, i) => gen(i * 10 / n, (i + 0.5) * 10 / n))
+                let plate = [[sq(-2, -2, 12, 12), ...holes]]
+                assert.deepEqual(orderSections([v, plate], 1e-6), [1, 0], name)
+                plate[0].splice(5, 0, sq(4.9, 4.9, 5.1, 5.1)) //置於第5個, 若與外側之孔洞一併每隔數邊取樣則恰未取到
+                assert.deepEqual(orderSections([v, plate], 1e-6), [0, 1], name)
+            }
+        })
+
+        it('含孔洞者: 兩孔洞之邊緣相差在容許值之3倍以內者視為相同', function() {
+            let plate = [[sq(0, 0, 10, 10), sq(3, 3, 7, 7)]]
+            assert.deepEqual(orderSections([[[sq(1, 1, 9, 9), sq(3.5, 3.5, 6.5, 6.5)]], plate], 0.25), [1, 0])
+            assert.deepEqual(orderSections([[[sq(1, 1, 9, 9), sq(3.8, 3.8, 6.2, 6.2)]], plate], 0.25), [0, 1])
+        })
+
+        it('輪廓沒有高度者照常判定', function() {
+            let flat = [[[1, 1], [2, 1], [1, 1]]]
+            assert.deepEqual(orderOuters([flat, flat], 1e-6), [0, 1])
+            assert.deepEqual(orderOuters([flat, big], 1e-6), [1, 0])
+        })
+
         it('點數極多之輪廓亦能判定, 包住之關係互相衝突時仍列出全部', function() {
             let circle = (r) => [Array.from({ length: 5001 }, (_, i) => [r * Math.cos(Math.PI * 2 * (i % 5000) / 5000), r * Math.sin(Math.PI * 2 * (i % 5000) / 5000)])]
             assert.deepEqual(orderOuters([circle(1), circle(2)], 1e-6), [1, 0])
@@ -683,6 +713,25 @@ describe('slice 計算', function() {
                 assert.deepEqual(orderOuters([ring[i], ring[j]], 1), [1, 0])
             }
             assert.deepEqual([...orderOuters(ring, 1)].sort(), [0, 1, 2])
+        })
+
+        it('模型極多而切面全部相疊者, 判定一點時不逐一走訪輪廓之全部邊', function() {
+            let n = 30
+            let m = 256
+            let reads = 0
+            let circle = (r) => {
+                let ring = Array.from({ length: m + 1 }, (_, i) => [r * Math.cos(Math.PI * 2 * (i % m) / m), r * Math.sin(Math.PI * 2 * (i % m) / m)])
+                return new Proxy(ring, {
+                    get: (o, key, self) => {
+                        reads += typeof key === 'string' && /^\d+$/.test(key) ? 1 : 0
+                        return Reflect.get(o, key, self)
+                    },
+                })
+            }
+            let r = orderOuters(Array.from({ length: n }, (_, i) => [circle(i + 1)]), 1e-6)
+            assert.deepEqual(r, Array.from({ length: n }, (_, i) => n - 1 - i))
+            let points = n * (n - 1) / 2 * m //各對之取樣點數合計, 逐一走訪者每點讀取2 × m次
+            assert.ok(reads < points * m / 8, `${reads} ${points * m}`)
         })
 
         it('隨機矩形: 被包住者恆在上; 部分重疊者後面之模型在上, 只有與包住之關係成環者例外', function() {

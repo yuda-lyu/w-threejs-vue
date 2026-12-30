@@ -118,7 +118,7 @@ import domResize from 'w-component-vue/src/js/domResize.mjs'
 import WPanelScrolly from 'w-component-vue/src/components/WPanelScrolly.vue'
 import { getColorTexts } from '../../js/sliceTexts.mjs'
 import watchEsc from '../../js/watchEsc.mjs'
-import { widthPanelMin, clamp, getStep, snapTo, getTrackRange, getMarks, getLimits, getMovePatch, getNewPlace, calcReorder } from '../../js/slicePanelCalc.mjs'
+import { widthPanelMin, heightPanelBar, clamp, getStep, snapTo, getTrackRange, getMarks, getLimits, getMovePatch, getNewPlace, calcReorder } from '../../js/slicePanelCalc.mjs'
 import SliceBtn from './SliceBtn.vue'
 import SliceGroup from './SliceGroup.vue'
 import SliceMenu from './SliceMenu.vue'
@@ -215,7 +215,7 @@ export default {
             mdiUndoVariant,
             types,
             keysGroup: { x: 'groupX', y: 'groupY', line: 'groupLine' },
-            heightBar: 38, //標題列與復原列之高度
+            heightBar: heightPanelBar,
             labelPopup: `w-threejs-slice-${genID()}`, //本面板所開彈窗之識別
 
             lists: { x: [], y: [], line: [] }, //各群組之剖面, 未變者沿用原物件

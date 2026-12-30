@@ -296,6 +296,9 @@ for (let mode of ['binary', 'raw', 'base64']) {
             add(`${name} 區塊大小多4`, false, on(name, (head) => {
                 head[1] += 4
             }))
+            add(`${name} 區塊大小少4`, false, on(name, (head) => {
+                head[1] -= 4
+            }))
             add(`${name} 非zlib位元組`, false, on(name, (head, blocks) => {
                 blocks[1].fill(0x41)
             }))

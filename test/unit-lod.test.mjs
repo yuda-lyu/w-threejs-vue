@@ -5,7 +5,9 @@ import { createPlot, cube, until } from './tools/plot3dHarness.mjs'
 import { installWorker, loadProduct, setExtra, workers } from './tools/nodeWorker.mjs'
 import genBigModel from './tools/bigModel.mjs'
 import isSoftwareGl, { getGlDevice, isSoftwareDevice } from '../src/js/isSoftwareGl.mjs'
-import { calcLodNums } from '../src/js/atLod.mjs'
+import createLods, { calcLodNums } from '../src/js/atLod.mjs'
+import createMoveState from '../src/js/createMoveState.mjs'
+import { keepOriginal } from '../src/js/atTransform.mjs'
 import { confLod, confMove, confWorker } from '../src/js/plot3dOpts.mjs'
 
 
@@ -858,6 +860,87 @@ describe('unit-lod', function() {
 
     })
 
+    describe('簡化模型之停用', function() {
+
+        let olds = { ...confLod }
+        beforeEach(function() {
+            Object.assign(confLod, { numTotal: 1, numMin: 1 })
+        })
+        afterEach(function() {
+            Object.assign(confLod, olds)
+        })
+
+        //open, 一個模型(2個三角形)與其簡化模型之管理; 執行緒待answer呼叫才回傳, 每次更新簡化模型之頂點時呼叫onSync
+        let open = (onSync = () => {}) => {
+            let geometry = new THREE.BufferGeometry()
+            geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]), 3))
+            geometry.setIndex([0, 1, 2, 1, 3, 2])
+            geometry.computeBoundingBox()
+            geometry.computeBoundingSphere()
+            let mesh = { geometry, visible: true }
+            keepOriginal(mesh)
+            let clone = geometry.boundingSphere.clone
+            geometry.boundingSphere.clone = function() {
+                onSync()
+                return clone.call(this)
+            }
+            let o = { answer: null }
+            let main = () => new Promise((resolve) => {
+                o.answer = () => resolve({ isReady: true, data: { map: Uint32Array.from([0, 1, 2]), index: Uint16Array.from([0, 1, 2]) } })
+            })
+            o.lods = createLods(() => [mesh], async() => () => ({ on: () => {}, terminate: () => {}, main }))
+            return o
+        }
+
+        it('[LW8] 計算結束至建立簡化模型之間被停用者, 其後不建立', async function() {
+            let ns = { before: 0, after: 0 }
+            for (let k = 0; k < 30; k++) { //於執行緒回傳後第k個微任務停用
+                let isOff = false
+                let o = open(() => ns[isOff ? 'after' : 'before']++)
+                o.lods.setEnabled(true)
+                o.lods.flush()
+                await until(() => o.answer !== null, 'answer')
+                o.answer()
+                for (let i = 0; i < k; i++) {
+                    await null
+                }
+                isOff = true
+                o.lods.setEnabled(false)
+                await tick()
+            }
+            assert.equal(ns.after, 0)
+            assert.ok(ns.before > 0 && ns.before < 30, String(ns.before)) //停用之時點確有建立之前與之後者
+        })
+
+        it('[LW8] 已排定重新分配而尚未執行者, 停用或銷毀後不留計時器; 再啟用者照常計算', async function() {
+            let count = () => process.getActiveResourcesInfo().filter((v) => v === 'Timeout').length
+            for (let stop of [(lods) => lods.setEnabled(false), (lods) => lods.dispose()]) {
+                let o = open()
+                let n = count()
+                o.lods.setEnabled(true)
+                o.lods.flush()
+                assert.equal(count(), n + 1)
+                stop(o.lods)
+                assert.equal(count(), n)
+                await tick()
+                assert.equal(o.answer, null)
+
+                o.lods.setEnabled(true)
+                o.lods.flush()
+                await until(() => o.answer !== null, 'answer')
+                o.answer()
+                await tick()
+                let num = null
+                o.lods.draw(() => {
+                    num = 1
+                })
+                assert.equal(num, 1)
+                o.lods.dispose()
+            }
+        })
+
+    })
+
     describe('平移之平滑時間', function() {
 
         //規格繪-13: 平移按住期間0.02, 放開後0.125; 旋轉、滾輪一律0.125; 不論是否精簡繪圖
@@ -911,6 +994,133 @@ describe('unit-lod', function() {
             assert.equal(now(), 0.02)
             p.controls().send('controlend', ACTION.OFFSET)
             assert.equal(now(), 0.125)
+            p.ev.dispose()
+        })
+
+        //openReal, 真控制器與其移動狀態(hasMove為false者不掛), 指標由send送出, step(n)前進n格(每格1/60秒)
+        let openReal = (hasMove = true) => {
+            CameraControls.install({ THREE })
+            let doc = new EventTarget()
+            let el = Object.assign(new EventTarget(), {
+                style: {},
+                ownerDocument: doc,
+                setAttribute: () => {},
+                removeAttribute: () => {},
+                getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }),
+            })
+            let camera = new THREE.PerspectiveCamera(35, 4 / 3, 0.1, 1000)
+            camera.position.set(0, 0, 5)
+            let controls = new CameraControls(camera, el)
+            controls.mouseButtons.right = ACTION.OFFSET
+            let move = createMoveState(ACTION.OFFSET)
+            if (hasMove) {
+                move.bind(controls)
+            }
+            let at = 100
+            let send = (type, button, buttons) => (type === 'pointerdown' ? el : doc).dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { pointerType: 'mouse', pointerId: 1, button, buttons, clientX: at, clientY: at }))
+            let step = (n) => Array.from({ length: n }).forEach(() => controls.update(1 / 60))
+            let drag = (button, buttons, num = 5) => { //按下後每格移動12px, 共num格
+                send('pointerdown', button, buttons)
+                for (let i = 0; i < num; i++) {
+                    at += 12
+                    send('pointermove', button, buttons)
+                    step(1)
+                }
+            }
+            let offset = () => controls.getFocalOffset(null, false).toArray()
+            let angle = () => camera.position.toArray()
+            return { controls, move, drag, step, offset, angle, up: (button) => send('pointerup', button, 0) }
+        }
+        let dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]))
+        describe('放開後', function() {
+            let old = globalThis.DOMRect
+            before(function() {
+                globalThis.DOMRect = class {} //真控制器建構時取用
+            })
+            after(function() {
+                globalThis.DOMRect = old
+            })
+
+            it('[繪-13] 平移於放開當下即到達其目標, 其後不再移動', function() {
+                let o = openReal()
+                o.drag(2, 2)
+                let want = o.controls.getFocalOffset(null, true).toArray()
+                assert.ok(dist(want, [0, 0, 0]) > 0.1) //確有平移
+                assert.ok(dist(o.offset(), want) > 1e-4) //放開前尚未到達
+                o.up(2)
+                assert.ok(dist(o.offset(), want) < 1e-12)
+                o.step(60)
+                assert.ok(dist(o.offset(), want) < 1e-12)
+                assert.equal(o.move.isMoving(), true)
+                o.move.settle()
+                assert.equal(o.move.isMoving(), false)
+                o.controls.dispose()
+            })
+
+            it('[繪-13] 旋轉於放開後照舊緩和, 過程與未掛移動狀態者相同', function() {
+                let play = (hasMove) => {
+                    let o = openReal(hasMove)
+                    o.drag(0, 1)
+                    o.up(0)
+                    let ps = [o.angle()]
+                    for (let i = 0; i < 30; i++) {
+                        o.step(1)
+                        ps.push(o.angle())
+                    }
+                    o.controls.dispose()
+                    return ps
+                }
+                let ps = play(true)
+                assert.ok(dist(ps[0], ps[30]) > 1e-3) //放開後仍有移動
+                assert.deepEqual(ps, play(false))
+            })
+
+            it('[繪-13] 旋轉尚在緩和時平移並放開者, 放開當下只有平移到達目標, 旋轉與遠近之現值及目標皆不變', function() {
+                let o = openReal()
+                o.drag(0, 1)
+                o.up(0)
+                o.drag(2, 2, 1)
+                let get = (isEnd) => {
+                    let { theta, phi, radius } = o.controls.getSpherical(null, isEnd)
+                    return [theta, phi, radius]
+                }
+                let [now, end] = [get(false), get(true)]
+                assert.ok(dist(now, end) > 0.1) //旋轉確尚未到達
+                o.up(2)
+                assert.deepEqual([get(false), get(true)], [now, end])
+                assert.ok(dist(o.offset(), o.controls.getFocalOffset(null, true).toArray()) < 1e-12)
+                o.controls.dispose()
+            })
+        })
+
+        it('[繪-13] 平移中之各種結束皆立即到達目標: 放開、改為其他動作、失去焦點; 旋轉與滾輪不改變平移量, 重建控制器者新控制器不受影響', async function() {
+            let { p } = await open()
+            let start = (action) => {
+                let c = p.controls()
+                c.focalOffset = [1, 2, 3]
+                c.focalOffsetEnd = [4, 5, 6]
+                c.send('controlstart', action)
+                return c
+            }
+            let rows = [
+                ['放開', ACTION.OFFSET, (c) => c.send('controlend', 0), [4, 5, 6]],
+                ['改為其他動作', ACTION.TOUCH_DOLLY_OFFSET, (c) => c.send('control', ACTION.TOUCH_ROTATE), [4, 5, 6]],
+                ['失去焦點', ACTION.OFFSET, () => globalThis.document.defaultView.dispatch('blur'), [4, 5, 6]],
+                ['按住中', ACTION.OFFSET, (c) => c.send('control', ACTION.OFFSET), [1, 2, 3]],
+                ['旋轉', ACTION.ROTATE, (c) => c.send('controlend', 0), [1, 2, 3]],
+                ['滾輪', ACTION.ZOOM, (c) => c.send('control', ACTION.ZOOM), [1, 2, 3]],
+            ]
+            for (let [name, action, fun, want] of rows) {
+                let c = start(action)
+                fun(c)
+                assert.deepEqual(c.focalOffset, want, name)
+                assert.deepEqual(c.focalOffsetEnd, [4, 5, 6], name)
+                c.send('controlend', 0)
+            }
+            let c = start(ACTION.OFFSET)
+            p.ev.setCameraType('orthographic')
+            assert.ok(p.controls() !== c)
+            assert.deepEqual([c.focalOffset, p.controls().focalOffset], [[1, 2, 3], [0, 0, 0]])
             p.ev.dispose()
         })
 

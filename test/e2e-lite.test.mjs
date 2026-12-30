@@ -341,7 +341,69 @@ describe('e2e-lite', function() {
         await p.up()
     })
 
-    it('[繪-13] 平移按住期間畫面緊跟指標, 旋轉與放開後之動作照常緩和', async function() {
+    it('[繪-13] 平移於放開後畫面不再移動, 旋轉於放開後照常緩和; 透視與正交皆同', async function() {
+        for (let cameraType of ['perspective', 'orthographic']) {
+            let p = await open(['a.stl'], { cameraType }, {}, { num: 2 })
+            await p.page.evaluate(() => window.addEventListener('pointerup', () => {
+                window.__upAt = window.__draws.length
+            }, true))
+
+            //flick, 快速拖曳並於移動途中放開, 回傳放開後各次繪製相對放開前最末次、與相對放開後第一次之最大位移px
+            let flick = async(button) => {
+                await p.press(button)
+                for (let i = 1; i <= 12; i++) {
+                    await p.page.mouse.move(C[0] + i * 15, C[1] + i * 5)
+                }
+                await p.up(button)
+                await p.still(500)
+                return p.page.evaluate(() => {
+                    let ps = window.__draws.slice(window.__upAt - 1).map(({ at }) => at)
+                    let far = (from) => Math.max(...from.map((q) => Math.hypot(q[0] - from[0][0], q[1] - from[0][1])))
+                    return { num: ps.length, all: far(ps), after: far(ps.slice(1)) }
+                })
+            }
+            for (let i = 0; i < 3; i++) {
+                let pan = await flick('right')
+                assert.ok(pan.num > 1 && pan.after < 1e-6, `${cameraType} ${JSON.stringify(pan)}`)
+            }
+            let rotate = await flick('left')
+            assert.ok(rotate.num > 5 && rotate.after > 1, `${cameraType} ${JSON.stringify(rotate)}`)
+            await p.close()
+            cur = null
+        }
+    })
+
+    it('[R10] 起始視角: 只給cameraPos者相機位於該處而看向原點; 另給方位角或極角者該軸以角度為準; 三者皆未給者為方位角130度、極角50度', async function() {
+        let q = Math.sqrt(3)
+        let [az, po] = [130, 50].map((v) => v * Math.PI / 180)
+        let rows = [
+            [{ cameraPos: [0, 0, 5] }, [0, 0, 5]],
+            [{ cameraPos: [0, 0, -5] }, [0, 0, -5]],
+            [{ cameraPos: [-2, 1, -1] }, [-2, 1, -1]],
+            [{ cameraPos: [3, 0, 0], cameraType: 'orthographic' }, [3, 0, 0]],
+            [{ cameraPos: [3, 0, 0], cameraAzimuthAngle: 0 }, [0, -3, 0]],
+            [{ cameraPos: [0, -3, 4], cameraPolarAngle: 90 }, [0, -5, 0]],
+            [{}, [q * Math.sin(po) * Math.sin(az), -q * Math.sin(po) * Math.cos(az), q * Math.cos(po)]],
+        ]
+        for (let [opt, want] of rows) {
+            let p = await open(['small.stl'], opt)
+            let { pos, look, right } = await p.page.evaluate(() => {
+                let e = window.__camera.matrixWorld.elements
+                return { pos: window.__camera.position.toArray(), look: [-e[8], -e[9], -e[10]], right: [e[0], e[1], e[2]] }
+            })
+            let msg = `${JSON.stringify(opt)} ${pos} ${look} ${right}`
+            let r = Math.hypot(...want)
+            assert.ok(pos.every((v, i) => Math.abs(v - want[i]) < 1e-4), msg)
+            assert.ok(look.every((v, i) => Math.abs(v + want[i] / r) < 1e-4), msg)
+            if (want[0] === 0 && want[1] === 0) { //正上與正下: 畫面右側為+x
+                assert.ok(Math.abs(right[0] - 1) < 1e-4, msg)
+            }
+            await p.close()
+            cur = null
+        }
+    })
+
+    it('[繪-13] 平移按住期間畫面緊跟指標, 旋轉照常緩和', async function() {
         let p = await open(['a.stl'], {}, {}, { num: 2 })
         await p.page.evaluate(() => window.addEventListener('pointermove', () => {
             window.__moveAt = performance.now()

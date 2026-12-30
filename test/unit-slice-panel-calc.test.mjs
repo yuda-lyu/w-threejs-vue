@@ -428,6 +428,33 @@ describe('unit-slice-panel-calc', function() {
             assert.equal(layout({ legend: 1 }).left, 61)
         })
 
+        it('上下位置與最大高度: 停駐側讓出其間距, 另一側留間距, 指定者另限制之; 停駐側之間距為負或過大者皆不超出圖台', function() {
+            let bars = 2 * calc.heightPanelBar //清單高為0時之面板高
+            assert.equal(bars, 76)
+            //rows, [圖台高, 停駐側間距, 指定之最大高度, 結果]
+            let rows = [
+                [480, 10, null, [10, 460]],
+                [480, 110, null, [110, 360]],
+                [480, 110, 300, [110, 300]],
+                [480, 110, 400, [110, 360]],
+                [480, -90, null, [0, 470]],
+                [480, -90, 200, [0, 200]],
+                [480, 404, null, [404, 66]],
+                [480, 405, null, [404, 66]],
+                [480, 5000, null, [404, 66]],
+                [90, 10, null, [10, 70]],
+                [60, 10, null, [0, 50]],
+                [0, 10, null, [0, 0]],
+            ]
+            for (let [height, start, want, wants] of rows) {
+                let r = calc.calcPanelHeight({ height, start, space: 10, want })
+                assert.deepEqual([r.start, r.heightMax], wants, `${height} ${start} ${want}`)
+                if (height >= bars) {
+                    assert.ok(r.start >= 0 && r.start + Math.max(r.heightMax, bars) <= height, `${height} ${start} ${want}`)
+                }
+            }
+        })
+
         it('圖台極窄或尺寸為0者寬度不為負', function() {
             assert.deepStrictEqual(layout({ width: 0 }), { isLegend: false, width: 0, widthMax: 0, left: 50 })
             assert.deepStrictEqual(layout({ width: 0, legend: 0, want: 300 }), { isLegend: true, width: 0, widthMax: 0, left: 50 })

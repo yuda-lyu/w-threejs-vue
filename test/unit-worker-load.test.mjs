@@ -106,7 +106,7 @@ describe(NAME, function() {
                 ns[r.data ? 'good' : 'bad']++
             }
             assert.equal(cases.length, 91)
-            assert.deepEqual(ns, { good: 80, bad: 143 })
+            assert.deepEqual(ns, { good: 80, bad: 155 })
         })
 
         it('[載-13] STL與較大之模型: 背景與主執行緒逐位相同', async function() {
@@ -396,8 +396,11 @@ describe(NAME, function() {
         //open, 以替身執行緒建立計算函數, 回傳{ calc, made, mains, nFallback }
         let open = (run) => {
             let { loadGen, made } = genFake(run)
-            let o = { made, mains: [], nFallback: 0 }
-            let calc = createLoadCalc(() => o.nFallback++, loadGen)
+            let o = { made, mains: [], nFallback: 0, signals: [] }
+            let calc = createLoadCalc((signal) => {
+                o.nFallback++
+                o.signals.push(signal)
+            }, loadGen)
             o.calc = (kind, u8, signal) => calc(kind, u8, (u) => {
                 o.mains.push(u)
                 return 'main'
@@ -442,14 +445,16 @@ describe(NAME, function() {
             assert.equal(await o.calc('stl', new Uint8Array(100)), 'main')
         })
 
-        it('[敗-1][LW7] 不能以背景計算者以同一份內容於主執行緒計算, 只告知一次; 連續2次後不再嘗試', async function() {
+        it('[敗-1][LW7] 不能以背景計算者以同一份內容於主執行緒計算, 每次皆以該次之signal告知; 連續2次後不再嘗試', async function() {
             let o = open(() => Promise.reject(new Error('x')))
             let u8s = [30, 31, 32, 33].map((n) => new Uint8Array(n))
-            for (let u8 of u8s) {
-                assert.equal(await o.calc('stl', u8), 'main')
+            let signals = u8s.map(() => new AbortController().signal)
+            for (let [i, u8] of u8s.entries()) {
+                assert.equal(await o.calc('stl', u8, signals[i]), 'main')
             }
             assert.ok(o.mains.every((u, i) => u === u8s[i])) //同一份, 不是副本
-            assert.deepEqual([o.made.length, o.nFallback], [2, 1])
+            assert.deepEqual([o.made.length, o.nFallback], [2, 4])
+            assert.ok(o.signals.every((v, i) => v === signals[i]))
         })
 
         it('[敗-2] 檔案內容有錯者直接以原訊息拋出, 不重算、不告知、不計入失敗', async function() {
@@ -510,6 +515,42 @@ describe(NAME, function() {
             return () => n
         }
 
+        it('[R13] 未給type者由網址之副檔名判定格式: 可帶查詢字串與錨點, 大小寫皆可; 給有效type者以type為準; 沒有副檔名而未給type者照舊報錯', async function() {
+            let put = (name, from) => server.set(name, Buffer.from(u8s[from]))
+            let [stl, vtp, up, odd] = [put('type-a.stl', 'stl'), put('type-b.vtp', 'zip'), put('TYPE-C.STL', 'stl'), put('type-d', 'stl')]
+            let load = async(v) => { //載入者回傳逐面之摘要, 格式判定錯誤者內容無法解析而回傳錯誤訊息
+                let { evs, on } = track()
+                let p = await createPlot({}, { items: [], on })
+                await p.ev.addMesh({ ...v, name: 'a' }).catch(() => {})
+                let r = p.meshs().length === 1 ? faces(p) : evs.filter((e) => e[0] === 'error').map((e) => e[1])
+                p.ev.dispose()
+                return r
+            }
+            let wants = { stl: await load({ url: stl, type: 'stl' }), vtp: await load({ url: vtp, type: 'vtp' }) }
+            assert.ok(wants.stl[0].position && wants.vtp[0].position)
+            assert.equal(typeof (await load({ url: stl, type: 'vtp' }))[0], 'string') //對照: 格式不符者載入失敗
+            assert.equal(typeof (await load({ url: vtp, type: 'stl' }))[0], 'string')
+            let rows = [
+                [stl, 'stl'],
+                [`${stl}?v=2`, 'stl'],
+                [`${stl}?v=1.0.2`, 'stl'],
+                [`${vtp}?a=b.stl`, 'vtp'],
+                [`${vtp}#top`, 'vtp'],
+                [`${vtp}?v=2#a.stl`, 'vtp'],
+                [`${vtp}#a?b=c.stl`, 'vtp'],
+                [`${up}?v=2`, 'stl'],
+                [`${odd}?name=a.stl`, 'stl'],
+            ]
+            for (let [url, kind] of rows) {
+                assert.deepEqual(await load({ url }), wants[kind], url)
+            }
+            assert.deepEqual(await load({ url: `${stl}?name=a.vtp`, type: 'STL' }), wants.stl)
+            assert.deepEqual(await load({ url: odd, type: 'stl' }), wants.stl)
+            for (let [url, type] of [[odd, ''], [`${odd}?v=2`, ''], ['blob:nodedata:0123', ''], ['a.OBJ?v=2', 'obj']]) { //訊息帶所判定之格式
+                assert.deepEqual(await load({ url }), [`invalid mesh type[${type}], support stl/vtp only`], url)
+            }
+        })
+
         it('[敗-1] 不能使用背景執行緒者照常顯示, 發一次worker-fallback, 內容只有code; 各檔只下載一次', async function() {
             let { evs, on } = track()
             let p = await createPlot({}, { items: [item('stl', 'stl'), item('text', 'vtp')], on })
@@ -558,6 +599,31 @@ describe(NAME, function() {
             let bad = { type: 'vtp', url: server.set('bad.vtp', Buffer.from('<x/>')), name: 'bad' }
             let evs = await play(() => {}, (p) => p.ev.addMesh(bad))
             assert.deepEqual(evs.map((v) => Array.isArray(v) ? v[0] : v).slice(0, 3), ['worker-fallback', 'error', 1])
+        })
+
+        it('[敗-1][LW7] 改用主執行緒計算之載入被中止者不發, 其後不需執行緒之載入亦不代為發出; 之後第一次改用者仍發一次, 再後不再發', async function() {
+            confWorker.sizeMin = { stl: 1e5, vtp: 0 } //cube於主執行緒計算
+            let nTry = 0
+            gens.load = () => {
+                nTry++
+                return { on: () => {}, main: () => Promise.reject(new Error('x')), terminate: () => {} }
+            }
+            let { evs, on } = track()
+            let p = await createPlot({}, { items: [cube()], on })
+            let held = { type: 'vtp', url: server.set('held.vtp', Buffer.from(u8s.text), { hold: true }), name: 'held' }
+            let pm = p.ev.setMeshs([item('text', 'vtp'), held])
+            await until(() => nTry === 1 && server.count('held.vtp') === 1, 'fallback')
+            await tick(50) //首檔已於主執行緒算完
+            await p.ev.setMeshs([cube()])
+            await pm
+            await p.ev.addMesh(cube())
+            assert.deepEqual(evs, [])
+            await p.ev.addMesh(item('text', 'vtp'))
+            assert.deepEqual(evs, [['warn', { code: 'worker-fallback' }]])
+            await p.ev.addMesh(item('zip', 'vtp'))
+            await p.ev.setMeshs([item('text', 'vtp')])
+            assert.equal(evs.length, 1)
+            p.ev.dispose()
         })
 
         it('[敗-1] 逾時者亦不重新下載, 執行緒已終止', async function() {

@@ -75,9 +75,9 @@ let rowsBase = [
     ['cameraNear', 'num', 0.1, { gt: 0 }],
     ['cameraFar', 'num', 1000, { gt: 0 }],
     ['cameraOrthographicRatio', 'num', 0.5, { gt: 0 }],
-    ['cameraPos', 'pos', [1, 1, 1]],
-    ['cameraAzimuthAngle', 'num', 130],
-    ['cameraPolarAngle', 'num', 50],
+    ['cameraPos', 'pos', null], //null代表取calcCameraView之預設位置
+    ['cameraAzimuthAngle', 'num', null], //null代表依cameraPos, 其亦未給者取calcCameraView之預設角度
+    ['cameraPolarAngle', 'num', null], //同上
     ['labelTextColor', 'str', '#fff'],
     ['labelTextFontFamily', 'str', 'Microsoft JhengHei'],
     ['labelTextFontSize', 'str', '0.8rem'],

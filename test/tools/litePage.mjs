@@ -83,12 +83,16 @@ let initPage = ({ opt, hasWorker }) => {
     window.__meshs = () => pick((o) => o.isMesh && o.name)
     window.__labels = () => pick((o) => o.isCSS2DObject).map((o) => [o.element.textContent, o.element.style.zIndex])
 
-    //__draws, 各次繪製: ns為各模型之三角形數, caps為切面等未命名者之三角形數, t為時刻
+    //__draws, 各次繪製: ns為各模型之三角形數, caps為切面等未命名者之三角形數, t為時刻, at為場景內固定一點(不在旋轉中心)之畫面位置px
     window.__draws = []
     let count = (o) => (o.geometry.getIndex() || o.geometry.getAttribute('position')).count / 3
-    let onDraw = (renderer) => {
+    let onDraw = (renderer, scene, camera) => {
         window.__renderer = renderer
+        window.__camera = camera
+        let { x, y } = scene.position.clone().set(0.3, 0.2, 0.1).project(camera)
+        let { clientWidth, clientHeight } = renderer.domElement
         window.__draws.push({
+            at: [(x + 1) / 2 * clientWidth, (1 - y) / 2 * clientHeight],
             ns: window.__meshs().map(count),
             caps: pick((o) => o.isMesh && !o.name && o.visible).map(count),
             t: performance.now(),

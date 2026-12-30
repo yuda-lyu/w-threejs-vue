@@ -35,9 +35,9 @@ let want = {
     cameraNear: ['num', 0.1, { gt: 0 }],
     cameraFar: ['num', 1000, { gt: 0 }],
     cameraOrthographicRatio: ['num', 0.5, { gt: 0 }],
-    cameraPos: ['pos', [1, 1, 1]],
-    cameraAzimuthAngle: ['num', 130, {}],
-    cameraPolarAngle: ['num', 50, {}],
+    cameraPos: ['pos', null], //三鍵未給者之起始視角見calcCameraView
+    cameraAzimuthAngle: ['num', null, {}],
+    cameraPolarAngle: ['num', null, {}],
     labelTextColor: ['str', '#fff'],
     labelTextFontFamily: ['str', 'Microsoft JhengHei'],
     labelTextFontSize: ['str', '0.8rem'],
@@ -390,9 +390,9 @@ describe('plot3dOpts 設定表', function() {
             a[0][0] = 999
             a.push([0, 0, 0])
             assert.deepStrictEqual(readPlot3dOpts({}).lightPointPoss, [[5, 5, 5], [-5, 5, 5], [5, -5, 5]])
-            let b = normPlot3dOpt('cameraPos', null)
+            let b = normPlot3dOpt('lightDirectionPos', null)
             b[0] = 999
-            assert.deepStrictEqual(normPlot3dOpt('cameraPos', null), [1, 1, 1])
+            assert.deepStrictEqual(normPlot3dOpt('lightDirectionPos', null), [10, 10, 10])
         })
 
         it('陣列型之有效輸入回傳副本, 不沿用呼叫端之陣列', function() {

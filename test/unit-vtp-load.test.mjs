@@ -546,7 +546,7 @@ describe('unit-vtp-load', function() {
                     ns.bad++
                 }
             }
-            assert.deepEqual(ns, { good: 24, bad: 108 })
+            assert.deepEqual(ns, { good: 24, bad: 120 })
         })
 
         it('[載-7] 附加資料之元素缺少、只有結尾標籤、無起始之底線或位移無效者, 視為不完整', async function() {
@@ -562,6 +562,26 @@ describe('unit-vtp-load', function() {
             })) {
                 assert.notEqual(text.replace(from, to), text, name)
                 assert.equal(await getMsg(text.replace(from, to)), msgPart, name)
+            }
+        })
+
+        it('[載-7] 附加資料之位移有重複、不依序、缺少或不為數值者, 各段仍止於其後最近之另一段之前', async function() {
+            let junks = ['!!!!', '!!!!!!!!', '!!!!', '!!!!!!!!'] //非base64內容, 段落多讀到下一段即解不開
+            let org = Buffer.from(genTyped({ mode: 'base64', junks })).toString('latin1')
+            let offsets = [...org.matchAll(/offset="(\d+)"/g)].map((m) => Number(m[1]))
+            assert.equal(new Set(offsets).size, 7)
+            let gen = (attr) => `<DataArray type="Float32" Name="r" format="appended"${attr}/>`
+            let rows = [
+                [],
+                [...offsets].reverse(),
+                [...offsets, ...offsets],
+                ['x', '', 'NaN', ...offsets],
+                [-5, 1e9, ...offsets],
+            ]
+            for (let vs of rows) {
+                let s = vs.map((v) => gen(` offset="${v}"`)).join('') + gen('')
+                let content = new Uint8Array(Buffer.from(org.replace('<PointData>', `<PointData>${s}`), 'latin1'))
+                assert.deepEqual(await getFaces(content), quadFaces, vs.join())
             }
         })
 
@@ -713,6 +733,26 @@ describe('unit-vtp-load', function() {
             let t = performance.now()
             assert.equal(await getMsg(bad), msgCount)
             assert.ok(performance.now() - t < 5000) //隨平方增加者逾30秒
+        })
+
+        it('[載-7] 附加資料之段數極多者, 讀取耗時不隨段數之平方增加', async function() {
+            let n = 20000
+            let [pts, conn, offs] = [Float32Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0), Int32Array.of(0, 1, 2), Int32Array.of(3)].map((ta) => Buffer.concat([Buffer.from(Uint32Array.of(ta.byteLength).buffer), Buffer.from(ta.buffer)]))
+            let size = pts.length + conn.length + offs.length
+            let gen = (type, attr, offset) => `<DataArray type="${type}" ${attr} format="appended" offset="${offset}"/>`
+            let pieces = Array.from({ length: n }, (_, i) => genPiece({
+                np: 3,
+                npo: 1,
+                pts: gen('Float32', 'Name="Points" NumberOfComponents="3"', i * size),
+                polys: gen('Int32', 'Name="connectivity"', i * size + pts.length) + gen('Int32', 'Name="offsets"', i * size + pts.length + conn.length),
+            }))
+            let doc = `<VTKFile type="PolyData" version="1.0" byte_order="LittleEndian" header_type="UInt32"><PolyData>${pieces.join('')}</PolyData><AppendedData encoding="raw">_`
+            let content = new Uint8Array(Buffer.concat([Buffer.from(doc), ...Array(n).fill([pts, conn, offs]).flat(), Buffer.from('</AppendedData></VTKFile>')]))
+            let t = performance.now()
+            let { index } = await load(content)
+            let ms = performance.now() - t
+            assert.equal(index.length, n * 3)
+            assert.ok(ms < 5000, `${ms}`) //隨平方增加者逾10秒
         })
 
         it('[載-7] 標籤層數極多者, 判讀耗時不隨層數之平方增加; 不在所定層級之DataArray不讀取', async function() {

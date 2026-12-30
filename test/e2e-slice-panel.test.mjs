@@ -305,6 +305,23 @@ describe('e2e-slice-panel', function() {
             }
         })
 
+        it('[畫-8] menuYShift為正、負、過大時面板皆不超出圖台上下緣: 停駐上緣者隨之移動, 停駐下緣者不受影響', async function() {
+            let p = await open({ slices: xs(30) }, { height: 400 })
+            let canvas = await p.rect(p.page.locator('canvas').first())
+            assert.equal(canvas.height, 400)
+            let tops = [[0, 10], [40, 50], [-40, 0], [2000, 324], [-2000, 0]]
+            for (let slicePanelPosition of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
+                for (let [menuYShift, top] of tops) {
+                    await p.setOpt({ slicePanelPosition, menuYShift })
+                    await p.flush()
+                    let r = await p.rect(p.panel)
+                    let msg = `${slicePanelPosition} ${menuYShift}`
+                    near(r.top - canvas.top, slicePanelPosition.startsWith('top') ? top : 10, 0.5, msg)
+                    near(r.bottom - canvas.top, 390, 0.5, msg)
+                }
+            }
+        })
+
         it('[畫-6][畫-7] 寬度小於560者每列兩行, 560以上一行; 標記與同值之刻度對齊, 刻度落在範圍內、文字間距不小於6px、不與按鈕重疊; 按鈕大小一致', async function() {
             let list = [{ id: 'a', type: 'x', pos: 50 }, { id: 'm', type: 'x', num: 3, from: 20, to: 80 }, { id: 'b', type: 'y', pos: 20 }, { id: 'l', type: 'line' }]
             for (let width of [300, 420, 559, 560, 700]) {

@@ -1,5 +1,5 @@
 import assert from 'assert'
-import { BufferGeometry, Float32BufferAttribute, Mesh, Raycaster, Vector2 } from 'three'
+import { BufferGeometry, Float32BufferAttribute, Mesh, Raycaster, Vector2, Vector3 } from 'three'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import { createPlot, cube, failImport, genPanel, loadPlot3d, until, urlPlot3d } from './tools/plot3dHarness.mjs'
 import { genDoc, genPolys, daPts } from './tools/cmpVtpLoad.mjs'
@@ -175,6 +175,191 @@ describe('plot3d 執行期接線(Node替身)', function() {
         let p = await createPlot()
         assert.deepStrictEqual(Object.keys(p.ev).sort(), [...evKeys, ...evKeysSlice, ...evKeysLite].sort())
         p.ev.dispose()
+    })
+
+    describe('銷毀後', function() {
+
+        //wants, 各公開方法銷毀後之回傳值, 未列者為undefined; 結果為Promise者另列於asyncs
+        let wants = {
+            getRenderStats: null,
+            getReady: false,
+            getReadyError: null,
+            getMeshsInfor: [],
+            getSlices: [],
+            addSlice: null,
+            updateSlice: false,
+            removeSlice: false,
+            getSliceBounds: null,
+        }
+        let asyncs = ['addMesh', 'addMeshs', 'setMeshs']
+        let names = [...evKeys, ...evKeysSlice, ...evKeysLite].filter((k) => !k.startsWith('_'))
+        let argss = [[], [null], [0, true], ['a', {}], [[cube()]], [cube()]]
+
+        it('[R12] 呼叫任一公開方法皆不拋錯、不發事件、不繪製, 回傳值依表; 陣列每次為新者', async function() {
+            for (let opt of [{ useAxis: true, slices: [{ id: 'a', type: 'x' }] }, { cameraType: 'orthographic', useHelperAxes: false, useHelperGrid: false }]) {
+                let evs = []
+                let on = Object.fromEntries(['init', 'prog', 'error', 'warn', 'dispose', 'config-change', 'mesh-change', 'change-view-angle', 'click-mesh', 'change-slices'].map((name) => [name, () => evs.push(name)]))
+                let p = await createPlot(opt, { on })
+                p.ev.dispose()
+                let n = p.renderer.nRender
+                let nWebgl = globalThis.__plot3dFakes.webgl.length
+                evs.length = 0
+                for (let name of names) {
+                    for (let args of argss) {
+                        let r
+                        try {
+                            r = p.ev[name](...args)
+                            assert.strictEqual(r instanceof Promise, asyncs.includes(name), name)
+                            r = await r
+                        }
+                        catch (err) {
+                            assert.fail(`${name}(${args.length}): ${err.message}`)
+                        }
+                        assert.deepStrictEqual(r, wants[name], name)
+                    }
+                }
+                await new Promise((resolve) => setTimeout(resolve, 20))
+                assert.deepStrictEqual(evs, [])
+                assert.strictEqual(p.renderer.nRender, n)
+                assert.strictEqual(globalThis.__plot3dFakes.webgl.length, nWebgl)
+                let rs = [p.ev.getSlices(), p.ev.getSlices()]
+                assert.ok(rs[0] !== rs[1], '每次皆為新陣列')
+            }
+        })
+
+        it('[R12] dispose之監聽者執行期間尚未釋放, 公開方法照常可用', async function() {
+            let p = await createPlot({ backgroundColor: '#ff0000', slices: [{ id: 'a', type: 'x' }] })
+            let got = null
+            p.ev.on('dispose', () => {
+                got = [p.ev.getMeshsInfor().length, p.ev.getSlices().length, p.ev.getCameraType(), p.ev.getSliceBounds() !== null]
+            })
+            p.ev.dispose()
+            assert.deepStrictEqual(got, [1, 1, 'perspective', true])
+            assert.strictEqual(p.ev.getCameraType(), undefined)
+        })
+
+        it('[R12] 銷毀時尚在進行之載入照常結束, 不拋錯亦不發事件', async function() {
+            let p = await createPlot()
+            let evs = []
+            p.ev.on('error', (err) => evs.push(err.message))
+            p.ev.on('mesh-change', () => evs.push('mesh-change'))
+            let pms = [p.ev.addMesh(cube()), p.ev.addMeshs([cube()]), p.ev.setMeshs([cube()])]
+            p.ev.dispose()
+            assert.deepStrictEqual(await Promise.all(pms), [undefined, undefined, undefined])
+            assert.deepStrictEqual(evs, [])
+        })
+
+    })
+
+    describe('改變尺寸', function() {
+
+        //scale, 畫面上水平與垂直每單位長之px數
+        let scale = (p) => {
+            let e = p.renderer.camera.projectionMatrix.elements
+            return [e[0] * p.panel.clientWidth, e[5] * p.panel.clientHeight]
+        }
+        let resize = (p, [w, h]) => {
+            p.panel.clientWidth = w
+            p.panel.clientHeight = h
+            p.ev.resize()
+        }
+        let sizes = [[300, 600], [1000, 200], [501, 499], [800, 600]]
+        for (let cameraType of ['orthographic', 'perspective']) {
+            it(`[R12] ${cameraType}: 模型之寬高比例不變, 縱向之範圍不變; 改回原尺寸者同改變前`, async function() {
+                let p = await createPlot({ cameraType, cameraOrthographicRatio: 0.7 })
+                let s0 = p.signature().camera
+                let e5 = p.renderer.camera.projectionMatrix.elements[5]
+                let [sx0, sy0] = scale(p)
+                assert.ok(sx0 > 0 && sy0 > 0)
+                for (let wh of sizes) {
+                    resize(p, wh)
+                    let [sx, sy] = scale(p)
+                    assert.ok(Math.abs(sx / sy - sx0 / sy0) < 1e-9, `${wh}: ${sx} ${sy}`)
+                    assert.ok(Math.abs(p.renderer.camera.projectionMatrix.elements[5] - e5) < 1e-12, String(wh))
+                }
+                assert.deepStrictEqual(p.signature().camera, s0)
+                p.ev.dispose()
+            })
+        }
+
+        it('[R12] 正交: 改尺寸後之縮放倍率照舊, 與改尺寸後才切換為正交者之投影相同', async function() {
+            let p = await createPlot({ cameraType: 'orthographic' })
+            let q = await createPlot({ cameraType: 'perspective' })
+            p.renderer.camera.zoom = 2
+            resize(p, [300, 480])
+            assert.strictEqual(p.renderer.camera.zoom, 2)
+            p.renderer.camera.zoom = 1
+            resize(p, [300, 480])
+            resize(q, [300, 480])
+            q.ev.setCameraType('orthographic')
+            let bounds = ({ left, right, top, bottom }) => [left, right, top, bottom].map((v) => Math.round(v * 1e12) / 1e12)
+            q.ev.render()
+            p.ev.render()
+            assert.deepStrictEqual(bounds(p.renderer.camera), bounds(q.renderer.camera))
+            p.ev.dispose()
+            q.ev.dispose()
+        })
+
+    })
+
+    describe('起始視角', function() {
+
+        let angle = async(opt) => {
+            let p = await createPlot(opt)
+            let { azimuthAngle, polarAngle } = p.ev.getCameraViewAngle()
+            p.ev.dispose()
+            return [azimuthAngle, polarAngle].map((v) => Math.round(v * 1e6) / 1e6)
+        }
+        //rows, [cameraPos, 方位角, 極角]: 極角自+z起算, 方位角由-y側朝+x側增加
+        let rows = [
+            [[0, -5, 0], 0, 90],
+            [[5, 0, 0], 90, 90],
+            [[0, 5, 0], 180, 90],
+            [[-5, 0, 0], 270, 90],
+            [[0, 0, 5], 0, 0],
+            [[0, 0, -5], 0, 180],
+            [[1, -1, Math.SQRT2], 45, 45],
+            [[-1, 1, -Math.SQRT2], 225, 135],
+            [['3', '0', '0'], 90, 90],
+            [[0, 0, 0], 130, 50], //原點沒有方向
+        ]
+
+        it('只給cameraPos者視角由其決定, 不受其長度影響', async function() {
+            for (let [cameraPos, ...want] of rows) {
+                assert.deepStrictEqual(await angle({ cameraPos }), want, String(cameraPos))
+                assert.deepStrictEqual(await angle({ cameraPos: cameraPos.map((v) => v * 0.01) }), want, String(cameraPos))
+            }
+        })
+
+        it('給了任一角度者該角度以所給為準, 無效者視為未給; 三者皆未給或無效者為130與50度', async function() {
+            let cameraPos = [5, 0, 0]
+            assert.deepStrictEqual(await angle({ cameraPos, cameraAzimuthAngle: 10 }), [10, 90])
+            assert.deepStrictEqual(await angle({ cameraPos, cameraPolarAngle: 20 }), [90, 20])
+            assert.deepStrictEqual(await angle({ cameraPos, cameraAzimuthAngle: 0, cameraPolarAngle: 20 }), [0, 20])
+            assert.deepStrictEqual(await angle({ cameraPos, cameraAzimuthAngle: 'x', cameraPolarAngle: null }), [90, 90])
+            for (let opt of [{}, { cameraPos: null }, { cameraPos: [1, 'a', 2] }, { cameraPos: 'x' }]) {
+                assert.deepStrictEqual(await angle(opt), [130, 50], JSON.stringify(opt))
+            }
+            assert.deepStrictEqual(await angle({ cameraAzimuthAngle: 10 }), [10, 50])
+            assert.deepStrictEqual(await angle({ cameraPolarAngle: 10 }), [130, 10])
+        })
+
+        it('執行期將角度改為未給者依同一規則', async function() {
+            for (let [opt, want] of [[{ cameraPos: [5, 0, 0] }, [90, 90]], [{}, [130, 50]]]) {
+                let p = await createPlot({ ...opt, cameraAzimuthAngle: 11, cameraPolarAngle: 22 })
+                let get = () => Object.values(p.ev.getCameraViewAngle()).map((v) => Math.round(v * 1e6) / 1e6)
+                assert.deepStrictEqual(get(), [11, 22])
+                p.ev.setCameraAzimuthAngle(null)
+                assert.deepStrictEqual(get(), [want[0], 22])
+                p.ev.setCameraPolarAngle(undefined)
+                assert.deepStrictEqual(get(), want)
+                p.ev.setCameraViewAngle(33, 44)
+                p.ev.setCameraViewAngle(NaN, 'x')
+                assert.deepStrictEqual(get(), want)
+                p.ev.dispose()
+            }
+        })
+
     })
 
     describe('每個設定鍵: 初始化生效、set*函數與初始化一致、無效值回到預設', function() {
@@ -1979,6 +2164,62 @@ describe('plot3d 執行期接線(Node替身)', function() {
             let { index, name, color, visible, point } = p.clicks[0]
             assert.deepStrictEqual([index, name, color, visible], [0, 'cube-a', 'rgba(214, 92, 92, 1)', true])
             assert.ok(Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z))
+            p.ev.dispose()
+        })
+
+        it('點選之位置為視線與模型表面最近之交點(原始座標), 內容只有五個鍵', async function() {
+            let p = await setup()
+            let camera = p.renderer.camera
+            let mesh = p.meshs()[0]
+            let vs = mesh.geometry.getAttribute('position').array
+            let is = mesh.geometry.getIndex().array
+            let sub = (a, b) => a.map((v, k) => v - b[k])
+            let dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+            let cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+            //hit, 視線與各三角形之最近交點(正規化座標), 不使用Raycaster
+            let hit = (o, d) => {
+                let best = Infinity
+                for (let i = 0; i < is.length; i += 3) {
+                    let [a, b, c] = [0, 1, 2].map((k) => [...vs.slice(is[i + k] * 3, is[i + k] * 3 + 3)])
+                    let [e1, e2] = [sub(b, a), sub(c, a)]
+                    let h = cross(d, e2)
+                    let det = dot(e1, h)
+                    let s = sub(o, a)
+                    let u = dot(s, h) / det
+                    let q = cross(s, e1)
+                    let v = dot(d, q) / det
+                    let t = dot(e2, q) / det
+                    if (det !== 0 && u >= 0 && v >= 0 && u + v <= 1 && t > 0) {
+                        best = Math.min(best, t)
+                    }
+                }
+                return best === Infinity ? null : o.map((v, k) => v + d[k] * best)
+            }
+
+            //toOrg, 正規化座標換回原始座標: 由模型之範圍盒與所報之原始範圍對應
+            let { min, max } = mesh.geometry.boundingBox
+            let bounds = p.ev.getSliceBounds()
+            let toOrg = (q) => ['x', 'y', 'z'].map((k, i) => bounds[k][0] + (q[i] - min[k]) / (max[k] - min[k]) * (bounds[k][1] - bounds[k][0]))
+            let num = 0
+            for (let [x, y] of [[400, 300], [371, 288], [430, 330], [405, 262], [10, 10]]) {
+                let n = p.clicks.length
+                p.pointer('pointerdown', { clientX: x, clientY: y })
+                p.pointer('pointerup', { clientX: x, clientY: y })
+                let toWorld = (z) => new Vector3(x / 800 * 2 - 1, 1 - y / 600 * 2, z).unproject(camera).toArray()
+                let o = toWorld(-1)
+                let want = hit(o, sub(toWorld(1), o))
+                assert.strictEqual(p.clicks.length - n, want === null ? 0 : 1, `${x},${y}`)
+                if (want === null) {
+                    continue
+                }
+                num++
+                assert.deepStrictEqual(Object.keys(p.clicks[n]), ['index', 'name', 'color', 'visible', 'point'])
+                let { point } = p.clicks[n]
+                let size = Math.max(...Object.values(bounds).map(([lo, hi]) => hi - lo))
+                toOrg(want).forEach((v, i) => assert.ok(Math.abs(v - point['xyz'[i]]) < size * 1e-5, `${x},${y}: ${toOrg(want)} ${JSON.stringify(point)}`))
+            }
+            assert.strictEqual(num, 4)
             p.ev.dispose()
         })
 

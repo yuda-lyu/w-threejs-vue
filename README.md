@@ -27,7 +27,7 @@ A vue component for three.js.
 
 | 名稱 | 參數 | 說明 |
 | --- | --- | --- |
-| WThreejsVue | [opt], [opt.width], [opt.height], [opt.items], [opt.backgroundColor], [opt.useAutoRotate], [opt.autoRotateDeg], [opt.useLiteRender], [opt.useMoveLod], [opt.useHelperAxes], [opt.helperAxesLengthRatio], [opt.useHelperGrid], [opt.helperGridLengthRatio], [opt.helperGridDensity], [opt.helperGridPositionRatioZ], [opt.useLightAmbient], [opt.lightAmbientColor], [opt.useLightPoint], [opt.lightPointPoss], [opt.lightPointColor], [opt.lightPointIntensity], [opt.lightPointDistance], [opt.lightPointDecay], [opt.useLightDirection], [opt.lightDirectionColor], [opt.lightDirectionIntensity], [opt.lightDirectionPos], [opt.useAxis], [opt.axisXTitle], [opt.axisXTitleColor], [opt.axisXTitleFontSize], [opt.axisXTitleFontFamily], [opt.axisXTitleDistance], [opt.axisXLineColor], [opt.axisXLineWidth], [opt.axisXTickLineColor], [opt.axisXTickLineWidth], [opt.axisXTickLineLength], [opt.axisXTickNum], [opt.axisXTickLabelDistance], [opt.axisXTickLabelDig], [opt.axisXTickLabelColor], [opt.axisXTickLabelFontSize], [opt.axisXTickLabelFontFamily], [opt.axisXGridLineColor], [opt.axisXGridLineWidth], [opt.axisYTitle], [opt.axisYTitleColor], [opt.axisYTitleFontSize], [opt.axisYTitleFontFamily], [opt.axisYTitleDistance], [opt.axisYLineColor], [opt.axisYLineWidth], [opt.axisYTickLineColor], [opt.axisYTickLineWidth], [opt.axisYTickLineLength], [opt.axisYTickNum], [opt.axisYTickLabelDistance], [opt.axisYTickLabelDig], [opt.axisYTickLabelColor], [opt.axisYTickLabelFontSize], [opt.axisYTickLabelFontFamily], [opt.axisYGridLineColor], [opt.axisYGridLineWidth], [opt.axisZTitle], [opt.axisZTitleColor], [opt.axisZTitleFontSize], [opt.axisZTitleFontFamily], [opt.axisZTitleDistance], [opt.axisZLineColor], [opt.axisZLineWidth], [opt.axisZTickLineColor], [opt.axisZTickLineWidth], [opt.axisZTickLineLength], [opt.axisZTickNum], [opt.axisZTickLabelDistance], [opt.axisZTickLabelDig], [opt.axisZTickLabelColor], [opt.axisZTickLabelFontSize], [opt.axisZTickLabelFontFamily], [opt.axisZGridLineColor], [opt.axisZGridLineWidth], [opt.cameraType], [opt.cameraFov], [opt.cameraNear], [opt.cameraFar], [opt.cameraOrthographicRatio], [opt.cameraAzimuthAngle], [opt.cameraPolarAngle], [opt.cameraPos], [opt.labelTextColor], [opt.labelTextFontFamily], [opt.labelTextFontSize], [opt.slices], opt.slices[].type, [opt.slices[].id], [opt.slices[].name], [opt.slices[].visible], [opt.slices[].num], [opt.slices[].pos], [opt.slices[].a], [opt.slices[].b], [opt.slices[].z], [opt.slices[].dip], [opt.slices[].azimuth], [opt.slices[].from], [opt.slices[].to], [opt.slices[].clip], [opt.slices[].opacity], [opt.slices[].frameWidth], [opt.slices[].frameColor], [opt.slices[].lineWidth], [opt.slices[].lineColor], [opt.sliceStyle], [opt.useSlice], [opt.sliceGroupsFold], [opt.slicePanelPosition], [opt.slicePanelWidth], [opt.slicePanelHeightMax], [opt.sliceTexts], [opt.sliceTheme], [opt.sliceColors], [opt.menuYShift], [opt.useSetting], [opt.menuSettingIcon], [opt.menuSettingTooltip], [opt.useMenuItemHelperAxes], [opt.menuHelperAxesIcon], [opt.menuHelperAxesTooltip], [opt.useMenuItemHelperGrid], [opt.menuHelperGridIcon], [opt.menuHelperGridTooltip], [opt.useMenuItemPerspective], [opt.menuPerspectiveIcon], [opt.menuPerspectiveTooltip], [opt.useMenuItemAxis], [opt.menuAxisIcon], [opt.menuAxisTooltip], [opt.useMenuItemAutoRotate], [opt.menuAutoRotateIcon], [opt.menuAutoRotateTooltip], [opt.useMenuItemViewXY], [opt.menuViewXYIcon], [opt.menuViewXYTooltip], [opt.useMenuItemViewXZ], [opt.menuViewXZIcon], [opt.menuViewXZTooltip], [opt.useMenuItemViewYZ], [opt.menuViewYZIcon], [opt.menuViewYZTooltip], [opt.useMenuItemSlice], [opt.menuSliceIcon], [opt.menuSliceTooltip], [opt.useLegend], [opt.useMenuItemLegend], [opt.menuLegendIcon], [opt.menuLegendTooltip], [opt.legendBackgroundColor], [opt.legendHeight], [opt.legendHeightMax] | 事件:error、warn、prog、click-mesh、change-slices、change-slice-panel |
+| WThreejsVue | [opt], [opt.width], [opt.height], [opt.items], opt.items[].url, [opt.items[].type], [opt.items[].name], [opt.items[].color], [opt.backgroundColor], [opt.useAutoRotate], [opt.autoRotateDeg], [opt.useLiteRender], [opt.useMoveLod], [opt.useHelperAxes], [opt.helperAxesLengthRatio], [opt.useHelperGrid], [opt.helperGridLengthRatio], [opt.helperGridDensity], [opt.helperGridPositionRatioZ], [opt.useLightAmbient], [opt.lightAmbientColor], [opt.useLightPoint], [opt.lightPointPoss], [opt.lightPointColor], [opt.lightPointIntensity], [opt.lightPointDistance], [opt.lightPointDecay], [opt.useLightDirection], [opt.lightDirectionColor], [opt.lightDirectionIntensity], [opt.lightDirectionPos], [opt.useAxis], [opt.axisXTitle], [opt.axisXTitleColor], [opt.axisXTitleFontSize], [opt.axisXTitleFontFamily], [opt.axisXTitleDistance], [opt.axisXLineColor], [opt.axisXLineWidth], [opt.axisXTickLineColor], [opt.axisXTickLineWidth], [opt.axisXTickLineLength], [opt.axisXTickNum], [opt.axisXTickLabelDistance], [opt.axisXTickLabelDig], [opt.axisXTickLabelColor], [opt.axisXTickLabelFontSize], [opt.axisXTickLabelFontFamily], [opt.axisXGridLineColor], [opt.axisXGridLineWidth], [opt.axisYTitle], [opt.axisYTitleColor], [opt.axisYTitleFontSize], [opt.axisYTitleFontFamily], [opt.axisYTitleDistance], [opt.axisYLineColor], [opt.axisYLineWidth], [opt.axisYTickLineColor], [opt.axisYTickLineWidth], [opt.axisYTickLineLength], [opt.axisYTickNum], [opt.axisYTickLabelDistance], [opt.axisYTickLabelDig], [opt.axisYTickLabelColor], [opt.axisYTickLabelFontSize], [opt.axisYTickLabelFontFamily], [opt.axisYGridLineColor], [opt.axisYGridLineWidth], [opt.axisZTitle], [opt.axisZTitleColor], [opt.axisZTitleFontSize], [opt.axisZTitleFontFamily], [opt.axisZTitleDistance], [opt.axisZLineColor], [opt.axisZLineWidth], [opt.axisZTickLineColor], [opt.axisZTickLineWidth], [opt.axisZTickLineLength], [opt.axisZTickNum], [opt.axisZTickLabelDistance], [opt.axisZTickLabelDig], [opt.axisZTickLabelColor], [opt.axisZTickLabelFontSize], [opt.axisZTickLabelFontFamily], [opt.axisZGridLineColor], [opt.axisZGridLineWidth], [opt.cameraType], [opt.cameraFov], [opt.cameraNear], [opt.cameraFar], [opt.cameraOrthographicRatio], [opt.cameraAzimuthAngle], [opt.cameraPolarAngle], [opt.cameraPos], [opt.labelTextColor], [opt.labelTextFontFamily], [opt.labelTextFontSize], [opt.slices], opt.slices[].type, [opt.slices[].id], [opt.slices[].name], [opt.slices[].visible], [opt.slices[].num], [opt.slices[].pos], [opt.slices[].a], [opt.slices[].b], [opt.slices[].z], [opt.slices[].dip], [opt.slices[].azimuth], [opt.slices[].from], [opt.slices[].to], [opt.slices[].clip], [opt.slices[].opacity], [opt.slices[].frameWidth], [opt.slices[].frameColor], [opt.slices[].lineWidth], [opt.slices[].lineColor], [opt.sliceStyle], [opt.useSlice], [opt.sliceGroupsFold], [opt.slicePanelPosition], [opt.slicePanelWidth], [opt.slicePanelHeightMax], [opt.sliceTexts], [opt.sliceTheme], [opt.sliceColors], [opt.menuYShift], [opt.useSetting], [opt.menuSettingIcon], [opt.menuSettingTooltip], [opt.useMenuItemHelperAxes], [opt.menuHelperAxesIcon], [opt.menuHelperAxesTooltip], [opt.useMenuItemHelperGrid], [opt.menuHelperGridIcon], [opt.menuHelperGridTooltip], [opt.useMenuItemPerspective], [opt.menuPerspectiveIcon], [opt.menuPerspectiveTooltip], [opt.useMenuItemAxis], [opt.menuAxisIcon], [opt.menuAxisTooltip], [opt.useMenuItemAutoRotate], [opt.menuAutoRotateIcon], [opt.menuAutoRotateTooltip], [opt.useMenuItemViewXY], [opt.menuViewXYIcon], [opt.menuViewXYTooltip], [opt.useMenuItemViewXZ], [opt.menuViewXZIcon], [opt.menuViewXZTooltip], [opt.useMenuItemViewYZ], [opt.menuViewYZIcon], [opt.menuViewYZTooltip], [opt.useMenuItemSlice], [opt.menuSliceIcon], [opt.menuSliceTooltip], [opt.useLegend], [opt.useMenuItemLegend], [opt.menuLegendIcon], [opt.menuLegendTooltip], [opt.legendBackgroundColor], [opt.legendHeight], [opt.legendHeightMax], [opt.debug], [opt.funLog] | 事件:init、loading、resize、change-view-angle、dispose、error、warn、prog、click-mesh、change-slices、change-slice-panel |
 
 <!-- wpt:api:end -->
 
@@ -83,6 +83,51 @@ export default {
 }
 </script>
 ```
+
+`opt.items` 之元素:
+
+| 鍵 | 說明 |
+| --- | --- |
+| `url` | 模型檔之網址,必填 |
+| `type` | 格式,`'stl'` 或 `'vtp'`,不分大小寫.未給時取 `url` 之副檔名,不計第一個 `?` 或 `#` 以後之部分(`./a.stl?v=2` 為 STL).`url` 沒有副檔名(如 `blob:` 網址)者必填,否則該檔載入失敗 |
+| `name` | 名稱,用於圖例與模型之標籤 |
+| `color` | 顏色,可含透明度,未給或無法解析時為 `'#fff'` |
+
+全部設定鍵見 [WThreejsVue](https://yuda-lyu.github.io/w-threejs-vue/WThreejsVue.html).`opt.debug` 為 `true` 時提示被略過之剖面與無效之引數;提示預設寫到瀏覽器主控台,給 `opt.funLog`(格式 `(msg, info) => {}`)者改交給它.
+
+### 事件與銷毀
+
+| 事件 | 引數 | 發出時機 |
+| --- | --- | --- |
+| `loading` | 布林值 | 首次載入開始時為 `true`,結束(含失敗)時為 `false`.其後更換 `opt.items` 者不發出 |
+| `init` | 無 | 首次載入結束,圖台可用.此時可由 `getInst()` 取得圖台 |
+| `prog` | `{ url, prog, loaded, total }` | 下載模型檔期間 |
+| `error` | `Error` | 初始化或某一檔載入失敗.後者另帶 `itemIndex` 與 `itemName`,其餘模型照常顯示 |
+| `warn` | `{ code, … }` | 發生不影響使用之狀況 |
+| `resize` | `{ sold, snew, from, … }` | 圖台依元件或瀏覽器視窗之尺寸調整後 |
+| `change-view-angle` | `{ azimuthAngle, polarAngle }` | 視角改變,含使用者操作、自動旋轉與以方法變更者,單位度 |
+| `click-mesh` | `{ index, name, color, visible, point }` | 點擊模型 |
+| `change-slices`、`change-slice-panel` | 見下 | 改動剖面;改變剖面面板 |
+| `dispose` | 無 | 圖台被銷毀,發出一次:元件被移除,或呼叫 `getInst().dispose()`.圖台尚未建立即移除元件者不發出 |
+
+圖台銷毀後,先前以 `getInst()` 取得之物件可繼續持有:其各方法皆不動作,不拋錯也不發事件.此時之回傳值:
+
+| 方法 | 銷毀後之回傳 |
+| --- | --- |
+| `getMeshsInfor()`、`getSlices()` | `[]` |
+| `addSlice()`、`getSliceBounds()`、`getRenderStats()`、`getReadyError()` | `null` |
+| `updateSlice()`、`removeSlice()`、`getReady()` | `false` |
+| `addMesh()`、`addMeshs()`、`setMeshs()` | 完成而無內容之 Promise |
+| 其餘 | `undefined` |
+
+### 視角
+
+`cameraPos` 給相機之初始位置,相機由該處看向原點.`cameraAzimuthAngle`(方位角)與 `cameraPolarAngle`(極角)以角度給同一件事,單位度:
+
+- 只給 `cameraPos` 者,兩個角度由它算出;另給了任一角度者,該角度以所給為準.
+- 三者皆未給者為 130 度與 50 度.
+- 正上方與正下方(例如 `[0, 0, 5]`)沒有方位角,取 0 度,即畫面右側為 +x.
+- `cameraPos` 只決定方向,只在初始化時讀取;遠近由 `cameraFov` 與模型範圍決定.兩個角度可隨時改變,改為未給時依上列規則取值.
 
 ### 剖面
 
@@ -157,15 +202,16 @@ let opt = {
 | `useSlice` | `false` | 是否顯示面板.關閉時不建立面板之內容 |
 | `slicePanelPosition` | `'top-left'` | 停駐角落,可為 `'top-left'`、`'top-right'`、`'bottom-left'`、`'bottom-right'`.左側兩角者位於選單與圖例右方,不蓋住它們 |
 | `slicePanelWidth` | `null` | 寬度,單位 px,至少 300;未給時為 420,空間不足時縮小 |
-| `slicePanelHeightMax` | `null` | 最大高度,單位 px;未給時為圖台高度減上下間距.內容超過時只捲動清單 |
+| `slicePanelHeightMax` | `null` | 最大高度,單位 px;未給時為圖台高度減上下間距(各 10 px).停駐上緣者之上間距另加 `menuYShift`,停駐下緣者不受其影響.面板一律不超出圖台上下緣,內容超過時只捲動清單 |
 | `sliceGroupsFold` | `[]` | 收合之群組,元素為 `'x'`、`'y'`、`'line'` |
 | `sliceTheme` | `'dark'` | 主題,`'dark'` 或 `'light'` |
 | `sliceColors` | `{}` | 自訂顏色,子鍵見下 |
 | `sliceTexts` | 英文 | 自訂文字,子鍵見下 |
 | `useMenuItemSlice` | `true` | 選單是否有剖面項 |
-| `menuSliceIcon` | 內建圖示 | 剖面項之圖示,SVG path |
+| `menuSliceIcon` | 內建圖示 | 剖面項之圖示,SVG path 或圖示字型之類名,見下 |
 | `menuSliceTooltip` | `'Slice'` | 剖面項之提示文字 |
 
+- 選單之各圖示鍵(`menuSliceIcon`、`menuSettingIcon` 等)可給 SVG path(如 `@mdi/js` 所匯出者),或圖示字型之類名(如 `'mdi-cog'`、`'fas fa-cog'`).給類名者,該字型之樣式表由使用端自行載入,未載入時該圖示為空白.
 - `useSlice`、`slicePanelPosition`、`slicePanelWidth`、`sliceGroupsFold` 為起始值與變更指令:使用者於畫面上改變後,只有該鍵本身之值改變時才再套用.
 - 事件 `change-slice-panel`:使用者改變面板之顯示、角落、寬度、收合時發出,內容為 `{ show, position, width, folds }`,`width` 未指定者為 `null`.面板之現況不寫回 `opt`;要以 `opt.useSlice` 再次切換者,於此事件將 `show` 寫回.
 - 以面板所作之修改與以方法所作者相同:`getSlices()` 讀得,亦發 `change-slices`.只需於操作完成後存檔者,略過 `done` 為 `false` 之事件.
@@ -245,12 +291,27 @@ Content-Security-Policy: script-src 'self' 'wasm-unsafe-eval'; worker-src blob:
 
 ## Breaking changes
 
+Changes after 1.0.148:
+
+- **`cameraPos` now sets the direction of the view.** It used to be ignored: the view always started at 130 and 50 degrees. When `cameraPos` is given and `cameraAzimuthAngle` or `cameraPolarAngle` is not, the missing angle is calculated from it, so a page which gives `cameraPos` may start with another view. Remove `cameraPos`, or give `cameraAzimuthAngle: 130, cameraPolarAngle: 50`, to keep the previous view. Nothing changes when `cameraPos` is not given.
+- The models stop when the pointer is released after panning. They used to keep sliding for up to half a second. Rotating and zooming are unchanged.
+- With the orthographic camera, the models keep their proportions when the size of the component changes. They used to be stretched until the camera was created again.
+- **The component emits `dispose` when it is removed from the page.** It used to be emitted only when `getInst().dispose()` was called. A listener that starts something again on `dispose` must check that the component is still in use.
+- After the scene is disposed, every function of the object returned by `getInst()` does nothing. Some of them used to throw, and some still emitted events. `getUseAxis()`, `getCameraType()` and the other functions which return a setting now return `undefined` at that time; read the settings before the scene is disposed.
+- An item whose `url` has a query or a fragment, such as `./a.stl?v=2`, is loaded without `type`. It used to fail with `invalid mesh type`.
+- When `opt` is `null` or is not an object, the component starts with the default settings. It used to fail with an `error` event.
+- The panel of the slices at the bottom of the scene is no longer made shorter by `menuYShift`, and a panel at the top stays inside the scene when `menuYShift` is negative or very large.
+- The menu shows at once whether an item is active after it is clicked. For the items of the settings and of the legend it used to take a moment.
+- When a loading that could not use a background thread is aborted, for example because `opt.items` was replaced, the `warn` event with `{ code: 'worker-fallback' }` waits for the next loading that needs a background thread and cannot use one. It used to be sent with the next loading of any size.
+- When a listener added with `getInst().on(...)` throws, the other listeners of the same event still receive it, and then the first error is thrown. The listeners after it used to be skipped.
+- Slices are calculated much faster when many models lie inside one another: from more than 6 seconds to less than 1 second for 100 models. The result is the same.
+
 Changes after 1.0.147:
 
 - **On a computer without a graphics card, the edges are no longer smoothed.** The component detects software rendering from the name of the WebGL device and creates its canvas without antialiasing, which makes large models much faster to move. Give `useLiteRender: false` to keep the smooth edges. Nothing changes on a computer with a graphics card.
 - On such a computer, models with more than 50,000 triangles in total are drawn with fewer triangles while the view is moving, and completely again when it stops. A model with 2,000 triangles or fewer is always drawn completely. Picking, slices and `getInst().render()` always use the complete models. Give `useMoveLod: false` to turn it off, or `true` to use it on every computer.
 - Larger model files are parsed in a background thread. The result is the same. When the page does not allow it, the file is parsed in the page as before and one `warn` event is emitted with `{ code: 'worker-fallback' }` when that loading ends. A page with a Content Security Policy needs `worker-src blob:`, and also `'wasm-unsafe-eval'` in `script-src` for the item above.
-- While the view is being panned, the models follow the pointer closely and stop when the pointer is released. They used to lag behind the pointer and keep sliding for a moment. Rotating and zooming are unchanged.
+- While the view is being panned, the models follow the pointer closely. They used to lag behind it. Rotating and zooming are unchanged.
 - When the window loses the focus while a mouse button is held, the drag ends. It used to go on.
 - A VTP file with damaged compressed data fails with `invalid vtp: must have as many values as declared`. The message used to be that of the library which decompresses the data. The checksum of the compressed data is now verified as well; a file which does not match it used to be shown.
 - `getInst().getRenderStats()` is available.

@@ -444,10 +444,53 @@ let calcFrame = (range, r, axes, d) => {
 }
 
 
-//點對環之位置: 1為在內, 0為距邊tol以內, -1為在外
-let locate = ([x, y], ring, tol) => {
-    let isIn = false
+//各環之範圍[小u,小v,大u,大v]
+let calcBox = (rings) => {
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+    for (let ring of rings) {
+        for (let [x, y] of ring) {
+            x0 = Math.min(x0, x)
+            y0 = Math.min(y0, y)
+            x1 = Math.max(x1, x)
+            y1 = Math.max(y1, y)
+        }
+    }
+    return [x0, y0, x1, y1]
+}
+
+
+//環之邊依v分組之組數上限
+let binsMax = 64
+
+
+/**
+ * 將環之各邊依v分組, 使判定一點之位置時只查同組之邊, 不逐一走訪全部邊
+ *
+ * @param {Array} ring 輸入環, 首尾同點
+ * @param {Number} tol 輸入判定為在邊上之容許值
+ * @returns {Object} 回傳{ ring, getEdges }, getEdges(v)回傳可能距該v處2倍容許值以內, 或跨過該v之各邊之終點索引
+ */
+let indexRing = (ring, tol) => {
+    let [, lo, , hi] = calcBox([ring])
+    let n = Math.max(Math.min(ring.length - 1, binsMax), 1)
+    let w = (hi - lo) / n || 1
+    let toBin = (y) => Math.min(Math.max(Math.floor((y - lo) / w), 0), n - 1) //隨y不減, 故邊之兩端所在組之間即為其全部組
+    let bins = Array.from({ length: n }, () => [])
     for (let i = 1; i < ring.length; i++) {
+        let [y0, y1] = [ring[i - 1][1], ring[i][1]]
+        let end = toBin(Math.max(y0, y1) + 2 * tol)
+        for (let k = toBin(Math.min(y0, y1) - 2 * tol); k <= end; k++) {
+            bins[k].push(i)
+        }
+    }
+    return { ring, getEdges: (y) => bins[toBin(y)] }
+}
+
+
+//點對環(indexRing之結果)之位置: 1為在內, 0為距邊tol以內, -1為在外
+let locate = ([x, y], { ring, getEdges }, tol) => {
+    let isIn = false
+    for (let i of getEdges(y)) {
         let [x0, y0] = ring[i - 1]
         let [x1, y1] = ring[i]
         let [dx, dy] = [x1 - x0, y1 - y0]
@@ -474,21 +517,6 @@ let locateFill = (p, polygons, tol) => {
         r = Math.max(r, v)
     }
     return r
-}
-
-
-//各環之範圍[小u,小v,大u,大v]
-let calcBox = (rings) => {
-    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
-    for (let ring of rings) {
-        for (let [x, y] of ring) {
-            x0 = Math.min(x0, x)
-            y0 = Math.min(y0, y)
-            x1 = Math.max(x1, x)
-            y1 = Math.max(y1, y)
-        }
-    }
-    return [x0, y0, x1, y1]
 }
 
 
@@ -534,7 +562,7 @@ let genSamples = (rings, ratio, inset) => {
  *
  * 皆以取樣點判定(見genSamples)
  *
- * @param {Object} A 輸入切面{ polygons, outers, holes, box }
+ * @param {Object} A 輸入切面{ polygons, samples, holes, box }, polygons之各環為indexRing之結果, samples為外環之取樣點, holes為各孔洞{ ring, box }
  * @param {Object} B 輸入切面, 同A
  * @param {Number} tol 輸入判定為在內之容許值, 切割座標
  * @returns {Boolean} 回傳是否被包住
@@ -543,16 +571,13 @@ let isInside = (A, B, tol) => {
     if (!(A.box[0] >= B.box[0] - tol && A.box[1] >= B.box[1] - tol && A.box[2] <= B.box[2] + tol && A.box[3] <= B.box[3] + tol)) {
         return false
     }
-    if (genSamples(A.outers, 0, 0).some((p) => locateFill(p, B.polygons, tol) < 0)) {
+    if (A.samples.some((p) => locateFill(p, B.polygons, tol) < 0)) {
         return false
     }
 
     //取B各孔洞邊緣內側之點, 使孔洞與A之邊界重合者亦能分辨
-    let holes = B.holes.filter((ring) => {
-        let box = calcBox([ring])
-        return box[0] < A.box[2] && A.box[0] < box[2] && box[1] < A.box[3] && A.box[1] < box[3]
-    })
-    return !genSamples(holes, 0.5, 2 * tol).some((p) => locateFill(p, A.polygons, tol) > 0 && locateFill(p, B.polygons, tol) < 0)
+    let holes = B.holes.filter(({ box }) => box[0] < A.box[2] && A.box[0] < box[2] && box[1] < A.box[3] && A.box[1] < box[3])
+    return !genSamples(holes.map(({ ring }) => ring), 0.5, 2 * tol).some((p) => locateFill(p, A.polygons, tol) > 0 && locateFill(p, B.polygons, tol) < 0)
 }
 
 
@@ -568,21 +593,27 @@ let isInside = (A, B, tol) => {
 let orderSections = (sections, tol) => {
     let vs = sections.map((polygons) => {
         let outers = polygons.map((rings) => rings[0])
-        return { polygons, outers, holes: polygons.flatMap((rings) => rings.slice(1)), box: calcBox(outers) }
+        return {
+            polygons: polygons.map((rings) => rings.map((ring) => indexRing(ring, tol))),
+            samples: genSamples(outers, 0, 0),
+            holes: polygons.flatMap((rings) => rings.slice(1)).map((ring) => ({ ring, box: calcBox([ring]) })),
+            box: calcBox(outers),
+        }
     })
 
     //holders, 包住各模型切面之模型; 互相包住(即相同)者不算
-    let isIn = (i, j) => i !== j && sections[i].length > 0 && isInside(vs[i], vs[j], tol)
-    let holders = vs.map((_, i) => vs.flatMap((_, j) => isIn(i, j) && !isIn(j, i) ? [j] : []))
+    let isIns = vs.map((A, i) => vs.map((B, j) => i !== j && sections[i].length > 0 && isInside(A, B, tol)))
+    let holders = vs.map((_, i) => vs.flatMap((_, j) => isIns[i][j] && !isIns[j][i] ? [j] : []))
 
     //依模型順序取出, 包住它者皆已取出才輪到它; 部分重疊者因此為後面之模型在上, 只在與包住之關係成環時不成立
-    let rest = vs.map((_, i) => i)
+    let rest = new Set(vs.keys())
     let r = []
-    while (rest.length > 0) {
-        let i = rest.find((k) => !holders[k].some((j) => rest.includes(j)))
-        i = i === undefined ? rest[0] : i //容許值使包住之關係成環者
+    while (rest.size > 0) {
+        let is = [...rest]
+        let i = is.find((k) => !holders[k].some((j) => rest.has(j)))
+        i = i === undefined ? is[0] : i //容許值使包住之關係成環者
         r.push(i)
-        rest.splice(rest.indexOf(i), 1)
+        rest.delete(i)
     }
     return r
 }

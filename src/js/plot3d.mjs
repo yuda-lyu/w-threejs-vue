@@ -41,6 +41,7 @@ import { calcTransform, toOriginal, toOriginalText } from './atTransform.mjs'
 import createSlices from './atSlices.mjs'
 import createGuard from './createGuard.mjs'
 import createLoadCalc from './createLoadCalc.mjs'
+import calcCameraView from './calcCameraView.mjs'
 import createLods from './atLod.mjs'
 import createMoveState from './createMoveState.mjs'
 import isSoftwareGl, { getGlDevice, isSoftwareDevice } from './isSoftwareGl.mjs'
@@ -59,6 +60,17 @@ let loadAddStl = async () => {
 let loadAddVtp = async () => {
     let mod = await import(/* webpackChunkName: "w-threejs-vue-vtp" */ './addVtp.mjs')
     return mod.default
+}
+
+
+//types, 可載入之模型格式
+let types = ['stl', 'vtp']
+
+
+//getUrlType, 由網址之副檔名取得模型格式(小寫): 先去掉第一個?或#以後之部分; 該處沒有可用之副檔名而整個網址之結尾有者(例如以查詢字串給檔名), 取其結尾
+let getUrlType = (url) => {
+    let rs = [isestr(url) ? url.split(/[?#]/)[0] : url, url].map((v) => getFileNameExt(v).toLowerCase())
+    return rs.find((type) => types.includes(type)) || rs[0]
 }
 
 
@@ -240,6 +252,7 @@ async function plot3d(items, opt = {}) {
     let ready = false
     let readyError = null
     let disposed = false
+    let released = false //資源是否已釋放; dispose之監聽者執行期間尚未釋放, 公開方法仍可使用
     let getReady = () => ready
     let getReadyError = () => readyError
     emitConfigChange = (key, value) => {
@@ -268,14 +281,16 @@ async function plot3d(items, opt = {}) {
         }
     }
 
-    //calcLoad, 載入模型檔時之計算; 首次改以主執行緒計算者只記下, 待該次載入完成時才告知, 使監聽者拋錯時載入已做完
-    let hasFallback = false
-    let calcLoad = createLoadCalc(() => {
-        hasFallback = true
+    //calcLoad, 載入模型檔時之計算; 改以主執行緒計算者只記下為哪一次載入(以其signal辨識), 待該次載入完成時才告知, 使監聽者拋錯時載入已做完
+    //每個圖台只告知一次; 被中止之載入不告知, 亦不算已告知
+    let fallbacks = new WeakSet()
+    let calcLoad = createLoadCalc((signal) => {
+        fallbacks.add(signal)
     })
-    let sendFallback = () => {
-        if (hasFallback) {
-            hasFallback = false
+    let isFallbackTold = false
+    let sendFallback = (load) => {
+        if (fallbacks.has(get(load, 'signal')) && !isFallbackTold) {
+            isFallbackTold = true
             notify('warn', () => disposed ? null : { code: 'worker-fallback' })
         }
     }
@@ -568,6 +583,9 @@ async function plot3d(items, opt = {}) {
     //cameraAspect
     let cameraAspect = gasp(rendererWidth, rendererHeight)
 
+    //viewIni, 相機之起始位置, 與未給方位角、極角時所用之角度
+    let viewIni = calcCameraView(cameraPos)
+
     //camera
     let camera = null
     let createPerspectiveCamera = () => {
@@ -588,6 +606,16 @@ async function plot3d(items, opt = {}) {
             cameraNear, //攝像機視錐體近端面
             cameraFar, //攝像機視錐體遠端面
         )
+    }
+
+    //applyCameraAspect, 改尺寸後令相機採用現行之寬高比: 透視相機由aspect計算; 正交相機只看四個邊界, 故由上緣換算左右, 縱向範圍不變
+    let applyCameraAspect = () => {
+        camera.aspect = cameraAspect
+        if (camera.isOrthographicCamera) {
+            camera.right = camera.top * cameraAspect
+            camera.left = -camera.right
+        }
+        camera.updateProjectionMatrix()
     }
     let viewCenter = () => {
 
@@ -623,7 +651,7 @@ async function plot3d(items, opt = {}) {
         }
 
         //setCameraPosCore
-        setCameraPosCore(cameraPos)
+        setCameraPosCore(viewIni.pos)
 
         //camera的z軸朝上
         camera.up.x = 0
@@ -799,9 +827,12 @@ async function plot3d(items, opt = {}) {
         }
     }
 
+    //setCameraViewAngle, 未給或無效之角度取viewIni者
     let setCameraViewAngle = (az, polar) => {
-        set(controls, 'azimuthAngle', normPlot3dOpt('cameraAzimuthAngle', az) * toRad)
-        set(controls, 'polarAngle', normPlot3dOpt('cameraPolarAngle', polar) * toRad)
+        az = normPlot3dOpt('cameraAzimuthAngle', az)
+        polar = normPlot3dOpt('cameraPolarAngle', polar)
+        set(controls, 'azimuthAngle', (az === null ? viewIni.azimuthAngle : az) * toRad)
+        set(controls, 'polarAngle', (polar === null ? viewIni.polarAngle : polar) * toRad)
         syncViewAngle({ renderNow: true })
     }
 
@@ -1748,13 +1779,8 @@ async function plot3d(items, opt = {}) {
 
         //type
         let type = get(v, 'type', '')
-        if (!isestr(type)) {
-            type = getFileNameExt(v.url)
-        }
-        if (isestr(type)) {
-            type = type.toLowerCase()
-        }
-        if (type !== 'stl' && type !== 'vtp') {
+        type = isestr(type) ? type.toLowerCase() : getUrlType(v.url)
+        if (!types.includes(type)) {
             throw new Error(`invalid mesh type[${type}], support stl/vtp only`)
         }
 
@@ -1865,26 +1891,26 @@ async function plot3d(items, opt = {}) {
         lods.touch()
         return sortBy(msgs, 'seq')
     }
-    let sendMsgs = (msgs) => {
-        sendFallback()
+    let sendMsgs = (msgs, load) => {
+        sendFallback(load)
         each(msgs, ({ name, genMsg }) => {
             notify(name, genMsg)
         })
     }
 
     //failLoad, 載入類方法失敗時發error並拋出該錯誤, error之監聽者拋錯者亦同; 已銷毀者不發不拋
-    let failLoad = (err) => {
+    let failLoad = (err, load) => {
         if (disposed) {
             return
         }
         guard(() => {
-            sendFallback()
+            sendFallback(load)
             emit('error', err)
         }, [err])
     }
 
     //adoptMeshs, 採用一次載入之結果, 更新場景並發送提示; clear為加入前清除既有者之函數, onMeshs為加入後、重算與重繪之前呼叫之函數
-    let adoptMeshs = (rs, vs, { clear, onMeshs } = {}) => {
+    let adoptMeshs = (rs, vs, load, { clear, onMeshs } = {}) => {
         guard(() => {
             if (isfun(clear)) {
                 clear()
@@ -1895,7 +1921,7 @@ async function plot3d(items, opt = {}) {
             }
             fitMeshs()
             emitMeshChange()
-            sendMsgs(msgs)
+            sendMsgs(msgs, load)
         })
     }
 
@@ -1903,12 +1929,13 @@ async function plot3d(items, opt = {}) {
     let loadInit = createLoad(get(opt, 'signal'), get(opt, 'onProg'))
     let rsInit = await buildMeshs(items, loadInit)
     if (endLoad(loadInit, rsInit)) {
-        sendMsgs(pushMeshs(rsInit, items))
+        sendMsgs(pushMeshs(rsInit, items), loadInit)
     }
 
     let addMesh = async (v) => {
+        let load
         try {
-            let load = createLoad()
+            load = createLoad()
             let rs = await buildMeshs([v], load)
             if (!endLoad(load, rs)) {
                 return
@@ -1916,24 +1943,25 @@ async function plot3d(items, opt = {}) {
             if (!isObject3D(rs[0].mesh)) { //只有一檔, 失敗時由下方發error並reject; 不以err判定, 失敗之原因可為undefined
                 throw genItemError(rs[0].err, 0, v)
             }
-            adoptMeshs(rs, [v])
+            adoptMeshs(rs, [v], load)
         }
         catch (err) {
-            failLoad(err)
+            failLoad(err, load)
         }
     }
 
     let addMeshs = async (vs) => {
+        let load
         try {
-            let load = createLoad()
+            load = createLoad()
             let rs = await buildMeshs(vs, load)
             if (!endLoad(load, rs)) {
                 return
             }
-            adoptMeshs(rs, vs)
+            adoptMeshs(rs, vs, load)
         }
         catch (err) {
-            failLoad(err)
+            failLoad(err, load)
         }
     }
 
@@ -1948,20 +1976,21 @@ async function plot3d(items, opt = {}) {
     //setMeshs, 以vs取代全部模型; 再次呼叫, 或opt.signal中止時, 前一次尚未完成之載入即中止, 其結果不採用; opt.onMeshs為換上新模型之後、重算與重繪之前呼叫之函數
     let loadSet = null
     let setMeshs = async (vs, opt = {}) => {
+        let load
         try {
             if (loadSet !== null) {
                 loadSet.abort()
             }
-            let load = createLoad(get(opt, 'signal'))
+            load = createLoad(get(opt, 'signal'))
             loadSet = load
             let rs = await buildMeshs(vs, load)
             if (!endLoad(load, rs)) {
                 return
             }
-            adoptMeshs(rs, vs, { clear: clearGroup, onMeshs: get(opt, 'onMeshs') })
+            adoptMeshs(rs, vs, load, { clear: clearGroup, onMeshs: get(opt, 'onMeshs') })
         }
         catch (err) {
-            failLoad(err)
+            failLoad(err, load)
         }
     }
 
@@ -2311,8 +2340,7 @@ async function plot3d(items, opt = {}) {
         // console.log('resize cameraAspect', cameraAspect)
 
         //update camera
-        camera.aspect = cameraAspect
-        camera.updateProjectionMatrix()
+        applyCameraAspect()
 
         //viewCenter
         viewCenter()
@@ -2443,6 +2471,7 @@ async function plot3d(items, opt = {}) {
 
     //release, 停止動畫並釋放全部資源
     let release = () => {
+        released = true
 
         //stop, 已排程之下一格一併取消
         stop = true
@@ -2796,6 +2825,26 @@ async function plot3d(items, opt = {}) {
             opts[key] = normPlot3dOpt(key, v)
             refreshAxis()
         }
+    })
+
+    //圖台釋放後上列各公開方法皆不動作亦不拋錯, 使仍持有本物件者(例如銷毀後才完成之非同步工作)不須自行判斷; resultsReleased為其時之回傳值, 未列者為undefined
+    //事件之方法(on、off等)在原型上, 不在此列
+    let resultsReleased = {
+        getRenderStats: () => null,
+        getReady: () => false,
+        getReadyError: () => null,
+        addMesh: async () => {},
+        addMeshs: async () => {},
+        setMeshs: async () => {},
+        getMeshsInfor: () => [],
+        getSlices: () => [],
+        addSlice: () => null,
+        updateSlice: () => false,
+        removeSlice: () => false,
+        getSliceBounds: () => null,
+    }
+    each(Object.entries(ev).filter(([, fun]) => isfun(fun)), ([name, fun]) => {
+        ev[name] = (...args) => released ? get(resultsReleased, name, () => {})() : fun(...args)
     })
 
     //識別由three於產生模型時給予, 不重複

@@ -148,9 +148,11 @@ let createVtpDecoder = (u8, tags) => {
     let byteOrder = root.attrs.get('byte_order')
     let headerType = root.attrs.get('header_type') || 'UInt32'
 
-    //各附加資料之起點, 不論該元素是否使用, 使每段皆止於下一段之前
+    //nexts, 各附加資料之起點對其後最近之另一起點, 不論該元素是否使用, 使每段皆止於下一段之前; 最末者為Infinity, 起點不為數值者不計
     let appended = null
     let offsets = tags.filter((t) => t.attrs !== null && t.attrs.get('format') === 'appended').map((t) => Number(t.attrs.get('offset')))
+    let starts = [...new Set(offsets)].filter((v) => !Number.isNaN(v)).sort((a, b) => a - b)
+    let nexts = new Map(starts.map((v, i) => [v, i + 1 < starts.length ? starts[i + 1] : Infinity]))
 
     return (t, getText) => {
         if (compressor && compressor !== 'vtkZLibDataCompressor') {
@@ -176,7 +178,7 @@ let createVtpDecoder = (u8, tags) => {
                 throw genErrPart()
             }
             s = Number(s)
-            let next = offsets.reduce((r, v) => v > s && v < r ? v : r, end - start)
+            let next = Math.min(nexts.get(s), end - start)
             bytes = u8.subarray(Math.min(start + s, end), start + next)
             if (isBase64) {
                 bytes = fromBase64(toText(bytes, 0, bytes.length))

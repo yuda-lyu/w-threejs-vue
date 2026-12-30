@@ -295,6 +295,67 @@ describe('e2e-slice', function() {
         assert.ok(d < 30, `標註中心距外框左上角${d}px`)
     })
 
+    it('[態-10] 剖面隱藏時其標註不顯示, 再顯示時恢復; 起始即隱藏者亦不顯示', async function() {
+        let p = await open([['cube', css(red)]], { ...fromX, slices: [{ id: 'a', type: 'x', name: 'Section A' }, { id: 'b', type: 'x', pos: 80, name: 'Section B', visible: false }] })
+        let shows = () => p.page.evaluate(() => {
+            window.__inst().render()
+            return ['Section A', 'Section B'].map((text) => [...document.querySelectorAll('div')].filter((v) => v.children.length === 0 && v.textContent === text && v.getClientRects().length > 0).length)
+        })
+        let set = (id, visible) => p.page.evaluate(([id, visible]) => window.__inst().updateSlice(id, { visible }), [id, visible])
+        assert.deepEqual(await shows(), [1, 0])
+        await set('a', false)
+        assert.deepEqual(await shows(), [0, 0])
+        await set('b', true)
+        assert.deepEqual(await shows(), [0, 1])
+        await set('a', true)
+        assert.deepEqual(await shows(), [1, 1])
+    })
+
+    it('[R12] 改變尺寸後模型於畫面上之寬高比例不變, 大小與畫面高度成正比, 正交與透視皆同; 改回原尺寸者與改變前逐像素相同', async function() {
+        for (let cameraType of ['orthographic', 'perspective']) {
+            let p = await open([['ball', css(red)]], { ...view(40, 60), cameraType })
+            let measure = async(width, height) => {
+                await p.page.evaluate(([width, height]) => {
+                    window.vm.$set(window.vm.opt, 'width', width)
+                    window.vm.$set(window.vm.opt, 'height', height)
+                }, [width, height])
+                await p.page.waitForFunction(([width, height]) => {
+                    let { clientWidth, clientHeight } = window.__renderer.domElement
+                    return clientWidth === width && clientHeight === height
+                }, [width, height])
+                return p.page.evaluate(() => {
+                    let { data, width, height } = window.__shot()
+                    window.__shots = [...(window.__shots || []), data]
+                    let [x0, y0, x1, y1] = [Infinity, Infinity, -1, -1]
+                    for (let i = 0; i < width * height; i++) {
+                        if (data[i * 4] - data[i * 4 + 2] > 30) { //紅色之模型
+                            let [x, y] = [i % width, Math.floor(i / width)]
+                            x0 = Math.min(x0, x)
+                            y0 = Math.min(y0, y)
+                            x1 = Math.max(x1, x)
+                            y1 = Math.max(y1, y)
+                        }
+                    }
+                    return [x1 - x0 + 1, y1 - y0 + 1]
+                })
+            }
+            let [w0, h0] = await measure(640, 480)
+            assert.ok(w0 > 150 && h0 > 150 && w0 < 640 && h0 < 480, `${w0} ${h0}`)
+            for (let [width, height] of [[560, 480], [640, 240], [600, 300]]) {
+                let [w, h] = await measure(width, height)
+                let msg = `${cameraType} ${width}x${height}: ${w}x${h}, 原${w0}x${h0}`
+                assert.ok(Math.abs(w - h * w0 / h0) <= 2, msg)
+                assert.ok(Math.abs(h - h0 * height / 480) <= 2, msg)
+            }
+            assert.deepEqual(await measure(640, 480), [w0, h0])
+            assert.ok(await p.page.evaluate(() => window.__shots.at(-1).every((v, i) => v === window.__shots[0][i])), cameraType)
+            let c = cur
+            cur = null
+            await c.close()
+            assert.deepEqual(c.errs, [])
+        }
+    })
+
     it('[態-4] opt同時更新items與slices: 載入後新模型與新剖面一併呈現', async function() {
         let p = await open([['cube', css(red)]], { ...fromX, slices: [{ type: 'x', clip: 'positive' }] })
         await p.page.evaluate(() => {

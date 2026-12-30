@@ -35,6 +35,17 @@ describe('WThreejsVue 之數值設定', function() {
         }
     })
 
+    it('[介-11] opt不為物件或無法讀取者視為{}: 計算屬性optNow回傳空物件, 每次為新者', function() {
+        let revoked = Proxy.revocable({}, {})
+        revoked.revoke()
+        for (let opt of [null, undefined, 0, 5, '', 'a', true, () => {}, Symbol('a'), revoked.proxy]) {
+            let got = C.computed.optNow.call({ opt })
+            assert.deepStrictEqual(got, {}, typeof opt)
+            assert.ok(got !== C.computed.optNow.call({ opt }))
+        }
+        assert.deepStrictEqual(C.computed.optNow.call({ opt: { width: 5 } }), { width: 5 })
+    })
+
     it('menuYShift: 有限數(可為負), 其餘為0', function() {
         let get = (v) => C.computed.menuYShiftInp.call(genThis({ menuYShift: v }))
         for (let v of invalid) {
@@ -290,10 +301,7 @@ describe('WThreejsVue 之更新流程(真Vue實例)', function() {
                 vm.ckItem({ id })
                 assert.strictEqual(get(), b, id)
                 on[b ? 'add' : 'delete'](id)
-                if (id === 'setting' || id === 'legend') { //此二者不屬圖台之設定, 由狀態輪詢更新
-                    vm.refreshControlState()
-                }
-                check(id)
+                check(id) //同一次操作內即更新, 不等計時器
             }
         }
         for (let [id, az, polar] of [['viewxy', 0, 0], ['viewxz', 0, 90], ['viewyz', 90, 90]]) {
@@ -329,6 +337,82 @@ describe('WThreejsVue 之更新流程(真Vue實例)', function() {
         assert.deepStrictEqual(events, [])
         assert.ok(vm.meshs === meshs && vm.useAxis === useAxis)
         assert.strictEqual(ev.listenerCount('click-mesh') > 0, true) //監聽仍在, 不轉發是因元件已銷毀
+    })
+
+    it('由opt改變useSetting、useLegend、useSlice與選單項者, 選取狀態於同一次更新內即相符', async function() {
+        let { vm, change } = await open({})
+        let same = (msg) => {
+            let want = ['setting', 'legend', 'slice'].filter((id) => ({ setting: vm.useSetting, legend: vm.useLegend, slice: vm.useSlice })[id])
+            assert.deepStrictEqual(vm.itemsSelectIds.filter((id) => ['setting', 'legend', 'slice'].includes(id)).sort(), want.sort(), msg)
+            assert.deepStrictEqual(vm.itemsSelects.map((m) => m.id), vm.itemsSelectIds.filter((id) => vm.items.some((m) => m.id === id)), msg)
+        }
+        for (let [key, v] of [['useLegend', false], ['useSlice', true], ['useSetting', false], ['useSetting', true], ['useLegend', true], ['useMenuItemAxis', false], ['menuLegendTooltip', 'x']]) {
+            await change((opt) => k.Vue.set(opt, key, v))
+            same(`${key} ${v}`)
+        }
+    })
+
+    it('[介-11] opt為null或不為物件者以預設設定建立圖台: 發init而不發error, 銷毀無殘留; 執行期改為null者同刪去全部設定', async function() {
+        for (let opt of [null, undefined, 5, 'a']) {
+            k = await createComp(opt)
+            await until(() => k.count('init') + k.count('error') > 0, String(opt))
+            await k.idle()
+            assert.deepStrictEqual([k.count('init'), k.count('error')], [1, 0], String(opt))
+            assert.strictEqual(k.vm.ev.getCameraType(), 'perspective')
+            k.vm.$destroy()
+            assert.deepStrictEqual([k.vm.ev, k.panel.children.length], [null, 0])
+        }
+        k = await createComp({ width: 800, height: 600, items: [cube()], backgroundColor: '#ff0000' })
+        await until(() => k.count('init') === 1, 'init')
+        await k.idle()
+        let bg = () => globalThis.__plot3dFakes.webgl.at(-1).scene.background.getHexString()
+        assert.strictEqual(bg(), 'ff0000')
+        k.vm._props.opt = null
+        await until(() => bg() === '222222' && k.vm.meshs.length === 0, 'null')
+        await k.idle()
+        assert.deepStrictEqual([k.count('error'), k.vm.widthInp], [0, 0])
+    })
+
+    it('[R12] dispose: 元件銷毀時發出一次, 此時尚可由getInst()讀取; 使用端先銷毀圖台者不重複; 重新初始化、尚未建立圖台者不發', async function() {
+        let opt = () => ({ width: 800, height: 600, items: [cube()] })
+        let start = async() => {
+            k = await createComp(opt())
+            await until(() => k.count('init') === 1, 'init')
+            await k.idle()
+        }
+
+        //元件銷毀
+        await start()
+        let got = null
+        k.vm.$on('dispose', (...args) => {
+            got = [args.length, k.vm.getInst().getMeshsInfor().length]
+        })
+        k.vm.$destroy()
+        await k.tick()
+        assert.deepStrictEqual([k.count('dispose'), got, k.events.at(-1)], [1, [0, 1], ['dispose']])
+
+        //使用端先銷毀圖台, 其後元件銷毀
+        await start()
+        k.vm.getInst().dispose()
+        assert.strictEqual(k.count('dispose'), 1)
+        k.vm.$destroy()
+        await k.tick()
+        assert.strictEqual(k.count('dispose'), 1)
+
+        //重新初始化者不發, 其後銷毀者發一次
+        await start()
+        await k.vm.init()
+        assert.deepStrictEqual([k.count('dispose'), k.count('init')], [0, 2])
+        k.vm.$destroy()
+        await k.tick()
+        assert.strictEqual(k.count('dispose'), 1)
+
+        //尚未建立圖台
+        k = await createComp(opt())
+        k.vm.$destroy()
+        await k.tick()
+        await k.tick()
+        assert.deepStrictEqual([k.count('dispose'), k.count('init')], [0, 0])
     })
 
     it('更新設定: 刪鍵者回預設, 圖例樣式與圖台尺寸隨之更新; 未知之鍵只記於主控台, 不影響同批其他鍵', async function() {
@@ -782,7 +866,7 @@ describe('WThreejsVue 之載入(真Vue實例)', function() {
             k.vm.$destroy()
             await until(() => fs.count('a.stl', 'aborted') === 1, 'aborted')
             await k.tick()
-            assert.deepStrictEqual(k.events.slice(n), [])
+            assert.deepStrictEqual(k.events.slice(n), [['dispose']])
             assert.strictEqual(fs.count(null, 'open'), 0)
             assert.strictEqual(timers.count(), 0)
         }

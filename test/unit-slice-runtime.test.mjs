@@ -1761,7 +1761,7 @@ describe('剖面之執行期', function() {
             k.events.length = 0
             k.vm.$destroy()
             ev.emit('change-slices', [], { done: true })
-            assert.deepEqual(k.events, [])
+            assert.deepEqual(k.events, [['dispose']])
         })
 
         it('再次初始化: 依opt.slices重新建立, 只有一份; 其後之opt更新照常', async function() {
