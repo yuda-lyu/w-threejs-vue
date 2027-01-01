@@ -1,6 +1,6 @@
 {
   "name": "w-threejs-vue",
-  "version": "1.0.149",
+  "version": "1.0.150",
   "description": "以three.js顯示STL與VTP三維模型之Vue2元件",
   "main": "dist/w-threejs-vue.umd.js",
   "dependencies": {
@@ -8,10 +8,10 @@
     "camera-controls": "^3.1.2",
     "three": "^0.188.0",
     "url": "^0.11.4",
-    "w-component-vue": "^2.5.127",
-    "w-gis": "^1.1.87",
-    "w-jsonview-tree": "^1.0.61",
-    "wsemi": "^1.9.132"
+    "w-component-vue": "^2.5.129",
+    "w-gis": "^1.1.88",
+    "w-jsonview-tree": "^1.0.62",
+    "wsemi": "^1.9.135"
   },
   "devDependencies": {
     "@vue/cli-plugin-babel": "^5.0.8",
@@ -25,8 +25,8 @@
     "eslint-plugin-promise": "^6.1.1",
     "eslint-plugin-vue": "^9.10.0",
     "vue": "^2.7.16",
-    "w-package-tools": "^1.1.49",
-    "w-package-tools-e2e": "^1.0.106"
+    "w-package-tools": "^1.1.50",
+    "w-package-tools-e2e": "^1.0.108"
   },
   "scripts": {
     "serve": "vue-cli-service serve",

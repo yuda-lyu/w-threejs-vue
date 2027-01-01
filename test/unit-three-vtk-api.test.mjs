@@ -361,11 +361,11 @@ describe('unit-three-vtk-api', function() {
             assert.deepStrictEqual(evs.at(-1)[1], { url, loaded: 184, total: 184, prog: 100 }) //80 + 4 + 50 x 2
         })
 
-        it('addStl: 狀態碼非2xx時之訊息與three之FileLoader相同, 並附回應物件', async function() {
+        it('addStl: 狀態碼非2xx時之訊息與three之FileLoader相同, 不附回應物件', async function() {
             let u = url.replace('x.stl', 'none.stl')
             await assert.rejects(addStl({ emit: () => {} }, u, {}), (err) => {
                 assert.strictEqual(err.message, `fetch for "${u}" responded with 404: Not Found`)
-                assert.strictEqual(err.response.status, 404)
+                assert.strictEqual('response' in err, false)
                 return true
             })
         })

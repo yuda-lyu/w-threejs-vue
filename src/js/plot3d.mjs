@@ -40,6 +40,7 @@ import { createLabel, createLabels, disposeLabels } from './atLabel.mjs'
 import { calcTransform, toOriginal, toOriginalText } from './atTransform.mjs'
 import createSlices from './atSlices.mjs'
 import createGuard from './createGuard.mjs'
+import logDiag from './logDiag.mjs'
 import createLoadCalc from './createLoadCalc.mjs'
 import calcCameraView from './calcCameraView.mjs'
 import createLods from './atLod.mjs'
@@ -127,14 +128,14 @@ let slicePanels = new WeakMap()
 let getSlicePanel = (ev) => slicePanels.get(ev) || null
 
 
-//genLogError, 產生印出錯誤之函數, 供每格執行之處使用: 訊息與前一次相同者不再印, 使同一錯誤每格重複時只報一次
-let genLogError = () => {
+//genLogError, 產生輸出錯誤之函數, 供每格執行之處使用: 訊息與前一次相同者不再輸出, 使同一錯誤每格重複時只報一次; log為輸出函數, 格式為(msg, err)=>{}, msg為固定文字
+let genLogError = (log, msg) => {
     let msgLast = null
     return (err) => {
-        let msg = getErrorMessage(err)
-        if (msg !== msgLast) {
-            msgLast = msg
-            console.log(err)
+        let msgErr = getErrorMessage(err)
+        if (msgErr !== msgLast) {
+            msgLast = msgErr
+            log(msg, err)
         }
     }
 }
@@ -178,7 +179,6 @@ async function plot3d(items, opt = {}) {
             w = ele.clientWidth
         }
         else {
-            console.log('ele', ele)
             throw new Error(`can not get width from ele`)
         }
         let h = 0
@@ -189,7 +189,6 @@ async function plot3d(items, opt = {}) {
             h = ele.clientHeight
         }
         else {
-            console.log('ele', ele)
             throw new Error(`can not get height from ele`)
         }
         return { w, h }
@@ -208,6 +207,12 @@ async function plot3d(items, opt = {}) {
     let warn = (...args) => {
         getOptReader('w-threejs-vue plot3d', opt).warn(...args)
     }
+
+    //logError, 所接住而沒有呼叫端可交出之錯誤之提示, 依opt.funLog、opt.logDetail之現值
+    let logError = (msg, err) => {
+        logDiag(opt, msg, err)
+    }
+
     let {
         backgroundColor, useHelperAxes, helperAxesLengthRatio, useHelperGrid, helperGridLengthRatio, helperGridDensity, helperGridPositionRatioZ,
         useLightAmbient, lightAmbientColor, useLightPoint, lightPointPoss, lightPointColor, lightPointIntensity, lightPointDistance, lightPointDecay,
@@ -320,7 +325,7 @@ async function plot3d(items, opt = {}) {
     let fullPending = false //下一次須畫完整模型, 不論是否移動中
     let drawnMoving = false //上次所畫者是否為移動中之畫面
     let drawnLod = false //上次所畫者是否含簡化模型
-    let logDrawError = genLogError()
+    let logDrawError = genLogError(logError, 'w-threejs-vue: failed to draw')
     let draw = () => {
         if (disposed || !fitted) {
             return
@@ -583,6 +588,14 @@ async function plot3d(items, opt = {}) {
     //cameraAspect
     let cameraAspect = gasp(rendererWidth, rendererHeight)
 
+    //viewYShiftRatio, 視區中心上移之量對圖台高度之比例: 視區取自較圖台高該比例之全高(getFullHeight)之下緣
+    let viewYShiftRatio = 0.08
+    let getFullHeight = () => rendererHeight + viewYShiftRatio * rendererHeight
+
+    //getOrthoRight, 由正交相機之上緣計算右緣: 上下緣之間對應全高, 故左右緣依寬對全高之比例計算, 縱橫每像素所代表之長度才相同
+    //透視相機由setViewOffset以同一比例更新aspect, 不須另算
+    let getOrthoRight = (top) => top * gasp(rendererWidth, getFullHeight())
+
     //viewIni, 相機之起始位置, 與未給方位角、極角時所用之角度
     let viewIni = calcCameraView(cameraPos)
 
@@ -598,9 +611,10 @@ async function plot3d(items, opt = {}) {
     }
     let createOrthographicCamera = () => {
         let s = cameraOrthographicRatio
+        let r = getOrthoRight(s)
         camera = new THREE.OrthographicCamera(
-            -s * cameraAspect, // left: 攝像機視錐體左側面
-            s * cameraAspect, // right: 攝像機視錐體右側面
+            -r, // left: 攝像機視錐體左側面
+            r, // right: 攝像機視錐體右側面
             s, // top: 攝像機視錐體上側面
             -s, // bottom : 攝像機視錐體下側面
             cameraNear, //攝像機視錐體近端面
@@ -608,30 +622,25 @@ async function plot3d(items, opt = {}) {
         )
     }
 
-    //applyCameraAspect, 改尺寸後令相機採用現行之寬高比: 透視相機由aspect計算; 正交相機只看四個邊界, 故由上緣換算左右, 縱向範圍不變
+    //applyCameraAspect, 改尺寸後令相機採用現行之寬高比: 透視相機由aspect計算; 正交相機只看四個邊界, 故由上緣換算左右(同建立時), 縱向範圍不變
     let applyCameraAspect = () => {
         camera.aspect = cameraAspect
         if (camera.isOrthographicCamera) {
-            camera.right = camera.top * cameraAspect
+            camera.right = getOrthoRight(camera.top)
             camera.left = -camera.right
         }
         camera.updateProjectionMatrix()
     }
     let viewCenter = () => {
 
-        let setViewYShiftRatio = (yShiftRatio) => {
-            let yDiff = yShiftRatio * rendererHeight
-            let fullWidth = rendererWidth
-            let fullHeight = rendererHeight - yDiff
-            let widthOffset = 0
-            let heightOffset = -yDiff
-            let viewWidth = rendererWidth
-            let viewHeight = rendererHeight
-            camera.setViewOffset(fullWidth, fullHeight, widthOffset, heightOffset, viewWidth, viewHeight)
-        }
-
-        // setViewYShiftRatio(-1, 0, 0, 0) //平移模型中心(旋轉中心)至panel頂部
-        setViewYShiftRatio(-0.08, 0, 0, 0) //視區中心稍微往上
+        //視區中心稍微往上
+        let fullWidth = rendererWidth
+        let fullHeight = getFullHeight()
+        let widthOffset = 0
+        let heightOffset = viewYShiftRatio * rendererHeight
+        let viewWidth = rendererWidth
+        let viewHeight = rendererHeight
+        camera.setViewOffset(fullWidth, fullHeight, widthOffset, heightOffset, viewWidth, viewHeight)
 
     }
     let setCameraPosCore = (pos) => {
@@ -1511,7 +1520,7 @@ async function plot3d(items, opt = {}) {
                     o.line.visible = show
                 }
                 else {
-                    console.log(`invalid attr.`, o)
+                    logError('w-threejs-vue: an axis object has neither a line nor a label')
                 }
 
             }
@@ -1712,6 +1721,7 @@ async function plot3d(items, opt = {}) {
             }
         },
         warn,
+        logError,
         sliceStyle: opts.sliceStyle,
         sliceTexts: opts.sliceTexts,
     })
@@ -1729,7 +1739,7 @@ async function plot3d(items, opt = {}) {
     let loads = new Set()
 
     //createLoad, 登記一次載入; signalOuter中止時一併中止, 已銷毀者自始即為中止, 結束時須呼叫end以移除登記與監聽; onProg為接收進度之函數, 未給者發prog事件
-    let logProgError = genLogError()
+    let logProgError = genLogError(logError, 'w-threejs-vue: a listener of prog failed')
     let createLoad = (signalOuter, onProg) => {
         if (!isAbortSignal(signalOuter)) { //不為AbortSignal者視為未給
             signalOuter = null
@@ -2037,7 +2047,7 @@ async function plot3d(items, opt = {}) {
             meshs[ind].visible = visible
         }
         catch (err) {
-            console.log(err)
+            logError('w-threejs-vue: failed to show or hide a model', err)
         }
     }
 
@@ -2057,7 +2067,7 @@ async function plot3d(items, opt = {}) {
             label.style.visibility = visible ? 'visible' : 'hidden'
         }
         catch (err) {
-            console.log(err)
+            logError('w-threejs-vue: failed to show or hide a label', err)
         }
     }
 
@@ -2108,7 +2118,7 @@ async function plot3d(items, opt = {}) {
             meshs[ind].color = color
         }
         catch (err) {
-            console.log(err)
+            logError('w-threejs-vue: failed to change the color of a model', err)
         }
         slices.touch()
         emitMeshChange()
@@ -2288,7 +2298,7 @@ async function plot3d(items, opt = {}) {
             meshs[ind].labelText = label.textContent
         }
         catch (err) {
-            console.log(err)
+            logError('w-threejs-vue: failed to change the text of a label', err)
         }
         render()
         emitMeshChange()
@@ -2306,7 +2316,7 @@ async function plot3d(items, opt = {}) {
                 meshs[ind].labelStyle = { ...meshs[ind].labelStyle, [key]: label.style[key] }
             }
             catch (err) {
-                console.log(err)
+                logError('w-threejs-vue: failed to change the style of a label', err)
             }
             render()
             emitMeshChange()
@@ -2389,7 +2399,7 @@ async function plot3d(items, opt = {}) {
 
     // let iAnimate = 0
     let idAnimate = null
-    let logAnimateError = genLogError()
+    let logAnimateError = genLogError(logError, 'w-threejs-vue: failed to update a frame')
     let animate = () => {
         // iAnimate++
         // console.log('animate', iAnimate)
@@ -2543,7 +2553,7 @@ async function plot3d(items, opt = {}) {
             }
         }
         catch (err) {
-            console.log(err)
+            logError('w-threejs-vue: failed to release the WebGL context', err)
         }
         // rendererLabels.dispose()
         renderer = null

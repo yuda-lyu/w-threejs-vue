@@ -311,6 +311,36 @@ describe('e2e-slice', function() {
         assert.deepEqual(await shows(), [1, 1])
     })
 
+    it('[R12] 正方體之正面於畫面上寬高相等, 正交與透視皆同, 不隨圖台之寬高比例改變', async function() {
+        let rs = []
+        for (let cameraType of ['orthographic', 'perspective']) {
+            for (let [width, height] of [[640, 480], [400, 480]]) {
+                let p = await open([['cube', css(red)]], { ...fromX, cameraType, width, height })
+                let r = await p.page.evaluate(() => {
+                    let { data, width, height } = window.__shot()
+                    let [x0, y0, x1, y1] = [Infinity, Infinity, -1, -1]
+                    for (let i = 0; i < width * height; i++) {
+                        if (data[i * 4] - data[i * 4 + 2] > 30) { //紅色之模型
+                            let [x, y] = [i % width, Math.floor(i / width)]
+                            x0 = Math.min(x0, x)
+                            y0 = Math.min(y0, y)
+                            x1 = Math.max(x1, x)
+                            y1 = Math.max(y1, y)
+                        }
+                    }
+                    return [x1 - x0 + 1, y1 - y0 + 1]
+                })
+                rs.push(`${cameraType} ${width}x${height}: ${r.join('x')}`)
+                assert.ok(r[0] > 100 && r[1] < height, rs.at(-1))
+                assert.ok(Math.abs(r[0] - r[1]) <= 1, rs.join(', '))
+                let c = cur
+                cur = null
+                await c.close()
+                assert.deepEqual(c.errs, [])
+            }
+        }
+    })
+
     it('[R12] 改變尺寸後模型於畫面上之寬高比例不變, 大小與畫面高度成正比, 正交與透視皆同; 改回原尺寸者與改變前逐像素相同', async function() {
         for (let cameraType of ['orthographic', 'perspective']) {
             let p = await open([['ball', css(red)]], { ...view(40, 60), cameraType })

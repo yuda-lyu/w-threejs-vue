@@ -2,6 +2,7 @@ import get from 'lodash-es/get.js'
 import bufferToGeometry from './bufferToGeometry.mjs'
 import calcVtp from './calcVtp.mjs'
 import loadArrayBuffer from './loadArrayBuffer.mjs'
+import maskUrl from './maskUrl.mjs'
 
 
 //loadVtpAsGeometry, 下載並解析VTP為BufferGeometry, 含position與index, 不含normal
@@ -11,7 +12,7 @@ let loadVtpAsGeometry = async(url, opt = {}) => {
         useXhr: true,
         onProgress: get(opt, 'onProgress'),
         signal: get(opt, 'signal'),
-        genErr: (res) => new Error(res ? `load vtp failed[${res.status}] for url[${url}]` : `load vtp failed for url[${url}]`),
+        genErr: (res) => new Error(res ? `load vtp failed[${res.status}] for url[${maskUrl(url)}]` : `load vtp failed for url[${maskUrl(url)}]`),
     })
     return bufferToGeometry('vtp', buffer, calcVtp, opt)
 }

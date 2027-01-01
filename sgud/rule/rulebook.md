@@ -10,8 +10,8 @@
 |---|---|---|
 | `rulebook.md`(本檔) | 索引、R10 設定鍵只在設定表定義一次、改動範圍 → 測試對照 | 〈索引〉、R10、〈改動範圍 → 測試對照〉 |
 | `rulebook_upgrade.md` | 破壞性變更紀錄；R01 宣告與版本；R02 已移除之 API；R03–R06 單元規則；R07 真瀏覽器渲染煙霧；R08 升版視覺回歸程序；R09 不直接匯入未宣告之相依 | R01～R09 |
-| `rulebook_render.md` | R11 選單與圖例之疊放及顯示開關；R12 重繪出口；R17 顯示給人看之座標；R18 各模型之個別設定；R20 重繪出口與簡化模型之界線 | R11、R12、R17、R18、R20 |
-| `rulebook_load.md` | R13 載入；R21 背景執行緒之產物與原始檔同步；R22 主執行緒之匯入界線 | R13、R21、R22 |
+| `rulebook_render.md` | R11 選單與圖例之疊放及顯示開關；R12 重繪出口；R17 顯示給人看之座標；R18 各模型之個別設定；R20 重繪出口與簡化模型之界線；R24 所接住之錯誤之提示出口 | R11、R12、R17、R18、R20、R24 |
+| `rulebook_load.md` | R13 載入；R21 背景執行緒之產物與原始檔同步；R22 主執行緒之匯入界線；R23 下載失敗之錯誤內之網址 | R13、R21～R23 |
 | `rulebook_slice.md` | R14 剖面之元素與套用；R15 計算與繪製；R16 更新時機與釋放；R19 剖面面板 | R14～R16、R19 |
 
 ## 索引
@@ -40,6 +40,8 @@
 | R20 | 重繪出口與簡化模型之界線:只有移動中之自動重繪用簡化模型,其他讀取一律為完整模型;移動判定只讀控制器之事件與公開狀態 | `test/unit-lod.test.mjs`、`test/e2e-lite.test.mjs` |
 | R21 | 背景執行緒之產物須與原始檔同步 | `test/unit-worker-build.test.mjs`([R21]) |
 | R22 | 主執行緒不匯入簡化程式庫與背景計算之原始檔 | `test/unit-worker-build.test.mjs`([R22])、`test/e2e-lite.test.mjs`([敗-3]) |
+| R23 | 下載失敗之錯誤只帶網址之來源與路徑,不附回應物件 | `test/unit-mask-url.test.mjs` |
+| R24 | 所接住而沒有呼叫端可交出之錯誤只經 `logDiag` 提示:預設只有固定文字與錯誤類型;元件與 `src/js` 不直接使用 `console` | `test/unit-log-diag.test.mjs`、`test/unit-plot3d-runtime.test.mjs`、`test/unit-plot3d-listener.test.mjs`、`test/unit-slice-runtime.test.mjs` |
 
 ## R10 設定鍵只在設定表定義一次
 
@@ -52,7 +54,8 @@
 - 元件對 `opt` 之讀取只有一處:計算屬性 `optNow`,以 `src/js/copyOpt.mjs` 逐層逐鍵複製,讀取拋錯之鍵視為未給(陣列之元素為 `undefined`),其餘鍵照常;元件內其他各處一律讀 `optNow`.盤點:`git grep -nE "vo\.opt\b|this\.opt\b|'opt'" -- src/components/WThreejsVue.vue` 只列 1 處.測試:`test/unit-copy-opt.test.mjs` 與 `test/unit-slice-runtime.test.mjs`([介-1]).
 - 起始視角:`cameraPos`、`cameraAzimuthAngle`、`cameraPolarAngle` 三鍵於表內之預設皆為 `null`(未給),由 `calcCameraView.mjs` 一處換為位置與角度:給 `cameraPos` 者角度取自原點看向該處之方向,三者皆未給者為位置 [1,1,1]、方位角 130、極角 50;給了任一角度者該軸以角度為準.起始、`setCameraViewAngle` 之無效值、重建控制器、`resetView` 皆用同一份結果,不得另寫 130 與 50.盤點:`git grep --untracked -nE "viewIni|\b(130|50)\b" -- src/js/plot3d.mjs` 之 130、50 不得作為角度.
 - 圖示鍵(`menu*Icon`)收 SVG 路徑或字型圖示之類名;後者須由頁面自行載入該字型之樣式表.本套件之三個頁面(`public/index.html`、`toolg/gDistApp.mjs`、`toolg/gExtractHtml.mjs`)所載入之樣式表須相同(`unit-demo-page`).
-- `debug` 與 `funLog` 不入表,於每次提示時讀取現值:圖台之 `warn` 不得於初始化時取用一次後沿用;元件交給圖台者為讀取 `optNow` 之存取器.
+- 初始化失敗之提示不受 `debug` 控制,只有固定文字與錯誤類型(內容由 `error` 事件交出);其他所接住之錯誤見 R24.
+- `debug`、`funLog` 與 `logDetail` 不入表,於每次提示時讀取現值:圖台之 `warn` 不得於初始化時取用一次後沿用;元件交給圖台者為讀取 `optNow` 之存取器.
 
 ## 改動範圍 → 測試對照
 
@@ -75,5 +78,7 @@
 | `src/js/plot3d.mjs`、`WThreejsVue.vue` 之載入、中止、提示 | `unit-plot3d-runtime` + `unit-component-opts` + `e2e-render-smoke` |
 | `src/js/normSlices.mjs`、`sliceMesh.mjs`、`atSlices.mjs`,`plot3d.mjs` 與 `WThreejsVue.vue` 之剖面接線,`w-gis` 升版 | `unit-slice-opts` + `unit-slice-mesh` + `unit-slice-runtime` + `e2e-slice` |
 | `src/components/slice/`、`src/js/slicePanelCalc.mjs`、`sliceTexts.mjs`、`sliceThemes.mjs`、`watchEsc.mjs`、`atSlices.mjs` 之面板通道,`w-component-vue` 或 `wsemi` 升版 | `unit-slice-panel-calc` + `unit-slice-panel` + `unit-watch-esc` + `e2e-slice-panel`(R19) |
+| `src/js/logDiag.mjs`,元件與 `src/js` 內任何 `catch` 之提示 | `unit-log-diag` + `unit-plot3d-runtime` + `unit-plot3d-listener` + `unit-slice-runtime` + `unit-component-opts`(R24) |
+| `src/js/maskUrl.mjs`,`addStl.mjs`、`loadVtpAsGeometry.mjs`、`loadArrayBuffer.mjs` 之錯誤 | `unit-mask-url` + `unit-three-vtk-api`(R05)+ `unit-vtp-load`(下載)(R23) |
 | `src/js/copyOpt.mjs`、元件之 `optNow` | `unit-copy-opt` + `unit-component-opts` + `unit-slice-runtime`(元件) |
 | `src/components/WThreejsVue.vue`、選單/圖例/樣式 | `unit-component-opts` + `e2e-render-smoke`,並以 R08 目視代表頁 |

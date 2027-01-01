@@ -41,3 +41,11 @@
 
 - 主執行緒之模組不得匯入 `meshopt_simplifier`、`workerLoad.mjs`、`workerLod.mjs`:簡化程式庫於匯入當下即啟動 WebAssembly,頁面之安全性原則不允許者即有未處理之拒絕.產物只以動態匯入載入,用到時才取.
 - 盤點:`git grep --untracked -nE "meshopt_simplifier|workerLoad|workerLod" -- "src/js/*.mjs"`,`meshopt_simplifier` 只列 `workerLod.mjs`;兩個產物之匯入只在 `createLoadCalc.mjs` 與 `atLod.mjs`.
+
+## R23 下載失敗之錯誤內之網址
+
+- 對外錯誤之訊息所載之網址一律經 `src/js/maskUrl.mjs`:只留來源與路徑,不含查詢參數、片段與帳密;沒有這三者之網址原樣,相對網址維持相對,不為 http(s) 者只留協定,無法解析者為 `(invalid-url)`.樣式與秘密清單一律取自 wsemi,不自寫.
+- 不附回應物件:其 `url` 為完整網址.
+- `fetch` 本身拋出之錯誤(網址無法解析、網址帶帳密、連線失敗)其訊息或 `cause` 可能帶出完整網址:網址含上述三者之一時,由 `loadArrayBuffer` 改拋新的 `TypeError`,訊息經 `maskUrlText`(查詢值與密碼(只有帳號者為其帳號)單獨出現者亦遮蔽),不帶 `cause`;網址不含者原樣拋出.中止者一律以 `signal` 之 `reason` 拋出,不改其內容.
+- 主機與路徑須仍可辨認.
+- 盤點:`git grep --untracked -nE "new (Type)?Error\(.*url" -- "src/js/*.mjs"` 之網址皆經 `maskUrl`.

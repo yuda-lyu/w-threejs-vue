@@ -1,6 +1,8 @@
 import get from 'lodash-es/get.js'
 import clamp from 'lodash-es/clamp.js'
 import isfun from 'wsemi/src/isfun.mjs'
+import getErrorMessage from 'wsemi/src/getErrorMessage.mjs'
+import maskUrl, { maskUrlText } from './maskUrl.mjs'
 
 
 //genEmitProg, 產生回報進度之函數, 內容為{ url, loaded, total, prog }, total未知時為0且prog為null; 壓縮傳輸時loaded為解壓後之量而可大於total, 故prog限於0～100
@@ -65,6 +67,16 @@ let loadByXhr = (url, opt = {}) => {
 }
 
 
+//genFetchErr, fetch拒絕時之錯誤: 網址帶帳密或無法解析者, 其訊息(Node.js者另含cause)帶完整網址, 故以遮蔽後之訊息重建
+//中止者須以signal之reason拋出, 網址沒有查詢參數、片段與帳密者無可遮蔽, 兩者原樣
+let genFetchErr = (err, url, signal) => {
+    if (get(signal, 'aborted') === true || maskUrl(url) === url) {
+        return err
+    }
+    return new TypeError(maskUrlText(getErrorMessage(err), url))
+}
+
+
 //loadByFetch, 以fetch下載, 逐段讀取並回報進度
 let loadByFetch = async(url, opt = {}) => {
     let signal = get(opt, 'signal')
@@ -72,6 +84,9 @@ let loadByFetch = async(url, opt = {}) => {
     let emitProg = genEmitProg(url, get(opt, 'onProgress'))
 
     let res = await fetch(url, { signal })
+        .catch((err) => {
+            throw genFetchErr(err, url, signal)
+        })
     if (!res.ok && res.status !== 0) { //非http協定者之狀態碼可為0
         throw genErr(res)
     }

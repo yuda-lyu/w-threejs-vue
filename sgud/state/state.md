@@ -2,14 +2,14 @@
 
 本檔記當前已開發功能之最新狀態,只記現況不寫過程(過程見 `sgud/exp/experience.md`);藍圖(規則)見 `sgud/rule/rulebook.md`,兩者比對即知尚未做到者.
 
-## 版本與相依(2026-12-30 驗證)
+## 版本與相依(2027-01-01 驗證)
 
 | 項 | 現況 |
 |---|---|
 | 套件版號 | 以 `package.json` 為準(版號、發布與 `dist/`、`docs/` 之產製不屬本檔,由發布流程處理) |
 | three | `^0.188.0`(已安裝 0.188.0) |
 | @kitware/vtk.js | `^38.3.3`(已安裝 38.3.3) |
-| w-gis | `^1.1.87`(已安裝 1.1.87);剖面只用 `calcMeshSection`、`buildCalcMeshSection` |
+| w-gis | `^1.1.88`(已安裝 1.1.88);剖面只用 `calcMeshSection`、`buildCalcMeshSection` |
 | camera-controls | `^3.1.2`(peer `three >=0.126.1`,與 three 0.188.0 共用同一份) |
 | Vue / 工具鏈 | Vue 2.7 與 `@vue/cli-service` 5,維持現狀 |
 
@@ -27,7 +27,9 @@
 - 進度:首次載入期間之 `prog` 亦送達使用端(R13);`opt.debug`、`opt.funLog` 於執行期改變即生效(R10).
 - 事件之監聽者(`getInst().on`)拋錯時,同一事件之其餘監聽者照常收到,該操作先做完再拋出第一個錯誤;`dispose` 仍釋放全部資源(R12).
 - 銷毀後呼叫 `getInst()` 所得物件之任何方法皆不動作、不拋錯,取值者回 `undefined` 或空值(R12).
-- 改變圖台尺寸後模型之長寬比例不變,透視與正交皆同(R12).
+- 模型以真實之長寬比例顯示,改變圖台尺寸後亦不變,透視與正交皆同(R12;正交者晚於 1.0.149).
+- 下載失敗之錯誤只帶網址之來源與路徑,不附回應物件(R23;晚於 1.0.149);元件自行接住之錯誤只提示固定文字與錯誤類型,內容依 `opt.logDetail`、`opt.funLog` 或由 `error` 事件交出(R24;晚於 1.0.149).
+- 選單依 `menuYShift` 移動而不超出圖台上下緣,放不下者捲動;圖例之上緣相同(R19 之 `calcPanelHeight`;晚於 1.0.149),其高度於未給 `legendHeightMax` 時無上限.
 - 單一圖台:元件任一時刻只有一個圖台實例,再次呼叫 `init()` 者先釋放前一個(R13);場景恆只有一份座標軸(R12).
 - 繪製:內部只提出要求,同一段同步程式之多次設定於微任務合併畫一次;`getInst().render()` 立即畫;首次載入完成正規化前不畫;WebGL 內容復原後自動重畫(R12).
 - 選單與圖例恆在標註之上;`useSetting`、`useLegend` 只在該鍵本身改變時覆寫使用者之切換;圖例各列以模型之識別為鍵,更換模型後不留前一個模型未確認之顏色(R11).
@@ -46,11 +48,13 @@
 | `test/all.test.mjs` | 佔位 | 1 | — |
 | `test/unit-three-vtk-api.test.mjs` | unit | 49 | R01–R06 |
 | `test/unit-plot3d-opts.test.mjs` | unit | 120 | R10(表之內容、每鍵初始化=更新、讀取方式) |
-| `test/unit-plot3d-runtime.test.mjs` | unit(假 three/控制器跑真 `plot3d`) | 176 | R10(各 `set*`、起始視角、點選)、R12(含動畫排程、首次正規化之前、銷毀後之全部方法、改變尺寸)、R13、R18(各模型之個別設定) |
+| `test/unit-plot3d-runtime.test.mjs` | unit(假 three/控制器跑真 `plot3d`) | 177 | R10(各 `set*`、起始視角、點選)、R12(含動畫排程、首次正規化之前、銷毀後之全部方法、改變尺寸)、R13、R18(各模型之個別設定) |
+| `test/unit-log-diag.test.mjs` | unit(真 `plot3d` 與真 Vue 元件;原始碼掃描) | 9 | R24 |
+| `test/unit-mask-url.test.mjs` | unit(本機伺服器) | 9 | R23 |
 | `test/unit-plot3d-listener.test.mjs` | unit(同上) | 126 | R12(事件 × 監聽者拋錯、銷毀、再呼叫公開方法、其餘監聽者照常收到) |
 | `test/unit-plot3d-original.test.mjs` | unit(同上) | 7 | R13(原始頂點不失真,隨機 200 組操作) |
 | `test/unit-plot3d-axis.test.mjs` | unit(同上) | 13 | R17(刻度標籤之數值、刻度數 2～200) |
-| `test/unit-component-opts.test.mjs` | unit(多為真 Vue 實例) | 42 | R10(元件層數值鍵與顏色鍵、`debug`、`opt` 為 `null`)、R11、R12、R13(含首次載入之進度)、選單與事件轉發 |
+| `test/unit-component-opts.test.mjs` | unit(多為真 Vue 實例) | 44 | R10(元件層數值鍵與顏色鍵、`debug`、`opt` 為 `null`)、R11、R12、R13(含首次載入之進度)、選單與事件轉發 |
 | `test/unit-mesh-input.test.mjs` | unit | 9 | R10(`opacity`)、R13(上色、剔除、下載進度與中止) |
 | `test/unit-stl-load.test.mjs` | unit | 25 | R13(STL 二進位與純文字之讀取、檢查、檔尾附資料) |
 | `test/unit-vtp-load.test.mjs` | unit | 143 | R06、R13(91 案對照集、解析、壓縮區塊、附加資料段數多者、檢查、下載) |
@@ -67,12 +71,14 @@
 | `test/unit-watch-esc.test.mjs` | unit(假 `window`) | 5 | R19(拖曳中之 Esc:攔截一次、組字、失焦、卸除) |
 | `test/unit-calc-camera-view.test.mjs` | unit | 3 | R10(起始視角之角度) |
 | `test/unit-demo-page.test.mjs` | unit | 2 | R10(示範頁、範例頁、`dist` 示範頁之樣式表一致) |
-| `test/e2e-slice-panel.test.mjs` | e2e(真滑鼠真鍵盤之語意斷言,無標準圖) | 74 | R19(操作、版面、上下緣、焦點、彈窗、釋放、告知中改動清單、手勢中斷與多指、輸入法組字、捲軸) |
-| `test/e2e-slice.test.mjs` | e2e(像素之語意斷言,無標準圖) | 14 | R12(改變尺寸後之比例)、R15、R16(切除、重疊、半透明、共面、點選、標註及其隱藏、50 輪釋放、內容復原) |
+| `test/e2e-slice-panel.test.mjs` | e2e(真滑鼠真鍵盤之語意斷言,無標準圖) | 75 | R19(操作、版面、上下緣、焦點、彈窗、釋放、告知中改動清單、手勢中斷與多指、輸入法組字、捲軸) |
+| `test/e2e-slice.test.mjs` | e2e(像素之語意斷言,無標準圖) | 15 | R12(改變尺寸後之比例、正方體於畫面上之寬高比)、R15、R16(切除、重疊、半透明、共面、點選、標註及其隱藏、50 輪釋放、內容復原) |
 | `test/e2e-lite.test.mjs` | e2e(真滑鼠與觸控之逐次繪製斷言,無標準圖) | 21 | R10(起始視角)、R13、R20、R21(平移放開即停、精簡繪圖、移動中簡化、停止後與未啟用者逐像素相同、20 次換模型之釋放、頁面安全性原則 4 種) |
 | `test/e2e-render-smoke.test.mjs` | e2e(語意斷言,無標準圖) | 16(dpr 1、2 各 3;設定更新與點選 4;疊放 1;圖例 1;圖台 1;重繪 3) | R07、R10、R11、R12、R17、R18 |
 
-最近一次驗證:2026-12-30(tj1856,外審修正與依賴升版),three 0.188.0 / vtk.js 38.3.3 / w-gis 1.1.87 / wsemi 1.9.132 / w-component-vue 2.5.127 / `w-package-tools-e2e` 1.0.106,w-jsonview-tree 1.0.61,`npm test`(經測試閘取鎖)1257 passing、0 failing、0 pending.e2e 以軟體 WebGL(SwiftShader)headless 執行.
+最近一次驗證:2027-01-01(fw2095,失敗訊息之網址遮蔽、診斷輸出、正交相機比例、選單高度),three 0.188.0 / vtk.js 38.3.3 / w-gis 1.1.88 / wsemi 1.9.135 / w-component-vue 2.5.129 / `w-package-tools-e2e` 1.0.108,w-jsonview-tree 1.0.62,`npm test` 全套 1,280 passing、0 failing(10:18,發布前;此前分兩批:`e2e-` 檔 127,其餘檔 1,153)(09:29～09:31).e2e 以軟體 WebGL(SwiftShader)headless 執行.
+
+視覺回歸(R08)2027-01-01(fw2095,失敗訊息之網址遮蔽、診斷輸出、正交相機比例、選單高度):範例頁 53 張,改前對改後 51 張逐像素相同;不同之 2 張(`AppCmCameraType-00-init`、`AppCmCameraType-02-btn2-set_to_orthographic`)皆為正交相機之畫面,模型、網格與座標軸橫向放寬 8% 而縱向不變(R12),選單與圖例不變.改前連拍兩輪 53 張全同.選單高度之畫面由 `e2e-slice-panel` [畫-8] 驗,不在上列張數之內.
 
 視覺回歸(R08)2026-12-30(tj1856,外審修正與依賴升版):1.0.148 之 `dist`(three 0.187)對現況,範例頁 106 頁(起始與逐一按下各按鈕)與自訂頁 10 頁共 344 張,338 張逐位元組相同;其餘皆為自動旋轉之 2 頁(旋轉中不比對者 5 張,停止時角度不定者 1 張).
 
@@ -111,11 +117,9 @@
 - `opt` 為類別實例時,啟動時三維場景設定全取預設,其後改鍵仍經 `set*` 套用;元件層之鍵(寬高、選單、圖例)照舊讀取.主控 2026-12-26 裁示維持,已寫入 README〈Breaking changes〉.
 - 範圍值之取捨(主控 2026-12-26 同意):`helperGridDensity` 收 0～100000 之非整數、`axis*TickNum` 上限 1000、`axis*TitleDistance`／`TickLabelDistance` 任意有限數、`cameraFar` 僅須大於 0、座標陣列之 `null` 元素取 0 且只取前 3 個.
 - `addMesh` 與 `setMeshs` 並行時,先後次序取決於下載完成之時刻:`addMesh` 較晚完成者,其模型加在新清單之後.須確定次序者由使用端依序 `await`.
-- 正交相機之畫面自始即縱向較橫向長約 8%(選單偏移以 `setViewOffset` 套用,正交者不隨之調整寬高比),改變尺寸後維持同一比例;1.0.148 以前即如此,未改.待修(2026-12-30 定):左右邊界改依 `setViewOffset` 之全高換算,縱向範圍不變;與選單高度上限未扣 `menuYShift` 者同一輪處理.
 - 切換透視與正交時重建控制器,視角回到起始方向(由 `cameraPos` 或角度鍵所定),不保留使用者當時之視角;既有行為,維持(2026-12-30 定).
 - 旋轉放開後之緩和期間(約 0.5 秒)內緊接著平移者,剩餘之旋轉較快結束(平滑時間為兩者共用);既有行為.
 - 剖面之重算為同步:逐筆新增 1,000 個剖面共約 1.5 秒(R15);須一次加入多筆者用 `setSlices`.
-- 選單之高度上限未扣 `menuYShift`:選單項全開(11 項,共 340 px)而圖台高度小於 360 加位移量時,選單下緣超出圖台下緣(例如高 350、位移 40 者超出 30 px).既有行為,未改;圖例未給 `legendHeightMax` 者高度本無上限,不在此列.
 - 元件未呼叫 `renderer.setPixelRatio`,高 DPI 螢幕上畫布為 1:1 位元尺寸再由瀏覽器放大(較模糊).此為既有行為;three r187 起 pixelRatio 僅於 `setViewport()`／`setScissor()` 套用,本套件不呼叫此二者,故無影響.
 - VTP 只顯示 polys:帶(strips)、線(lines)與頂點(verts)不顯示(合成網格含一條三角帶時,少該帶之 4 個三角形:723 對 727).此為既有行為、與 vtk.js 版本無關;若使用端之 VTP 含 strips 而期望顯示,須另行裁示是否先轉換.
 - 座標接近單精度上限(約 3e38)之模型不支援:平移縮放時溢位而無法顯示(非工程資料,不處理).

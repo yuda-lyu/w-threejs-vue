@@ -47,13 +47,14 @@ let toVector = (v) => new THREE.Vector3(v[0], v[1], v[2])
  * @param {Function} ctx.render 輸入提出重繪要求之函數
  * @param {Function} ctx.onChange 輸入清單內容由操作改變時之函數, 格式為(slices, done)=>{}, done於拖曳過程為false, 其餘為true
  * @param {Function} [ctx.warn] 輸入值無效時之提示函數, 格式為(key, desc)=>{}
+ * @param {Function} ctx.logError 輸入所接住之錯誤之提示函數, 格式為(msg, err)=>{}, msg為固定文字
  * @param {Object} ctx.sliceStyle 輸入sliceStyle之正規化結果
  * @param {Object} ctx.sliceTexts 輸入sliceTexts之正規化結果
  * @param {Function} [ctx.genCutter] 輸入建立切割器之函數, 格式同sliceMesh之createCutter, 為其預設
  * @returns {Object} 回傳操作函數物件
  */
 let createSlices = (ctx) => {
-    let { scene, getRenderer, getMeshs, getCsr, getLabelStyle, render, onChange, warn, genCutter = createCutter } = ctx
+    let { scene, getRenderer, getMeshs, getCsr, getLabelStyle, render, onChange, warn, logError, genCutter = createCutter } = ctx
     let { sliceStyle, sliceTexts } = ctx
 
     //slices, 清單, id對內部定義; views, id對場景物件與計算結果; rev, 清單內容之版次, 有變即加1
@@ -444,7 +445,7 @@ let createSlices = (ctx) => {
             return cutter.cut(axes, offset)
         }
         catch (err) {
-            console.log(err)
+            logError('w-threejs-vue: failed to cut a model', err)
             return null
         }
     })
@@ -719,7 +720,7 @@ let createSlices = (ctx) => {
                 list.push({ slice, planes })
             }
             catch (err) {
-                console.log(err)
+                logError('w-threejs-vue: failed to update a slice', err)
                 if (views.has(slice.id)) {
                     disposeView(views.get(slice.id), slice.id)
                 }

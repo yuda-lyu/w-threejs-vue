@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import bufferToGeometry from './bufferToGeometry.mjs'
 import calcStl from './calcStl.mjs'
 import loadArrayBuffer from './loadArrayBuffer.mjs'
+import maskUrl from './maskUrl.mjs'
 
 
 let addStl = async(ev, url, opt = {}) => {
@@ -31,7 +32,7 @@ let addStl = async(ev, url, opt = {}) => {
             ev.emit('prog', msg)
         },
         signal: get(opt, 'signal'),
-        genErr: (res) => Object.assign(new Error(`fetch for "${res.url}" responded with ${res.status}: ${res.statusText}`), { response: res }),
+        genErr: (res) => new Error(`fetch for "${maskUrl(res.url)}" responded with ${res.status}: ${res.statusText}`), //回應物件含完整網址, 不附於錯誤
     })
 
     //geometry

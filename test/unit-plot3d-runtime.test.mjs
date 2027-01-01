@@ -270,7 +270,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 let s0 = p.signature().camera
                 let e5 = p.renderer.camera.projectionMatrix.elements[5]
                 let [sx0, sy0] = scale(p)
-                assert.ok(sx0 > 0 && sy0 > 0)
+                assert.ok(sx0 > 0 && Math.abs(sx0 / sy0 - 1) < 1e-9, `${sx0} ${sy0}`) //縱橫同尺度
                 for (let wh of sizes) {
                     resize(p, wh)
                     let [sx, sy] = scale(p)
@@ -281,6 +281,30 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 p.ev.dispose()
             })
         }
+
+        it('[R12] 正交: 縱向範圍為cameraOrthographicRatio之兩倍加上移之量, 橫向同尺度; 改比例與切換相機後亦同', async function() {
+            let p = await createPlot({ cameraType: 'orthographic', cameraOrthographicRatio: 0.7 })
+            let check = (ratio, w, h) => {
+                let { left, right, top, bottom, view } = p.renderer.camera
+                let near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${ratio} ${w}x${h}: ${a} ${b}`)
+                assert.deepStrictEqual([top, bottom, left], [ratio, -ratio, -right])
+                assert.deepStrictEqual([view.fullWidth, view.width, view.height, view.offsetX], [w, w, h, 0])
+                near(view.fullHeight, h * 1.08)
+                near(view.offsetY, h * 0.08)
+                near((right - left) / view.fullWidth, (top - bottom) / view.fullHeight)
+            }
+            check(0.7, 800, 600)
+            p.ev.setCameraOrthographicRatio(1.5)
+            p.ev.render()
+            check(1.5, 800, 600)
+            resize(p, [300, 500])
+            check(1.5, 300, 500)
+            p.ev.setCameraType('perspective')
+            p.ev.setCameraType('orthographic')
+            p.ev.render()
+            check(1.5, 300, 500)
+            p.ev.dispose()
+        })
 
         it('[R12] 正交: 改尺寸後之縮放倍率照舊, 與改尺寸後才切換為正交者之投影相同', async function() {
             let p = await createPlot({ cameraType: 'orthographic' })
@@ -576,7 +600,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 console.log = logOld
                 globalThis.__plot3dFakes.onRender = null
             }
-            assert.deepStrictEqual(logs, [[errDraw]])
+            assert.deepStrictEqual(logs, [['w-threejs-vue: failed to draw', { errType: 'Error' }]])
             let n = p.rendererLabels.nRender
             p.ev.render()
             assert.strictEqual(p.rendererLabels.nRender, n + 1)
@@ -830,7 +854,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
         })
 
         it('[R12] 更新拋錯之格仍已排定下一格; 同一錯誤連續重複只印一次, 不同之錯誤各印一次; 恢復後照常繪製', async function() {
-            let p = await createPlot()
+            let p = await createPlot({ logDetail: true })
             let controls = p.controls()
             let update = controls.update
             let errs = [new Error('boom'), new Error('boom'), new Error('boom'), new Error('other'), new Error('other')]
@@ -846,7 +870,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 }
             })
             assert.deepStrictEqual(ns, [1, 2, 3, 4, 5])
-            assert.deepStrictEqual(logs.map((a) => a.map((err) => errs.indexOf(err))), [[0], [3]])
+            assert.deepStrictEqual(logs.map(([msg, err]) => [msg, err.message]), ['boom', 'other'].map((s) => ['w-threejs-vue: failed to update a frame', s]))
             controls.update = () => true
             let nRender = p.renderer.nRender
             p.frame()
@@ -902,7 +926,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 }
             })
             assert.deepStrictEqual([nDraw, reg.raf.length - n], [4, 4])
-            assert.deepStrictEqual(logs.map(([err]) => err.message), ['draw'])
+            assert.deepStrictEqual(logs, [['w-threejs-vue: failed to draw', { errType: 'Error' }]])
             reg.onRender = null
             p.ev.dispose()
         })
@@ -1086,7 +1110,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
             }
         })
 
-        it('[R18] 設定標註文字時拋錯者只印出該錯誤, 不拋出亦不保存', async function() {
+        it('[R18] 設定標註文字時拋錯者只輸出提示, 不拋出亦不保存', async function() {
             let err = new Error('bad text')
             let p = await createPlot({}, { items: [item('a')] })
             p.ev.setMeshLabelText(0, 'T')
@@ -1101,7 +1125,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 }
             })
             let logs = await logOf(() => p.ev.setMeshLabelText(0, 'U'))
-            assert.deepStrictEqual(logs.map((a) => a[0] === err), [true])
+            assert.deepStrictEqual(logs, [['w-threejs-vue: failed to change the text of a label', { errType: 'Error' }]])
             p.ev.resetView()
             assert.strictEqual(readLabels(p)[0][0], 'T')
             p.ev.dispose()
@@ -1136,7 +1160,7 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 [() => {}, []], //如同瀏覽器忽略無效之值
                 [() => {
                     throw err
-                }, [true]],
+                }, [['w-threejs-vue: failed to change the style of a label', { errType: 'Error' }]]],
             ]
             for (let [set, wantLogs] of sets) {
                 let p = await createPlot({}, { items: [item('a')] })
@@ -1147,14 +1171,14 @@ describe('plot3d 執行期接線(Node替身)', function() {
                 })
                 Object.defineProperty(style, 'color', { get: () => 'red', set, enumerable: true })
                 let logs = await logOf(() => p.ev.setMeshLabelTextColor(0, 'not-a-color'))
-                assert.deepStrictEqual(logs.map((a) => a[0] === err), wantLogs)
+                assert.deepStrictEqual(logs, wantLogs)
                 p.ev.resetView()
                 assert.strictEqual(readLabels(p)[0][1], 'red')
                 p.ev.dispose()
             }
         })
 
-        it('[R18] 設定標註顯隱時拋錯者只印出該錯誤而不拋出, 重建標註後依所設者', async function() {
+        it('[R18] 設定標註顯隱時拋錯者只輸出提示而不拋出, 重建標註後依所設者', async function() {
             let err = new Error('bad visibility')
             for (let fun of ['setMeshVisible', 'setMeshLabelVisible']) {
                 let p = await createPlot({}, { items: [item('a')] })
@@ -1170,12 +1194,26 @@ describe('plot3d 執行期接線(Node替身)', function() {
                     enumerable: true,
                 })
                 let logs = await logOf(() => p.ev[fun](0, false))
-                assert.deepStrictEqual(logs.map((a) => a[0] === err), [true], fun)
+                assert.deepStrictEqual(logs, [['w-threejs-vue: failed to show or hide a label', { errType: 'Error' }]], fun) //模型之顯隱已設, 拋錯者為標註
                 assert.strictEqual(p.meshs()[0].visible, fun === 'setMeshLabelVisible', fun)
                 p.ev.resetView()
                 assert.strictEqual(readLabels(p)[0].at(-1), 'hidden', fun)
                 p.ev.dispose()
             }
+
+            //模型自身之顯隱拋錯者, 標註仍依所設
+            let p = await createPlot({}, { items: [item('a')] })
+            Object.defineProperty(p.meshs()[0], 'visible', {
+                get: () => true,
+                set: () => {
+                    throw err
+                },
+                configurable: true,
+            })
+            let logs = await logOf(() => p.ev.setMeshVisible(0, false))
+            assert.deepStrictEqual(logs, [['w-threejs-vue: failed to show or hide a model', { errType: 'Error' }]])
+            assert.strictEqual(readLabels(p)[0].at(-1), 'hidden')
+            p.ev.dispose()
         })
 
         it('設定標註: 每次發一次mesh-change並重繪一次; 沒有該模型者不發', async function() {
@@ -1393,9 +1431,9 @@ describe('plot3d 執行期接線(Node替身)', function() {
             await assert.rejects(p.ev.addMesh(bad(undefined)), { message: msgRoot, itemIndex: 0, itemName: '' })
             assert.deepStrictEqual(evs, [['error', msgRoot, 0, '']])
 
-            //原錯誤物件直接加上屬性, 其既有之response仍在
+            //原錯誤物件直接加上屬性, 不另包一層(訊息為下載函數所給, 沒有cause)
             await assert.rejects(p.ev.addMesh({ type: 'stl', url: `${server.base}/none.stl`, name: 'n' }), (err) => {
-                assert.deepStrictEqual([err.response.status, err.itemIndex, err.itemName, err.cause], [404, 0, 'n', undefined])
+                assert.deepStrictEqual([err.message, err.itemIndex, err.itemName, err.cause], [`fetch for "${server.base}/none.stl" responded with 404: Not Found`, 0, 'n', undefined])
                 let own = (value) => ({ value, writable: true, enumerable: true, configurable: true }) //同一般賦值所得, 使用端可改寫或移除
                 assert.deepStrictEqual(['itemIndex', 'itemName'].map((k) => Object.getOwnPropertyDescriptor(err, k)), [own(0), own('n')])
                 return true

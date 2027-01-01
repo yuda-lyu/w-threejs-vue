@@ -50,6 +50,10 @@ function writeHtml(v) {
 
         <!-- wsemi -->
         <script src="https://yuda-lyu.github.io/wsemi/dist/wsemi.umd.js"></script>
+        <script>
+            //上傳範例(AppBasicUpload)所用之函數
+            let { domShowInputAndGetFiles, getFileNameExt, blob2u8arr } = window.wsemi
+        </script>
     
         <!-- w-jsonview-tree -->
         <script src="https://yuda-lyu.github.io/w-jsonview-tree/dist/w-jsonview-tree.umd.js"></script>
@@ -107,6 +111,7 @@ function writeHtml(v) {
         mounted: v.mounted,
         computed: v.computed,
         methods: v.methods,
+        extra: v.extra,
         procHtml,
         fpHtml: `${fdTestHtml}${v.fn}.html`,
     }
@@ -132,7 +137,7 @@ function extractApp(fn) {
     // fs.writeFileSync(fdSrc + fn, hh, 'utf8')
 
     //parseVueCode
-    let { tmp, mounted, data, computed, methods } = parseVueCode(hh)
+    let { tmp, mounted, data, computed, methods, extra } = parseVueCode(hh, fn)
 
     //writeHtml
     writeHtml({
@@ -143,6 +148,7 @@ function extractApp(fn) {
         data,
         computed,
         methods,
+        extra,
     })
 
 }

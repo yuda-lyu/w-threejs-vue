@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+    <meta charset="utf-8">
+    <title>maskUrl.mjs - Documentation</title>
+    
+    
+    <script src="scripts/prettify/prettify.js"></script>
+    <script src="scripts/prettify/lang-css.js"></script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc.css">
+    <script src="scripts/nav.js" defer></script>
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+
+<input type="checkbox" id="nav-trigger" class="nav-trigger" />
+<label for="nav-trigger" class="navicon-button x">
+  <div class="navicon"></div>
+</label>
+
+<label for="nav-trigger" class="overlay"></label>
+
+<nav >
+    
+    
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-SlicePanel.html">SlicePanel</a></li><li><a href="module-WThreejsVue.html">WThreejsVue</a></li></ul><h3>Global</h3><ul><li><a href="global.html#calcCameraView">calcCameraView</a></li><li><a href="global.html#calcExtent">calcExtent</a></li><li><a href="global.html#calcFrame">calcFrame</a></li><li><a href="global.html#calcPanelHeight">calcPanelHeight</a></li><li><a href="global.html#calcPanelLayout">calcPanelLayout</a></li><li><a href="global.html#calcRange">calcRange</a></li><li><a href="global.html#calcReorder">calcReorder</a></li><li><a href="global.html#calcSection">calcSection</a></li><li><a href="global.html#copyOpt">copyOpt</a></li><li><a href="global.html#createCutter">createCutter</a></li><li><a href="global.html#createSlices">createSlices</a></li><li><a href="global.html#explodeSlice">explodeSlice</a></li><li><a href="global.html#fillPolygons">fillPolygons</a></li><li><a href="global.html#fillText">fillText</a></li><li><a href="global.html#fitOffset">fitOffset</a></li><li><a href="global.html#genSamples">genSamples</a></li><li><a href="global.html#getAxes">getAxes</a></li><li><a href="global.html#getColorTexts">getColorTexts</a></li><li><a href="global.html#getLimits">getLimits</a></li><li><a href="global.html#getMarks">getMarks</a></li><li><a href="global.html#getMovePatch">getMovePatch</a></li><li><a href="global.html#getNewPlace">getNewPlace</a></li><li><a href="global.html#getPlace">getPlace</a></li><li><a href="global.html#getPlanes">getPlanes</a></li><li><a href="global.html#getSliceColors">getSliceColors</a></li><li><a href="global.html#getStep">getStep</a></li><li><a href="global.html#getTols">getTols</a></li><li><a href="global.html#indexRing">indexRing</a></li><li><a href="global.html#isInside">isInside</a></li><li><a href="global.html#logDiag">logDiag</a></li><li><a href="global.html#maskUrl">maskUrl</a></li><li><a href="global.html#maskUrlText">maskUrlText</a></li><li><a href="global.html#moveLine">moveLine</a></li><li><a href="global.html#nameSlices">nameSlices</a></li><li><a href="global.html#normCompOpt">normCompOpt</a></li><li><a href="global.html#normMeshColor">normMeshColor</a></li><li><a href="global.html#normPlot3dOpt">normPlot3dOpt</a></li><li><a href="global.html#normSlice">normSlice</a></li><li><a href="global.html#normSlices">normSlices</a></li><li><a href="global.html#orderSections">orderSections</a></li><li><a href="global.html#outSlice">outSlice</a></li><li><a href="global.html#patchSlice">patchSlice</a></li><li><a href="global.html#pickTicks">pickTicks</a></li><li><a href="global.html#readPlot3dOpts">readPlot3dOpts</a></li><li><a href="global.html#renameSlices">renameSlices</a></li><li><a href="global.html#watchEsc">watchEsc</a></li></ul>
+    
+</nav>
+
+<div id="main">
+    
+    <h1 class="page-title">maskUrl.mjs</h1>
+    
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import isestr from 'wsemi/src/isestr.mjs'
+import maskDiagHttpUrl from 'wsemi/src/maskDiagHttpUrl.mjs'
+import maskDiagText from 'wsemi/src/maskDiagText.mjs'
+import getDiagSecrets from 'wsemi/src/getDiagSecrets.mjs'
+
+
+//下載失敗之錯誤內之網址只留來源與路徑, 不帶查詢參數、片段與帳密; 樣式與秘密清單一律取自wsemi
+
+
+//base, 相對網址解析所用之固定來源, 只供取出其查詢值
+let base = 'http://localhost/'
+
+
+/**
+ * 網址去除查詢參數、片段與帳密, 只留來源與路徑
+ *
+ * @param {String} url 輸入網址字串, 可為相對網址
+ * @returns {String} 回傳網址字串, 沒有查詢參數、片段與帳密者原樣, 相對網址維持相對, 不為http(s)者只留協定名稱, 無法解析者為'(invalid-url)'
+ * @example
+ *
+ * console.log(maskUrl('https://u:pw@example.com/a/b.stl?v=2#c'))
+ * // => 'https://example.com/a/b.stl'
+ *
+ * console.log(maskUrl('./b.stl?v=2'))
+ * // => './b.stl'
+ *
+ */
+let maskUrl = (url) => {
+    if (!isestr(url) || !/[?#@]/.test(url)) {
+        return url
+    }
+    if (/^\s*[a-z][a-z0-9+.-]*:/i.test(url)) {
+        return maskDiagHttpUrl(url, { keepPath: true })
+    }
+    if (/^\s*[\\/]{2}/.test(url)) { //省略協定者
+        return maskDiagHttpUrl(`http:${url.trim()}`, { keepPath: true }).replace(/^http:/, '')
+    }
+    return url.replace(/[?#].*$/s, '')
+}
+
+
+/**
+ * 下載所得之外來錯誤訊息去除網址之查詢參數、片段與帳密, 該網址之查詢值與密碼(只有帳號者為其帳號)單獨出現者亦遮蔽
+ *
+ * @param {String} msg 輸入訊息字串
+ * @param {String} url 輸入該次下載之網址字串
+ * @returns {String} 回傳訊息字串
+ * @example
+ *
+ * console.log(maskUrlText('can not get https://u:pw@example.com/b.stl?key=k1 (k1)', 'https://u:pw@example.com/b.stl?key=k1'))
+ * // => 'can not get https://example.com/b.stl (***)'
+ *
+ */
+let maskUrlText = (msg, url) => {
+    let urls = [url]
+    let values = []
+    try {
+        let u = new URL(url, base)
+        urls = [u.href]
+        if (u.username !== '' &amp;&amp; u.password === '') { //只有帳號者, 帳號即憑證
+            values = [u.username]
+        }
+    }
+    catch (err) {} //無法解析者以原字串交給wsemi, 由其整串遮蔽
+    let r = msg.split(url).join(maskUrl(url)).replace(/https?:[^\s"&lt;>]+/gi, maskUrl)
+    return maskDiagText(r, getDiagSecrets({ urls, values }, { queryValues: 'all', keepHttpHost: true }).reject)
+}
+
+
+export {
+    maskUrlText
+}
+export default maskUrl
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+    
+    
+</div>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Fri Jan 01 2027 10:19:22 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+</footer>
+
+<script>prettyPrint();</script>
+<script src="scripts/polyfill.js"></script>
+<script src="scripts/linenumber.js"></script>
+
+
+
+</body>
+</html>

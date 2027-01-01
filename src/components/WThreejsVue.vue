@@ -20,12 +20,12 @@
             v-if="!loading"
         >
 
-            <div :style="`padding:${space+menuYShiftInp}px ${space}px ${space}px ${space}px; display:flex; align-items:flex-start;`">
+            <div :style="`padding:${panelItemsHeights.start}px ${space}px ${space}px ${space}px; display:flex; align-items:flex-start;`">
 
                 <!-- 設定區 -->
                 <!-- 須使用pointer-events:auto恢復子元素接收事件, 才能點擊與捲動選單 -->
                 <WPanelScrolly
-                    :style="`width:${panelItemsIconSize}px; height:${panelItemsHeight}px; pointer-events:auto;`"
+                    :style="`width:${panelItemsIconSize}px; height:${panelItemsHeights.heightMax}px; pointer-events:auto;`"
                     :bar-opacity="0"
                     :bar-opacity-hover="0.8"
                 >
@@ -173,6 +173,7 @@ import WIcon from 'w-component-vue/src/components/WIcon.vue'
 import WColorSelect from 'w-component-vue/src/components/WColorSelect.vue'
 import plot3d, { getMeshKeys, getSlicePanel } from '../js/plot3d.mjs'
 import copyOpt from '../js/copyOpt.mjs'
+import logDiag from '../js/logDiag.mjs'
 import { normCompOpt, normPlot3dOpt } from '../js/plot3dOpts.mjs'
 import { calcPanelLayout, calcPanelHeight } from '../js/slicePanelCalc.mjs'
 import { getColorTexts } from '../js/sliceTexts.mjs'
@@ -351,7 +352,8 @@ let pathYZ = `M 22.049294,18.372083 H 12.678108 V 17.831045 L 20.097742,6.740768
  * @vue-prop {Number} [opt.legendHeight] 輸入圖例區域固定高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
  * @vue-prop {Number} [opt.legendHeightMax] 輸入圖例區域最大高度數字，單位px，須為大於0之有限數或數字字串，未給或無效則不套用
  * @vue-prop {Boolean} [opt.debug=false] 輸入是否提示無效之輸入布林值，須恰為true才生效，預設false；為true時提示被略過之剖面、無效之方法引數與3D場景之設定值，可隨時改變
- * @vue-prop {Function} [opt.funLog] 輸入接收提示之函數，格式為(msg,info)=>{}，msg為提示文字，opt.debug為true時才呼叫，未給或非函數則以console.warn輸出
+ * @vue-prop {Function} [opt.funLog] 輸入接收提示之函數，格式為(msg,info)=>{}，msg為提示文字，opt.debug為true時才呼叫，未給或非函數則以console.warn輸出；初始化失敗，與所接住而沒有error事件之錯誤(例如監聽者拋錯)，不論opt.debug皆呼叫，格式為(msg,info,err)=>{}，msg為固定文字，info為錯誤類型{errType}，err為遮蔽帳密後之錯誤，已由error事件發出者無err，未給或非函數則以console.log輸出msg與info
+ * @vue-prop {Boolean} [opt.logDetail=false] 輸入是否於主控台輸出所接住之錯誤之內容布林值，須恰為true才生效，預設false只輸出固定文字與錯誤類型；帳密一律遮蔽，已由error事件發出者與有opt.funLog者不作用，可隨時改變
  * @vue-event init 首次載入結束且圖台可用時發出，無引數；部分模型載入失敗者仍發出；此時getInst()已可取得圖台
  * @vue-event {Boolean} loading 首次載入開始時發出true，結束(含初始化失敗)時發出false，期間圖台不顯示；其後更換opt.items者不發出
  * @vue-event {Object} resize 圖台依元件尺寸或瀏覽器視窗尺寸之改變調整後發出，內容為{sold,snew,from}等，sold與snew為改變前後之尺寸{w,h}，from為'dom'(元件)或'window'(視窗)
@@ -795,7 +797,8 @@ export default {
             return rs
         },
 
-        panelItemsHeight: function() {
+        //panelItemsHeights, 選單之上緣位置與高度; 位移後仍不超出圖台上下緣, 放不下者可捲動
+        panelItemsHeights: function() {
             let vo = this
             let h = 0
             if (vo.useSetting) {
@@ -805,8 +808,7 @@ export default {
             else {
                 h = vo.panelItemsIconSize
             }
-            h = Math.min(h, vo.heightInp - vo.space * 2)
-            return h
+            return calcPanelHeight({ height: vo.heightInp, start: vo.space + vo.menuYShiftInp, space: vo.space, want: h })
         },
 
     },
@@ -1250,8 +1252,8 @@ export default {
                         //onProg, 首次載入期間之進度; 圖台此時尚未返回而無從監聽
                         optPlot3d.onProg = emitProg
 
-                        //debug, funLog, 圖台每次提示時讀取, 故交給現值
-                        each(['debug', 'funLog'], (k) => {
+                        //debug, funLog, logDetail, 圖台每次提示時讀取, 故交給現值
+                        each(['debug', 'funLog', 'logDetail'], (k) => {
                             Object.defineProperty(optPlot3d, k, { get: () => get(vo, `optNow.${k}`) })
                         })
 
@@ -1439,7 +1441,9 @@ export default {
 
                     //emit
                     vo.$emit('error', err)
-                    console.log(err)
+
+                    //logDiag, 錯誤已由error事件發出, 此處不重複其內容, 只輸出固定詞彙與錯誤類型
+                    logDiag(vo.optNow, 'w-threejs-vue: failed to initialize, see the error event', err, true)
 
                 })
 
@@ -1552,6 +1556,7 @@ export default {
 
                     debug: 'live',
                     funLog: 'live',
+                    logDetail: 'live',
 
                     useLiteRender: 'live', //只在初始化時採用, 其後變更不套用
                     useMoveLod: 'ev.setUseMoveLod',
@@ -1747,13 +1752,13 @@ export default {
                                         fun(v.vNew)
                                     }
                                     catch (err) {
-                                        console.log(err)
+                                        logDiag(vo.optNow, `w-threejs-vue: failed to apply opt.${k}`, err)
                                     }
                                 }
                             }
                         }
                         else {
-                            console.log(`尚未建置 ${k} 之 set 函數`)
+                            logDiag(vo.optNow, `尚未建置 ${k} 之 set 函數`)
                         }
                     }
                 }
@@ -1775,8 +1780,8 @@ export default {
                         try {
                             await setMeshs(itemsToReload, { signal, onMeshs: vo.applySlices })
                         }
-                        catch (err) { //圖台事件之監聽者拋錯者, 模型仍已更換, 其後之步驟照常
-                            console.log(err)
+                        catch (err) { //圖台事件之監聽者拋錯者, 模型仍已更換, 其後之步驟照常; 錯誤已由error事件發出
+                            logDiag(vo.optNow, 'w-threejs-vue: failed to replace the models, see the error event', err, true)
                         }
                         if (!signal.aborted) {
                             vo.loadItems = null
@@ -1814,7 +1819,7 @@ export default {
                     r = res
                 })
                 .catch((err) => {
-                    console.log(err)
+                    logDiag(vo.optNow, 'w-threejs-vue: failed to apply the changes of opt', err)
                 })
 
             return r
@@ -1836,7 +1841,7 @@ export default {
             let run = () => {
                 vo.refreshLatest()
                     .catch((err) => {
-                        console.log(err)
+                        logDiag(vo.optNow, 'w-threejs-vue: failed to update', err)
                     })
             }
 
@@ -1905,7 +1910,7 @@ export default {
                         ev.dispose()
                     }
                     catch (err) { //dispose之監聽者拋錯者, 圖台仍已釋放, 其後之步驟照常
-                        console.log(err)
+                        logDiag(vo.optNow, 'w-threejs-vue: a listener of dispose failed', err)
                     }
                     if (vo.ev === ev) {
                         vo.ev = null
@@ -2111,9 +2116,7 @@ export default {
                 fun()
             }
             else {
-                console.log('item', item)
-                console.log('kp', kp)
-                console.log(`invalid id[${id}]`)
+                logDiag(vo.optNow, `invalid id[${id}]`)
             }
 
         },

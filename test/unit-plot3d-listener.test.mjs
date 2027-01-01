@@ -263,7 +263,7 @@ describe('plot3d 之監聽者(Node替身)', function() {
 
     //run, 以監聽者handler執行一項操作; 回傳操作拋出之錯誤、印於主控台者、各事件之次數與其後之狀態
     let run = async([name, , fun, { opt = {}, base = () => {} } = {}], handler) => {
-        let p = await createPlot({ useAxis: true, ...opt }, { items: items() })
+        let p = await createPlot({ useAxis: true, logDetail: true, ...opt }, { items: items() })
         base(p)
         await tick()
         let counts = {}
@@ -341,10 +341,10 @@ describe('plot3d 之監聽者(Node替身)', function() {
             let nError = (ref.counts.error || 0) + (isLoad(label) && name !== 'prog' && reject === null ? 1 : 0)
             assert.deepEqual({ error: 0, ...got.counts }, { ...ref.counts, error: nError })
             if (name === 'prog') { //下載途中沒有可接錯誤之呼叫端, 故印出, 該檔照常載入
-                assert.deepEqual([got.err, got.logs.length > 0, got.logs[0]], [null, true, ['listener 1']])
+                assert.deepEqual([got.err, got.logs.length > 0, got.logs[0]], [null, true, ['w-threejs-vue: a listener of prog failed', 'listener 1']])
             }
             else if (label === '自動旋轉之一格') { //由動畫執行, 同上
-                assert.deepEqual([got.err, got.logs], [null, [['listener 1']]])
+                assert.deepEqual([got.err, got.logs], [null, [['w-threejs-vue: failed to update a frame', 'listener 1']]])
             }
             else {
                 assert.equal(got.err.message, reject === null ? 'listener 1' : reject)
@@ -570,7 +570,7 @@ describe('WThreejsVue 之圖台監聽者拋錯(真Vue實例)', function() {
         await k.idle()
     }
 
-    it('[R12] 使用端以getInst()掛於dispose之監聽者拋錯: 元件照常銷毀, 圖台無殘留, 只印出該錯誤', async function() {
+    it('[R12] 使用端以getInst()掛於dispose之監聽者拋錯: 元件照常銷毀, 圖台無殘留, 只輸出提示', async function() {
         await open()
         let renderer = globalThis.__plot3dFakes.webgl.at(-1)
         k.vm.getInst().on('dispose', () => {
@@ -580,7 +580,7 @@ describe('WThreejsVue 之圖台監聽者拋錯(真Vue實例)', function() {
             k.vm.$destroy()
             await k.tick()
         })
-        assert.deepEqual(logs.map((a) => a[0].message), ['listener'])
+        assert.deepEqual(logs, [['w-threejs-vue: a listener of dispose failed', { errType: 'Error' }]])
         assert.deepEqual([k.vm.ev, k.panel.children.length, renderer.disposed], [null, 0, true])
         k = null
     })
@@ -594,7 +594,8 @@ describe('WThreejsVue 之圖台監聽者拋錯(真Vue實例)', function() {
             opt.items = [item('b')]
             k.Vue.set(opt, 'backgroundColor', '#ff0000')
         }))
-        assert.deepEqual(logs.map((a) => a[0].message), ['listener'])
+        assert.deepEqual(logs, [['w-threejs-vue: failed to replace the models, see the error event', { errType: 'Error' }]])
+        assert.deepEqual(k.events.filter((e) => e[0] === 'error').map((e) => e[1].message), ['listener']) //內容由error事件交出
         let { scene } = globalThis.__plot3dFakes.webgl.at(-1)
         assert.equal(scene.background.getHexString(), 'ff0000')
         assert.deepEqual(k.vm.meshs.map((m) => m.labelText), ['b'])

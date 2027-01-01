@@ -93,6 +93,7 @@ let genStage = (soups, opt = {}) => {
             changes.push(vs)
             dones.push(done)
         },
+        logError: (...a) => console.log(...a), //於此只看交出之內容, 其接線另於plot3d驗
         sliceStyle: normPlot3dOpt('sliceStyle', opt.sliceStyle),
         sliceTexts: normPlot3dOpt('sliceTexts', opt.sliceTexts),
         genCutter: (model, range, fr) => {
@@ -759,7 +760,7 @@ describe('剖面之執行期', function() {
                 })
                 st.slices.setSlices([{ type: 'y' }])
                 assert.equal(st.cuts(), 2)
-                assert.deepEqual(logs, [[err]])
+                assert.deepEqual(logs, [['w-threejs-vue: failed to cut a model', err]])
                 near(st.read()[0][0].area, 4000, 0.2)
                 st.slices.touch()
                 assert.equal(st.cuts(), 0)
@@ -828,7 +829,7 @@ describe('剖面之執行期', function() {
                 st.slices.updateSlice('b', { name: 'q' })
                 let vs = st.read()
                 assert.deepEqual(vs.map(([v]) => [Math.round(v.at[1]), v.text]), [[10, 'q']])
-                assert.deepEqual(logs, [[err]])
+                assert.deepEqual(logs, [['w-threejs-vue: failed to update a slice', err]])
                 assert.equal(st.meshs()[0].material.clippingPlanes, null)
                 let removed = olds.filter((g) => !geosOf().has(g))
                 assert.ok(removed.length >= 3, String(removed.length)) //至少含舊片之切面、交線、外框

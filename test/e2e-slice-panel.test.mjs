@@ -322,6 +322,23 @@ describe('e2e-slice-panel', function() {
             }
         })
 
+        it('[畫-8] 選單: 項目全開而圖台高度不足時不超出圖台下緣, 以捲動取得其餘項目; menuYShift為負或過大者亦在圖台之內', async function() {
+            let p = await open({ slices: [] }, { height: 350 })
+            let canvas = await p.rect(p.page.locator('canvas').first())
+            let view = () => p.page.evaluate(() => { //由選單第一個項目往外找到捲動之外框
+                let e = document.querySelector('canvas').parentElement.nextElementSibling.firstElementChild.firstElementChild
+                let { top, bottom } = e.getBoundingClientRect()
+                return { top, bottom }
+            })
+            for (let [menuYShift, top, bottom] of [[0, 10, 340], [40, 50, 340], [-40, 0, 340], [2000, 274, 340]]) {
+                await p.setOpt({ menuYShift })
+                await p.flush()
+                let r = await view()
+                near(r.top - canvas.top, top, 0.5, String(menuYShift))
+                near(r.bottom - canvas.top, bottom, 0.5, String(menuYShift))
+            }
+        })
+
         it('[畫-6][畫-7] 寬度小於560者每列兩行, 560以上一行; 標記與同值之刻度對齊, 刻度落在範圍內、文字間距不小於6px、不與按鈕重疊; 按鈕大小一致', async function() {
             let list = [{ id: 'a', type: 'x', pos: 50 }, { id: 'm', type: 'x', num: 3, from: 20, to: 80 }, { id: 'b', type: 'y', pos: 20 }, { id: 'l', type: 'line' }]
             for (let width of [300, 420, 559, 560, 700]) {

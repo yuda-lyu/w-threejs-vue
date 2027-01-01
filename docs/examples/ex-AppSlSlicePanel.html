@@ -50,6 +50,10 @@
 
     <!-- wsemi -->
     <script src="https://yuda-lyu.github.io/wsemi/dist/wsemi.umd.js"></script>
+    <script>
+  //上傳範例(AppBasicUpload)所用之函數
+  let { domShowInputAndGetFiles, getFileNameExt, blob2u8arr } = window.wsemi;
+    </script>
 
     <!-- w-jsonview-tree -->
     <script
@@ -229,6 +233,15 @@
         let vo = this;
         vo.opt.useSlice = msg.show; //面板狀態不寫回opt, 要以opt再次切換者自行同步
         vo.action.push(`change-slice-panel: ${JSON.stringify(msg)}`);
+      }
+    },
+    watch: {
+      opt: {
+        handler: function() {
+          let vo = this;
+          vo.showOptJson();
+        },
+        deep: true
       }
     }
   });

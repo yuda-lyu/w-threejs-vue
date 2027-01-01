@@ -266,14 +266,23 @@ describe('WThreejsVue 之更新流程(真Vue實例)', function() {
     it('選單之收合與高度: 收合時只列第一項; 高度為各項之合計, 不超過圖台高度扣除上下間距', async function() {
         let { vm } = await open({})
         assert.deepStrictEqual(vm.useItems, vm.items)
-        assert.strictEqual(vm.panelItemsHeight, 11 * 30 + 10)
+        assert.deepStrictEqual(vm.panelItemsHeights, { start: 10, heightMax: 11 * 30 + 10 })
         await k.change((opt) => {
             opt.height = 200
         })
-        assert.strictEqual(vm.panelItemsHeight, 180)
+        assert.deepStrictEqual(vm.panelItemsHeights, { start: 10, heightMax: 180 })
         vm.ckItem({ id: 'setting' })
         assert.deepStrictEqual(vm.useItems.map((m) => m.id), ['setting'])
-        assert.strictEqual(vm.panelItemsHeight, 30)
+        assert.deepStrictEqual(vm.panelItemsHeights, { start: 10, heightMax: 30 })
+    })
+
+    it('[畫-8] 選單隨menuYShift移動, 高度扣除位移量; 位移為負或過大者仍不超出圖台上下緣, 上緣與停駐上緣之剖面面板相同', async function() {
+        let { vm } = await open({ height: 350, slicePanelPosition: 'top-left' })
+        for (let [menuYShift, start, heightMax] of [[0, 10, 330], [40, 50, 290], [5, 15, 325], [-5, 5, 335], [-40, 0, 340], [2000, 274, 66], ['a', 10, 330]]) {
+            await k.change((opt) => k.Vue.set(opt, 'menuYShift', menuYShift))
+            assert.deepStrictEqual(vm.panelItemsHeights, { start, heightMax }, String(menuYShift))
+            assert.strictEqual(vm.slicePanelHeights.start, start, String(menuYShift))
+        }
     })
 
     it('點選選單項: 圖台之設定隨之切換, 選取狀態依現況更新; 視角項取各自之方位角與極角', async function() {
@@ -519,7 +528,8 @@ describe('WThreejsVue 之更新流程(真Vue實例)', function() {
         process.on('unhandledRejection', onErr)
         globalThis.__plot3dFakes.errWebgl = new Error('Error creating WebGL context.')
         let log = console.log
-        console.log = () => {}
+        let logs = []
+        console.log = (...args) => logs.push(args)
         try {
             k = await createComp({ width: 800, height: 600, items: [cube()] })
             await until(() => k.count('error') > 0, 'error')
@@ -531,9 +541,44 @@ describe('WThreejsVue 之更新流程(真Vue實例)', function() {
             globalThis.__plot3dFakes.errWebgl = null
             process.off('unhandledRejection', onErr)
         }
+        assert.deepStrictEqual(logs, [['w-threejs-vue: failed to initialize, see the error event', { errType: 'Error' }]]) //只有固定文字與錯誤類型, 不重複錯誤內容
         assert.deepStrictEqual(k.events.map((e) => [e[0], e[0] === 'error' ? e[1].message : e[1]]), [['loading', true], ['loading', false], ['error', 'Error creating WebGL context.']])
         assert.strictEqual(k.vm.loading, false)
         assert.deepStrictEqual(errs, [])
+    })
+
+    it('[敗-5] 初始化失敗之提示: 有opt.funLog者只交給它, 不論opt.debug, 不帶錯誤內容; 其拋錯者不影響元件', async function() {
+        for (let isThrow of [false, true]) {
+            globalThis.__plot3dFakes.errWebgl = new Error('Error creating WebGL context.')
+            let log = console.log
+            let logs = []
+            let tips = []
+            console.log = (...args) => logs.push(args)
+            try {
+                k = await createComp({
+                    width: 800,
+                    height: 600,
+                    items: [cube()],
+                    funLog: (...args) => {
+                        tips.push(args)
+                        if (isThrow) {
+                            throw new Error('bad listener')
+                        }
+                    },
+                })
+                await until(() => k.count('error') > 0, 'error')
+                await k.idle()
+                await k.tick()
+            }
+            finally {
+                console.log = log
+                globalThis.__plot3dFakes.errWebgl = null
+            }
+            assert.deepStrictEqual(tips, [['w-threejs-vue: failed to initialize, see the error event', { errType: 'Error' }]])
+            assert.deepStrictEqual(logs, [])
+            assert.strictEqual(k.count('error'), 1)
+            assert.strictEqual(k.vm.loading, false)
+        }
     })
 
     it('[敗-5] 模型已載入而於init前失敗者, 結束loading並發出error一次, 不發init', async function() {
