@@ -50,6 +50,10 @@
 
     <!-- wsemi -->
     <script src="https://yuda-lyu.github.io/wsemi/dist/wsemi.umd.js"></script>
+    <script>
+  //上傳範例(AppBasicUpload)所用之函數
+  let { domShowInputAndGetFiles, getFileNameExt, blob2u8arr } = window.wsemi;
+    </script>
 
     <!-- w-jsonview-tree -->
     <script
@@ -201,6 +205,15 @@
       setLightPointDecay: function(r) {
         let vo = this;
         vo.opt.lightPointDecay = r;
+      }
+    },
+    watch: {
+      opt: {
+        handler: function() {
+          let vo = this;
+          vo.showOptJson();
+        },
+        deep: true
       }
     }
   });
